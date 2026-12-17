@@ -1,0 +1,24 @@
+Results: 16 runs across 6 device and profile pairs
+
+Certification funnel
+  First-run pass rate        50%
+  Certified so far           50%
+  Median runs to first pass  1
+  Median time to first pass  0 min
+
+Devices
+  Chromium (Playwright build)  hd-baseline        6 runs  not certified  blocked by EME-002
+  Firefox (Playwright build)   hd-baseline        6 runs  not certified  blocked by EME-002
+  Google Chrome                hd-baseline        1 run   certified
+  Google Chrome                uhd-hdr-premium    1 run   not certified  blocked by MSE-006, EME-003, HDR-001
+  WebKit (Playwright build)    hd-baseline        1 run   certified
+  WebKit (Playwright build)    uhd-hdr-premium    1 run   certified
+
+What blocks devices most (latest run of each)
+  EME-002      2 devices  Commercial DRM key system available
+  EME-003      1 device   Hardware-backed DRM
+  HDR-001      1 device   Display signals HDR
+  MSE-006      1 device   Declares Dolby Digital Plus
+
+Flakiness (from --repeat groups)
+  Flake rate  0.0%  (0 of 60 test slots in 2 repeat groups)

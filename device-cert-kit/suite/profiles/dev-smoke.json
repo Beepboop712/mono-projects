@@ -1,0 +1,35 @@
+{
+  "id": "dev-smoke",
+  "version": "0.1.0",
+  "title": "Developer smoke test",
+  "description": "Checks the web runtime basics without requiring licensed codecs or a commercial DRM. Meant for testing the kit itself and for open-source browser builds, not for certifying a device.",
+  "specVersion": "0.1",
+  "tests": {
+    "PLAT-001": { "level": "required" },
+    "PLAT-002": { "level": "required" },
+    "PLAT-003": { "level": "required" },
+    "PLAT-004": { "level": "optional", "threshold": { "min": 720 } },
+
+    "NET-001": { "level": "required" },
+    "NET-002": { "level": "required" },
+
+    "MSE-001": { "level": "required" },
+    "MSE-002": { "level": "optional" },
+    "MSE-004": { "level": "optional" },
+    "MSE-005": { "level": "optional" },
+    "MSE-010": { "level": "optional" },
+    "MSE-011": { "level": "optional" },
+    "MSE-012": { "level": "optional" },
+
+    "CLAIM-001": { "level": "required" },
+    "CLAIM-002": { "level": "required" },
+    "CLAIM-003": { "level": "required" },
+
+    "EME-001": { "level": "required" },
+    "EME-002": { "level": "optional" },
+    "EME-004": { "level": "optional" },
+
+    "PERF-001": { "level": "optional", "threshold": { "max": 3000 } },
+    "PERF-003": { "level": "optional", "threshold": { "min": 30 } }
+  }
+}

@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WebKit (Playwright build) 27.2: CERTIFIED (HD baseline)</title>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --page: #f9f9f9;
+    --surface: #ffffff;
+    --text: #191919;
+    --text-2: #666666;
+    --hairline: #e7e7e7;
+    --border: rgba(11, 11, 11, 0.10);
+    --good: #0aac23;
+    --warning: #fbb315;
+    --critical: #dc3c3d;
+  }
+  @media (prefers-color-scheme: dark) {
+    .viz-root {
+      color-scheme: dark;
+      --page: #0b0b0b;
+      --surface: #191919;
+      --text: #efefef;
+      --text-2: #9c9c9c;
+      --hairline: #303030;
+      --border: rgba(255, 255, 255, 0.10);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; }
+  .viz-root {
+    min-height: 100vh;
+    background: var(--page);
+    color: var(--text);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+    padding: 32px 20px 64px;
+  }
+  main { max-width: 1040px; margin: 0 auto; }
+  h1 { font-size: 26px; font-weight: 600; margin: 2px 0 4px; line-height: 1.2; }
+  h2 { font-size: 17px; font-weight: 600; margin: 0 0 12px; }
+  h3 { font-size: 13px; font-weight: 600; margin: 20px 0 6px; color: var(--text-2); }
+  p { margin: 0; }
+  .eyebrow, .sub, .note { color: var(--text-2); }
+  .eyebrow { font-size: 13px; }
+  .note { font-size: 13px; margin-bottom: 4px; }
+  section, .verdict {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 22px;
+    margin-top: 16px;
+  }
+  .verdict { display: flex; gap: 16px; align-items: center; border-left: 6px solid var(--text-2); }
+  .verdict-certified { border-left-color: var(--good); }
+  .verdict-not_certified { border-left-color: var(--critical); }
+  .verdict-incomplete { border-left-color: var(--warning); }
+  .verdict .icon { flex: none; }
+  .verdict-label { font-size: 48px; font-weight: 600; line-height: 1.05; letter-spacing: 0.01em; }
+  .verdict-summary { margin-top: 6px; color: var(--text-2); }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+  .tile { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .tile-label { font-size: 13px; color: var(--text-2); }
+  .tile-value { font-size: 28px; font-weight: 600; line-height: 1.25; }
+  .icon { vertical-align: -3px; margin-right: 6px; }
+  .fill-good { fill: var(--good); }
+  .fill-critical { fill: var(--critical); }
+  .fill-warning { fill: var(--warning); }
+  .fill-ink { fill: var(--text); }
+  .stroke-muted { stroke: var(--text-2); }
+  .status { white-space: nowrap; }
+  .id { font-variant-numeric: tabular-nums; color: var(--text-2); white-space: nowrap; }
+  .blocks { list-style: none; margin: 0; padding: 0; }
+  .block { padding: 14px 0; border-top: 1px solid var(--hairline); }
+  .block:first-child { border-top: 0; padding-top: 0; }
+  .block:last-child { padding-bottom: 0; }
+  .block-title { font-weight: 600; }
+  .block-title .id { font-weight: 400; margin-right: 4px; }
+  .block-reason { margin: 4px 0 8px; }
+  .block-row { margin-top: 4px; color: var(--text-2); }
+  .k { display: inline-block; font-size: 12px; font-weight: 600; color: var(--text); margin-right: 6px; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; font-size: 12px; font-weight: 600; color: var(--text-2); padding: 6px 12px 6px 0; border-bottom: 1px solid var(--hairline); white-space: nowrap; }
+  td { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--hairline); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  /* Every category table shares one column grid, so the columns line up down the page. */
+  table.results { table-layout: fixed; min-width: 680px; }
+  .c-id { width: 96px; }
+  .c-test { width: 27%; }
+  .c-level { width: 88px; }
+  .c-result { width: 88px; }
+  td.level { color: var(--text-2); }
+  td.detail { color: var(--text-2); overflow-wrap: anywhere; }
+  td.detail span { display: block; }
+  td.detail .fix { margin-top: 4px; }
+  td.detail .k { display: inline; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; color: var(--text-2); }
+  .facts { margin: 0; display: grid; grid-template-columns: 1fr; }
+  .facts > div { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--hairline); }
+  .facts > div:last-child { border-bottom: 0; }
+  dt { color: var(--text-2); }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  .console { margin: 0; padding-left: 18px; color: var(--text-2); font-size: 13px; overflow-wrap: anywhere; }
+  footer { margin-top: 20px; font-size: 13px; color: var(--text-2); }
+  @media (max-width: 720px) {
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .verdict-label { font-size: 34px; }
+    .facts > div { grid-template-columns: 1fr; gap: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<main>
+  <header>
+    <p class="eyebrow">Device Certification Kit scorecard</p>
+    <h1>WebKit (Playwright build) 27.2</h1>
+    <p class="sub">Headless, driven by Playwright. HD baseline 0.1.0, spec 0.1. Run on 2026-12-17 17:48:52 UTC.</p>
+  </header>
+
+  <div class="verdict verdict-certified">
+    <svg class="icon" width="56" height="56" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" class="fill-good"/><path d="M4.4 8.3l2.4 2.4 4.8-5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div>
+      <p class="verdict-label">CERTIFIED</p>
+      <p class="verdict-summary">16 of 16 required tests passed for HD baseline 0.1.0.</p>
+    </div>
+  </div>
+
+  <div class="tiles">
+    <div class="tile"><p class="tile-label">Required passed</p><p class="tile-value">16 / 16</p></div>
+    <div class="tile"><p class="tile-label">Optional passed</p><p class="tile-value">7 / 8</p></div>
+    <div class="tile"><p class="tile-label">Blocking issues</p><p class="tile-value">0</p></div>
+    <div class="tile"><p class="tile-label">Run time</p><p class="tile-value">27.1 s</p></div>
+  </div>
+
+
+  <section>
+    <h2>All results</h2>
+      <h3>Platform</h3>
+      <div class="scroll">
+        <table class="results">
+          <colgroup><col class="c-id"><col class="c-test"><col class="c-level"><col class="c-result"><col></colgroup>
+          <thead><tr><th>ID</th><th>Test</th><th>Level</th><th>Result</th><th>Detail</th></tr></thead>
+          <tbody>
+          <tr>
+            <td class="id">PLAT-001</td>
+            <td>JavaScript runtime baseline</td>
+            <td class="level">Required</td>
+            <td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" class="fill-good"/><path d="M4.4 8.3l2.4 2.4 4.8-5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Pass</span></td>
+            <td class="detail"></td>
+          </tr>
+          <tr>
+            <td class="id">PLAT-002</td>
+            <td>Monotonic high-resolution clock</td>
+            <td class="level">Required</td>
+            <td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" class="fill-good"/><path d="M4.4 8.3l2.4 2.4 4.8-5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Pass</span></td>
+            <td class="detail"></td>
+          </tr>
+          <tr>
+            <td class="id">PLAT-003</td>
+            <td>Persistent storage</td>
+            <td class="level">Required</td>
+            <td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" class="fill-good"/><path d="M4.4 8.3l2.4 2.4 4.8-5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Pass</span></td>
+            <td class="detail"></td>
+          </tr>
+          <tr>
+            <td class="id">PLAT-004</td>
+            <td>Display resolution</td>
+            <td class="level">Required</td>
+            <td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" class="fill-good"/><path d="M4.4 8.3l2.4 2.4 4.8-5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Pass</span></td>
+            <td class="detail"><span>Measured 1080 px. Limit: at least 720 px.</span></td>
+          </tr>
+          <tr>
+            <td class="id">PLAT-005</td>
+            <td>Device memory class</td>
+            <td class="level">Optional</td>
+            <td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" class="stroke-muted" stroke-width="1.5"/><path d="M5 8h6" fill="none" class="stroke-muted" stroke-width="1.5" stroke-linecap="round"/></svg>N/A</span></td>
+            <td class="detail"><span>navigator.deviceMemory is not exposed by this runtime.</span></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Network</h3>
+      <div class="scroll">
+        <table class="results">
+          <colgroup><col class="c-id"><col class="c-test"><col class="c-level"><col class="c-result"><col></colgroup>
+          <thead><tr><th>ID</th><th>Test</th><th>Level</th><th>Result</th><th>Detail</th></tr></thead>
+          <tbody>
+          <tr>
+            <td class="id">NET-001</td>
+            <td>Binary segment download</td>
+            <td class="level">Required</td>
+            <td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" class="fill-good"/><path d="M4.4 8.3l2.4 2.4 4.8-5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Pass</span></td>
+            <td class="detail"></td>
+          </tr>
+          <tr>
+            <td class="id">NET-002</td>
+            <td>HTTP range requests</td>
+            <td class="level">Optional</td>
+            <td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" class="fill-good"/><path d="M4.4 8.3l2.4 2.4 4.8-5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Pass</span></td>
+            <td class="detail"></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Media pipeline</h3>
+      <div class="scroll">
+        <table class="results">
+          <colgroup><col class="c-id"><col class="c-test"><col class="c-level"><col class="c-result"><col></colgroup>
+          <thead><tr><th>ID</th><th>Test</th><th>Level</th><th>Result</th><th>Detail</th></tr></thead>
+          <tbody>
+          <tr>
+            <td class="id">MSE-001</td>
+            <td>Media Source Extensions available</td>
+            <td class="level">Required</td>
+            <td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" class="fill-good"/><path d="M4.4 8.3l2.4 2.4 4.8-5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Pass</span></td>
+            <td class="detail"><span>Uses MediaSource.</span></td>
+          </tr>
+          <tr>
+            <td class="id">MSE-002</td>
+            <td>Declares H.264 High and AAC-LC</td>
+            <td class="level">Required</td>
+            <td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" class="fill-good"/><path d="M4.4 8.3l2.4 2.4 4.8-5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Pass</span></td>
+            <td class="detail"></td>
+          </tr>
+          <tr>
+            <td class="id">MSE-003</td>
+            <td>Declares a 10-bit UHD codec</td>
+            <td class="level">Info</td>
+            <td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" class="fill-good"/><path d="M4.4 8.3l2.4 2.4 4.8-5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Pass</span></td>
+            <td class="detail"></td>
+          </tr>
+          <tr>
+            <td class="id">MSE-004</td>
+            <td>Declares VP9</td>
+            <td class="level">Optional</td>
+            <td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" class="fill-good"/><path d="M4.4 8.3l2.4 2.4 4.8-5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Pass</span></td>
+            <td class="detail"></td>
+          </tr>
+          <tr>
+            <td class="id">MSE-005</td>
+            <td>Declares AV1 Main</td>
+            <td class="level">Optional</td>
+            <td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" class="fill-good"/><path d="M4.4 8.3l2.4 2.4 4.8-5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Pass</span></td>
+            <td class="detail"></td>
+          </tr>
+          <tr>
+            <td class="id">MSE-006</td>
+            <td>Declares Dolby Digital Plus</td>
+            <td class="level">Optional</td>
+            <td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" class="fill-good"/><path d="M4.4 8.3l2.4 2.4 4.8-5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Pass</span></td>
+            <td class="detail"></td>
+          </tr>
+          <tr>
+            <td class="id">MSE-010</td>
+            <td>Plays H.264 and AAC through MSE</td>
+            <td class="level">Required</td>
+            <td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" class="fill-good"/><path d="M4.4 8.3l2.4 2.4 4.8-5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Pass</span></td>
+            <td class="detail"></td>
+          </tr>
+          <tr>
+            <td class="id">MSE-011</td>
+            <td>Seeks inside the buffered range</td>
+            <td class="level">Required</td>
+            <td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" class="fill-good"/><path d="M4.4 8.3l2.4 2.4 4.8-5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Pass</span></td>
+            <td class="detail"></td>
+          </tr>
+          <tr>
+            <td class="id">MSE-012</td>
+            <td>Switches resolution without interruption</td>
+            <td class="level">Required</td>
+            <td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" class="fill-good"/><path d="M4.4 8.3l2.4 2.4 4.8-5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Pass</span></td>
+            <td class="detail"></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Declared versus verified</h3>
+      <div class="scroll">
+        <table class="results">
+          <colgroup><col class="c-id"><col class="c-test"><col class="c-level"><col class="c-result"><col></colgroup>
+          <thead><tr><th>ID</th><th>Test</th><th>Level</th><th>Result</th><th>Detail</th></tr></thead>
+          <tbody>
+          <tr>
+            <td class="id">CLAIM-001</td>
+            <td>VP9 claim is backed by real decode</td>
+            <td class="level">Required</td>
+            <td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" class="fill-good"/><path d="M4.4 8.3l2.4 2.4 4.8-5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Pass</span></td>
+            <td class="detail"><span>Declared and decoded.</span></td>
+          </tr>
+          <tr>
+            <td class="id">CLAIM-002</td>
+            <td>AV1 claim is backed by real decode</td>
+            <td class="level">Required</td>
+            <td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" class="fill-good"/><path d="M4.4 8.3l2.4 2.4 4.8-5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Pass</span></td>
+            <td class="detail"><span>Declared and decoded.</span></td>
+          </tr>
+          <tr>
+            <td class="id">CLAIM-003</td>
+            <td>HEVC claim is backed by real decode</td>
+            <td class="level">Required</td>
+            <td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" class="fill-good"/><path d="M4.4 8.3l2.4 2.4 4.8-5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Pass</span></td>
+            <td class="detail"><span>Declared and decoded.</span></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Content protection</h3>
+      <div class="scroll">
+        <table class="results">
+          <colgroup><col class="c-id"><col class="c-test"><col class="c-level"><col class="c-result"><col></colgroup>
+          <thead><tr><th>ID</th><th>Test</th><th>Level</th><th>Result</th><th>Detail</th></tr></thead>
+          <tbody>
+          <tr>
+            <td class="id">EME-001</td>
+            <td>Encrypted Media Extensions available</td>
+            <td class="level">Required</td>
+            <td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" class="fill-good"/><path d="M4.4 8.3l2.4 2.4 4.8-5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Pass</span></td>
+            <td class="detail"></td>
+          </tr>
+          <tr>
+            <td class="id">EME-002</td>
+            <td>Commercial DRM key system available</td>
+            <td class="level">Required</td>
+            <td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" class="fill-good"/><path d="M4.4 8.3l2.4 2.4 4.8-5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Pass</span></td>
+            <td class="detail"><span>Available: FairPlay, FairPlay 1.0.</span></td>
+          </tr>
+          <tr>
+            <td class="id">EME-003</td>
+            <td>Hardware-backed DRM</td>
+            <td class="level">Optional</td>
+            <td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" class="fill-good"/><path d="M4.4 8.3l2.4 2.4 4.8-5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Pass</span></td>
+            <td class="detail"><span>Available: FairPlay.</span></td>
+          </tr>
+          <tr>
+            <td class="id">EME-004</td>
+            <td>ClearKey decrypt and play</td>
+            <td class="level">Optional</td>
+            <td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" class="fill-critical"/><path d="M5.2 5.2l5.6 5.6M10.8 5.2l-5.6 5.6" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/></svg>Fail</span></td>
+            <td class="detail"><span>currentTime 1.5 s not reached in 10000 ms. currentTime=0.00 readyState=1 buffered=0.00-6.00 size=0x0 events=[encrypted@22 waitingforkey@22 resize@23 loadedmetadata@23 waiting@27]</span><span class="fix"><span class="k">What to do</span> ClearKey exercises the whole EME path (key session, license update, decrypt, decode) without a license server. If EME-002 passes and this fails, look at the handoff from decrypt to decode rather than the DRM integration.</span></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Display and HDR</h3>
+      <div class="scroll">
+        <table class="results">
+          <colgroup><col class="c-id"><col class="c-test"><col class="c-level"><col class="c-result"><col></colgroup>
+          <thead><tr><th>ID</th><th>Test</th><th>Level</th><th>Result</th><th>Detail</th></tr></thead>
+          <tbody>
+          <tr>
+            <td class="id">HDR-001</td>
+            <td>Display signals HDR</td>
+            <td class="level">Info</td>
+            <td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" class="fill-good"/><path d="M4.4 8.3l2.4 2.4 4.8-5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Pass</span></td>
+            <td class="detail"></td>
+          </tr>
+          <tr>
+            <td class="id">HDR-002</td>
+            <td>Declares HDR10 decode</td>
+            <td class="level">Info</td>
+            <td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" class="fill-good"/><path d="M4.4 8.3l2.4 2.4 4.8-5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Pass</span></td>
+            <td class="detail"><span>Supported: HEVC Main10 2160p HDR10, AV1 10-bit 2160p HDR10.</span></td>
+          </tr>
+          <tr>
+            <td class="id">HDR-003</td>
+            <td>Wide color gamut</td>
+            <td class="level">Info</td>
+            <td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" class="fill-good"/><path d="M4.4 8.3l2.4 2.4 4.8-5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Pass</span></td>
+            <td class="detail"><span>Reports p3.</span></td>
+          </tr>
+          <tr>
+            <td class="id">HDR-004</td>
+            <td>Declares Dolby Vision</td>
+            <td class="level">Info</td>
+            <td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" class="fill-good"/><path d="M4.4 8.3l2.4 2.4 4.8-5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Pass</span></td>
+            <td class="detail"><span>Declares dvh1.05.06.</span></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Performance</h3>
+      <div class="scroll">
+        <table class="results">
+          <colgroup><col class="c-id"><col class="c-test"><col class="c-level"><col class="c-result"><col></colgroup>
+          <thead><tr><th>ID</th><th>Test</th><th>Level</th><th>Result</th><th>Detail</th></tr></thead>
+          <tbody>
+          <tr>
+            <td class="id">PERF-001</td>
+            <td>Time to first frame</td>
+            <td class="level">Required</td>
+            <td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" class="fill-good"/><path d="M4.4 8.3l2.4 2.4 4.8-5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Pass</span></td>
+            <td class="detail"><span>Measured 30 ms. Limit: at most 3000 ms.</span></td>
+          </tr>
+          <tr>
+            <td class="id">PERF-002</td>
+            <td>Dropped frames during playback</td>
+            <td class="level">Optional</td>
+            <td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" class="fill-good"/><path d="M4.4 8.3l2.4 2.4 4.8-5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Pass</span></td>
+            <td class="detail"><span>Measured 0%. Limit: at most 5%.</span></td>
+          </tr>
+          <tr>
+            <td class="id">PERF-003</td>
+            <td>UI frame rate</td>
+            <td class="level">Optional</td>
+            <td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" class="fill-good"/><path d="M4.4 8.3l2.4 2.4 4.8-5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Pass</span></td>
+            <td class="detail"><span>Measured 59.9 fps. Limit: at least 30 fps.</span></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+  </section>
+
+  <section>
+    <h2>What the device declares</h2>
+    <p class="note">This is the device describing itself. Nothing in this section is verified. The behavior tests above are where claims are checked.</p>
+      <h3>Formats declared through MediaSource</h3>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Format</th><th>Type string</th><th>Declared</th></tr></thead>
+          <tbody>
+            <tr><td>H.264 High L4.0 (1080p)</td><td class="mono">video/mp4; codecs=&quot;avc1.640028&quot;</td><td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" class="fill-ink"/></svg>Yes</span></td></tr>
+            <tr><td>H.264 High L5.1 (2160p)</td><td class="mono">video/mp4; codecs=&quot;avc1.640033&quot;</td><td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" class="fill-ink"/></svg>Yes</span></td></tr>
+            <tr><td>HEVC Main L4.0 (1080p)</td><td class="mono">video/mp4; codecs=&quot;hvc1.1.6.L120.B0&quot;</td><td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" class="fill-ink"/></svg>Yes</span></td></tr>
+            <tr><td>HEVC Main10 L5.1 (2160p)</td><td class="mono">video/mp4; codecs=&quot;hvc1.2.4.L153.B0&quot;</td><td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" class="fill-ink"/></svg>Yes</span></td></tr>
+            <tr><td>VP9 profile 0 L4.0 (1080p)</td><td class="mono">video/webm; codecs=&quot;vp09.00.40.08&quot;</td><td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" class="fill-ink"/></svg>Yes</span></td></tr>
+            <tr><td>VP9 profile 2 L5.1 10-bit (2160p)</td><td class="mono">video/webm; codecs=&quot;vp09.02.51.10&quot;</td><td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" class="fill-ink"/></svg>Yes</span></td></tr>
+            <tr><td>AV1 Main L4.0 (1080p)</td><td class="mono">video/mp4; codecs=&quot;av01.0.08M.08&quot;</td><td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" class="fill-ink"/></svg>Yes</span></td></tr>
+            <tr><td>AV1 Main L5.1 10-bit (2160p)</td><td class="mono">video/mp4; codecs=&quot;av01.0.13M.10&quot;</td><td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" class="fill-ink"/></svg>Yes</span></td></tr>
+            <tr><td>Dolby Vision profile 5</td><td class="mono">video/mp4; codecs=&quot;dvh1.05.06&quot;</td><td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" class="fill-ink"/></svg>Yes</span></td></tr>
+            <tr><td>Dolby Vision profile 8</td><td class="mono">video/mp4; codecs=&quot;dvh1.08.06&quot;</td><td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" class="fill-ink"/></svg>Yes</span></td></tr>
+            <tr><td>AAC-LC</td><td class="mono">audio/mp4; codecs=&quot;mp4a.40.2&quot;</td><td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" class="fill-ink"/></svg>Yes</span></td></tr>
+            <tr><td>HE-AAC</td><td class="mono">audio/mp4; codecs=&quot;mp4a.40.5&quot;</td><td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" class="fill-ink"/></svg>Yes</span></td></tr>
+            <tr><td>Dolby Digital (AC-3)</td><td class="mono">audio/mp4; codecs=&quot;ac-3&quot;</td><td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" class="fill-ink"/></svg>Yes</span></td></tr>
+            <tr><td>Dolby Digital Plus (E-AC-3)</td><td class="mono">audio/mp4; codecs=&quot;ec-3&quot;</td><td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" class="fill-ink"/></svg>Yes</span></td></tr>
+            <tr><td>Opus</td><td class="mono">audio/webm; codecs=&quot;opus&quot;</td><td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" class="fill-ink"/></svg>Yes</span></td></tr>
+            <tr><td>FLAC</td><td class="mono">audio/mp4; codecs=&quot;flac&quot;</td><td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4.25" fill="none" class="stroke-muted" stroke-width="1.5"/></svg>No</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Key systems</h3>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Key system</th><th>Name</th><th>Available</th><th>Robustness levels accepted</th></tr></thead>
+          <tbody>
+            <tr><td>Widevine</td><td class="mono">com.widevine.alpha</td><td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4.25" fill="none" class="stroke-muted" stroke-width="1.5"/></svg>No</span></td><td></td></tr>
+            <tr><td>PlayReady</td><td class="mono">com.microsoft.playready</td><td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4.25" fill="none" class="stroke-muted" stroke-width="1.5"/></svg>No</span></td><td></td></tr>
+            <tr><td>PlayReady (recommendation)</td><td class="mono">com.microsoft.playready.recommendation</td><td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4.25" fill="none" class="stroke-muted" stroke-width="1.5"/></svg>No</span></td><td></td></tr>
+            <tr><td>FairPlay</td><td class="mono">com.apple.fps</td><td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" class="fill-ink"/></svg>Yes</span></td><td></td></tr>
+            <tr><td>FairPlay 1.0</td><td class="mono">com.apple.fps.1_0</td><td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" class="fill-ink"/></svg>Yes</span></td><td></td></tr>
+            <tr><td>ClearKey</td><td class="mono">org.w3.clearkey</td><td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" class="fill-ink"/></svg>Yes</span></td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Decoding, as reported by Media Capabilities</h3>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Configuration</th><th>Supported</th><th>Smooth</th><th>Power efficient</th></tr></thead>
+          <tbody>
+            <tr><td>H.264 1080p SDR</td><td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" class="fill-ink"/></svg>Yes</span></td><td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" class="fill-ink"/></svg>Yes</span></td><td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" class="fill-ink"/></svg>Yes</span></td></tr>
+            <tr><td>HEVC Main10 2160p HDR10</td><td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" class="fill-ink"/></svg>Yes</span></td><td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" class="fill-ink"/></svg>Yes</span></td><td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" class="fill-ink"/></svg>Yes</span></td></tr>
+            <tr><td>AV1 10-bit 2160p HDR10</td><td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" class="fill-ink"/></svg>Yes</span></td><td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" class="fill-ink"/></svg>Yes</span></td><td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" class="fill-ink"/></svg>Yes</span></td></tr>
+            <tr><td>VP9 profile 2 2160p HDR10</td><td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4.25" fill="none" class="stroke-muted" stroke-width="1.5"/></svg>No</span></td><td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4.25" fill="none" class="stroke-muted" stroke-width="1.5"/></svg>No</span></td><td><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4.25" fill="none" class="stroke-muted" stroke-width="1.5"/></svg>No</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Display</h3>
+      <dl class="facts">
+        <div><dt>Resolution</dt><dd>1920 x 1080 at devicePixelRatio 1</dd></div>
+        <div><dt>HDR</dt><dd><span class="status"><svg class="icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" class="fill-ink"/></svg>Yes</span></dd></div>
+        <div><dt>Color gamut</dt><dd>p3</dd></div>
+        <div><dt>Color depth</dt><dd>24 bit</dd></div>
+      </dl>
+  </section>
+
+  <section>
+    <h2>Run details</h2>
+    <dl class="facts">
+        <div><dt>Device label</dt><dd>WebKit (Playwright build)</dd></div>
+        <div><dt>User agent</dt><dd>Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15</dd></div>
+        <div><dt>How it was run</dt><dd>WebKit (Playwright build) 27.2, headless, driven by Playwright</dd></div>
+        <div><dt>Secure context</dt><dd>Yes</dd></div>
+        <div><dt>Started</dt><dd>2026-12-17T17:48:52.274Z</dd></div>
+        <div><dt>Duration</dt><dd>27.1 s</dd></div>
+        <div><dt>Profile</dt><dd>hd-baseline 0.1.0</dd></div>
+        <div><dt>Spec version</dt><dd>0.1</dd></div>
+        <div><dt>Kit version</dt><dd>0.1.0 on the device, 0.1.0 for this scorecard</dd></div>
+        <div><dt>Run id</dt><dd>fa8c57c2db0f</dd></div>
+    </dl>
+  </section>
+  <footer>Generated by device-cert-kit 0.1.0. Requirements are defined in spec/SPEC.md.</footer>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,45 @@
+{
+  "id": "uhd-hdr-premium",
+  "version": "0.1.0",
+  "title": "UHD HDR premium",
+  "description": "Everything in HD baseline, plus what a premium living-room device needs: a 2160p display, a 10-bit UHD codec, HDR, hardware-backed DRM, Dolby Digital Plus, and tighter performance budgets.",
+  "specVersion": "0.1",
+  "tests": {
+    "PLAT-001": { "level": "required" },
+    "PLAT-002": { "level": "required" },
+    "PLAT-003": { "level": "required" },
+    "PLAT-004": { "level": "required", "threshold": { "min": 2160 } },
+    "PLAT-005": { "level": "optional", "threshold": { "min": 2 } },
+
+    "NET-001": { "level": "required" },
+    "NET-002": { "level": "optional" },
+
+    "MSE-001": { "level": "required" },
+    "MSE-002": { "level": "required" },
+    "MSE-003": { "level": "required" },
+    "MSE-004": { "level": "optional" },
+    "MSE-005": { "level": "optional" },
+    "MSE-006": { "level": "required" },
+    "MSE-010": { "level": "required" },
+    "MSE-011": { "level": "required" },
+    "MSE-012": { "level": "required" },
+
+    "CLAIM-001": { "level": "required" },
+    "CLAIM-002": { "level": "required" },
+    "CLAIM-003": { "level": "required" },
+
+    "EME-001": { "level": "required" },
+    "EME-002": { "level": "required" },
+    "EME-003": { "level": "required" },
+    "EME-004": { "level": "optional" },
+
+    "HDR-001": { "level": "required" },
+    "HDR-002": { "level": "required" },
+    "HDR-003": { "level": "optional" },
+    "HDR-004": { "level": "optional" },
+
+    "PERF-001": { "level": "required", "threshold": { "max": 2000 } },
+    "PERF-002": { "level": "required", "threshold": { "max": 2 } },
+    "PERF-003": { "level": "optional", "threshold": { "min": 50 } }
+  }
+}

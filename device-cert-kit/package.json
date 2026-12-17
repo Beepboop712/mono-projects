@@ -1,0 +1,27 @@
+{
+  "name": "device-cert-kit",
+  "version": "0.1.0",
+  "description": "Conformance and certification test kit for streaming devices. Run a spec-linked suite in any browser or TV and get a scorecard with remediation hints.",
+  "private": true,
+  "license": "MIT",
+  "bin": {
+    "certkit": "bin/certkit.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "certkit": "node bin/certkit.mjs",
+    "test": "node --test \"test/*.test.mjs\"",
+    "test:e2e": "node --test --test-concurrency=1 \"test/e2e/*.test.mjs\"",
+    "browsers": "playwright install chromium firefox webkit",
+    "spec": "node tools/build-spec.mjs",
+    "media": "bash tools/gen-media.sh"
+  },
+  "dependencies": {
+    "playwright": "^1.66.0"
+  },
+  "devDependencies": {
+    "acorn": "^8.19.2"
+  }
+}

@@ -1,0 +1,1009 @@
+{
+  "schema": "certkit.result/1",
+  "savedAt": "2026-12-17T17:48:07.848Z",
+  "driver": {
+    "kind": "playwright",
+    "browser": "chromium",
+    "label": "Chromium (Playwright build)",
+    "channel": null,
+    "version": "160.0.8195.19",
+    "headless": true,
+    "screen": {
+      "width": 1920,
+      "height": 1080
+    },
+    "consoleErrors": []
+  },
+  "report": {
+    "schema": "certkit.report/1",
+    "kitVersion": "0.1.0",
+    "specVersion": "0.1",
+    "runId": "108349ff7567",
+    "groupId": null,
+    "startedAt": "2026-12-17T17:47:51.464Z",
+    "finishedAt": "2026-12-17T17:48:07.655Z",
+    "durationMs": 16191,
+    "device": {
+      "label": "Chromium (Playwright build)",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.8195.19 Safari/537.36",
+      "platform": "MacIntel",
+      "language": "en-US",
+      "screen": {
+        "width": 1920,
+        "height": 1080,
+        "devicePixelRatio": 1,
+        "colorDepth": 24
+      },
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "deviceMemoryGb": 16,
+      "hardwareConcurrency": 10,
+      "secureContext": true
+    },
+    "capabilities": {
+      "secureContext": true,
+      "mse": {
+        "api": "MediaSource",
+        "types": [
+          {
+            "label": "H.264 High L4.0 (1080p)",
+            "mime": "video/mp4; codecs=\"avc1.640028\"",
+            "supported": true
+          },
+          {
+            "label": "H.264 High L5.1 (2160p)",
+            "mime": "video/mp4; codecs=\"avc1.640033\"",
+            "supported": true
+          },
+          {
+            "label": "HEVC Main L4.0 (1080p)",
+            "mime": "video/mp4; codecs=\"hvc1.1.6.L120.B0\"",
+            "supported": false
+          },
+          {
+            "label": "HEVC Main10 L5.1 (2160p)",
+            "mime": "video/mp4; codecs=\"hvc1.2.4.L153.B0\"",
+            "supported": false
+          },
+          {
+            "label": "VP9 profile 0 L4.0 (1080p)",
+            "mime": "video/webm; codecs=\"vp09.00.40.08\"",
+            "supported": true
+          },
+          {
+            "label": "VP9 profile 2 L5.1 10-bit (2160p)",
+            "mime": "video/webm; codecs=\"vp09.02.51.10\"",
+            "supported": true
+          },
+          {
+            "label": "AV1 Main L4.0 (1080p)",
+            "mime": "video/mp4; codecs=\"av01.0.08M.08\"",
+            "supported": true
+          },
+          {
+            "label": "AV1 Main L5.1 10-bit (2160p)",
+            "mime": "video/mp4; codecs=\"av01.0.13M.10\"",
+            "supported": true
+          },
+          {
+            "label": "Dolby Vision profile 5",
+            "mime": "video/mp4; codecs=\"dvh1.05.06\"",
+            "supported": false
+          },
+          {
+            "label": "Dolby Vision profile 8",
+            "mime": "video/mp4; codecs=\"dvh1.08.06\"",
+            "supported": false
+          },
+          {
+            "label": "AAC-LC",
+            "mime": "audio/mp4; codecs=\"mp4a.40.2\"",
+            "supported": true
+          },
+          {
+            "label": "HE-AAC",
+            "mime": "audio/mp4; codecs=\"mp4a.40.5\"",
+            "supported": true
+          },
+          {
+            "label": "Dolby Digital (AC-3)",
+            "mime": "audio/mp4; codecs=\"ac-3\"",
+            "supported": false
+          },
+          {
+            "label": "Dolby Digital Plus (E-AC-3)",
+            "mime": "audio/mp4; codecs=\"ec-3\"",
+            "supported": false
+          },
+          {
+            "label": "Opus",
+            "mime": "audio/webm; codecs=\"opus\"",
+            "supported": true
+          },
+          {
+            "label": "FLAC",
+            "mime": "audio/mp4; codecs=\"flac\"",
+            "supported": true
+          }
+        ]
+      },
+      "display": {
+        "width": 1920,
+        "height": 1080,
+        "devicePixelRatio": 1,
+        "colorDepth": 24,
+        "hdr": false,
+        "videoHdr": false,
+        "gamut": "srgb"
+      },
+      "eme": {
+        "api": true,
+        "keySystems": {
+          "com.widevine.alpha": {
+            "label": "Widevine",
+            "commercial": true,
+            "available": false,
+            "robustness": {}
+          },
+          "com.microsoft.playready": {
+            "label": "PlayReady",
+            "commercial": true,
+            "available": false,
+            "robustness": {}
+          },
+          "com.microsoft.playready.recommendation": {
+            "label": "PlayReady (recommendation)",
+            "commercial": true,
+            "available": false,
+            "robustness": {}
+          },
+          "com.apple.fps": {
+            "label": "FairPlay",
+            "commercial": true,
+            "available": false,
+            "robustness": {}
+          },
+          "com.apple.fps.1_0": {
+            "label": "FairPlay 1.0",
+            "commercial": true,
+            "available": false,
+            "robustness": {}
+          },
+          "org.w3.clearkey": {
+            "label": "ClearKey",
+            "commercial": false,
+            "available": true,
+            "robustness": {}
+          }
+        }
+      },
+      "decoding": {
+        "api": true,
+        "configs": {
+          "h264-1080p-sdr": {
+            "label": "H.264 1080p SDR",
+            "supported": true,
+            "smooth": true,
+            "powerEfficient": false
+          },
+          "hevc-2160p-hdr10": {
+            "label": "HEVC Main10 2160p HDR10",
+            "supported": false,
+            "smooth": false,
+            "powerEfficient": false
+          },
+          "av1-2160p-hdr10": {
+            "label": "AV1 10-bit 2160p HDR10",
+            "supported": false,
+            "smooth": false,
+            "powerEfficient": false
+          },
+          "vp9-2160p-hdr10": {
+            "label": "VP9 profile 2 2160p HDR10",
+            "supported": false,
+            "smooth": false,
+            "powerEfficient": false
+          }
+        }
+      }
+    },
+    "results": [
+      {
+        "id": "PLAT-001",
+        "status": "ok",
+        "observed": true,
+        "durationMs": 0
+      },
+      {
+        "id": "PLAT-002",
+        "status": "ok",
+        "observed": true,
+        "details": {
+          "samples": 2000,
+          "distinctValues": 6
+        },
+        "durationMs": 1
+      },
+      {
+        "id": "PLAT-003",
+        "status": "ok",
+        "observed": true,
+        "durationMs": 0
+      },
+      {
+        "id": "PLAT-004",
+        "status": "ok",
+        "value": 1080,
+        "note": "Reports 1920x1080 at devicePixelRatio 1.",
+        "details": {
+          "width": 1920,
+          "height": 1080,
+          "devicePixelRatio": 1
+        },
+        "durationMs": 0
+      },
+      {
+        "id": "PLAT-005",
+        "status": "ok",
+        "value": 16,
+        "durationMs": 0
+      },
+      {
+        "id": "NET-001",
+        "status": "ok",
+        "observed": true,
+        "details": {
+          "bytes": 70580,
+          "ms": 2
+        },
+        "durationMs": 2
+      },
+      {
+        "id": "NET-002",
+        "status": "ok",
+        "observed": true,
+        "durationMs": 4
+      },
+      {
+        "id": "MSE-001",
+        "status": "ok",
+        "observed": true,
+        "note": "Uses MediaSource.",
+        "durationMs": 0
+      },
+      {
+        "id": "MSE-002",
+        "status": "ok",
+        "observed": true,
+        "durationMs": 0
+      },
+      {
+        "id": "MSE-003",
+        "status": "ok",
+        "observed": true,
+        "durationMs": 0
+      },
+      {
+        "id": "MSE-004",
+        "status": "ok",
+        "observed": true,
+        "durationMs": 0
+      },
+      {
+        "id": "MSE-005",
+        "status": "ok",
+        "observed": true,
+        "durationMs": 0
+      },
+      {
+        "id": "MSE-006",
+        "status": "ok",
+        "observed": false,
+        "note": "E-AC-3 is not declared.",
+        "durationMs": 0
+      },
+      {
+        "id": "MSE-010",
+        "status": "ok",
+        "observed": true,
+        "details": {
+          "videoWidth": 640,
+          "videoHeight": 360,
+          "currentTime": 2.006075
+        },
+        "durationMs": 2207
+      },
+      {
+        "id": "MSE-011",
+        "status": "ok",
+        "observed": true,
+        "details": {
+          "landedAt": 4
+        },
+        "durationMs": 1072
+      },
+      {
+        "id": "MSE-012",
+        "status": "ok",
+        "observed": true,
+        "details": {
+          "widthBefore": 320,
+          "widthAfter": 640
+        },
+        "durationMs": 4234
+      },
+      {
+        "id": "CLAIM-001",
+        "status": "ok",
+        "observed": true,
+        "note": "Declared and decoded.",
+        "durationMs": 1536
+      },
+      {
+        "id": "CLAIM-002",
+        "status": "ok",
+        "observed": true,
+        "note": "Declared and decoded.",
+        "durationMs": 1527
+      },
+      {
+        "id": "CLAIM-003",
+        "status": "na",
+        "note": "HEVC is not declared, so there is no claim to verify.",
+        "durationMs": 0
+      },
+      {
+        "id": "EME-001",
+        "status": "ok",
+        "observed": true,
+        "durationMs": 3
+      },
+      {
+        "id": "EME-002",
+        "status": "ok",
+        "observed": false,
+        "note": "None of Widevine, PlayReady or FairPlay is available.",
+        "durationMs": 0
+      },
+      {
+        "id": "EME-003",
+        "status": "ok",
+        "observed": false,
+        "note": "No hardware-backed robustness level is exposed (software DRM only, or none).",
+        "durationMs": 0
+      },
+      {
+        "id": "EME-004",
+        "status": "ok",
+        "observed": true,
+        "note": "Key session, license update, decrypt and decode all worked.",
+        "durationMs": 1531
+      },
+      {
+        "id": "HDR-001",
+        "status": "ok",
+        "observed": false,
+        "note": "The display reports standard dynamic range.",
+        "durationMs": 0
+      },
+      {
+        "id": "HDR-002",
+        "status": "ok",
+        "observed": false,
+        "note": "Neither HEVC Main10 nor AV1 10-bit is reported as supported with PQ and Rec. 2020.",
+        "durationMs": 0
+      },
+      {
+        "id": "HDR-003",
+        "status": "ok",
+        "observed": false,
+        "note": "Reports srgb.",
+        "durationMs": 0
+      },
+      {
+        "id": "HDR-004",
+        "status": "ok",
+        "observed": false,
+        "note": "Dolby Vision profiles 5 and 8 are not declared.",
+        "durationMs": 0
+      },
+      {
+        "id": "PERF-001",
+        "status": "ok",
+        "value": 3.7,
+        "details": {
+          "sourceOpenMs": 2,
+          "appendedMs": 3
+        },
+        "durationMs": 4
+      },
+      {
+        "id": "PERF-002",
+        "status": "ok",
+        "value": 0,
+        "note": "0 of 95 frames dropped.",
+        "details": {
+          "totalVideoFrames": 95,
+          "droppedVideoFrames": 0
+        },
+        "durationMs": 3041
+      },
+      {
+        "id": "PERF-003",
+        "status": "ok",
+        "value": 60.6,
+        "note": "62 frames in 1007 ms.",
+        "durationMs": 1007
+      }
+    ]
+  },
+  "evaluation": {
+    "schema": "certkit.evaluation/1",
+    "profile": {
+      "id": "hd-baseline",
+      "version": "0.1.0",
+      "title": "HD baseline"
+    },
+    "specVersion": "0.1",
+    "verdict": "not_certified",
+    "verdictLabel": "NOT CERTIFIED",
+    "counts": {
+      "required": {
+        "total": 16,
+        "pass": 14,
+        "fail": 1,
+        "error": 0,
+        "na": 1
+      },
+      "optional": {
+        "total": 9,
+        "pass": 7,
+        "fail": 2,
+        "error": 0,
+        "na": 0
+      },
+      "info": {
+        "total": 5,
+        "pass": 1,
+        "fail": 4,
+        "error": 0,
+        "na": 0
+      }
+    },
+    "blocking": [
+      {
+        "id": "EME-002",
+        "title": "Commercial DRM key system available",
+        "outcome": "fail",
+        "reason": "None of Widevine, PlayReady or FairPlay is available.",
+        "requirement": "The device MUST expose at least one of Widevine, PlayReady or FairPlay.",
+        "remediation": "Integrate a commercial DRM and expose it through requestMediaKeySystemAccess(). Without one the device cannot play protected content."
+      }
+    ],
+    "tests": [
+      {
+        "id": "PLAT-001",
+        "title": "JavaScript runtime baseline",
+        "category": "platform",
+        "kind": "capability",
+        "stability": "deterministic",
+        "type": "boolean",
+        "level": "required",
+        "outcome": "pass",
+        "reason": "",
+        "observed": true,
+        "value": null,
+        "unit": null,
+        "threshold": null,
+        "note": "",
+        "durationMs": 0
+      },
+      {
+        "id": "PLAT-002",
+        "title": "Monotonic high-resolution clock",
+        "category": "platform",
+        "kind": "capability",
+        "stability": "deterministic",
+        "type": "boolean",
+        "level": "required",
+        "outcome": "pass",
+        "reason": "",
+        "observed": true,
+        "value": null,
+        "unit": null,
+        "threshold": null,
+        "note": "",
+        "durationMs": 1
+      },
+      {
+        "id": "PLAT-003",
+        "title": "Persistent storage",
+        "category": "platform",
+        "kind": "behavior",
+        "stability": "deterministic",
+        "type": "boolean",
+        "level": "required",
+        "outcome": "pass",
+        "reason": "",
+        "observed": true,
+        "value": null,
+        "unit": null,
+        "threshold": null,
+        "note": "",
+        "durationMs": 0
+      },
+      {
+        "id": "PLAT-004",
+        "title": "Display resolution",
+        "category": "platform",
+        "kind": "capability",
+        "stability": "deterministic",
+        "type": "metric",
+        "level": "required",
+        "outcome": "pass",
+        "reason": "Measured 1080 px. Limit: at least 720 px.",
+        "observed": null,
+        "value": 1080,
+        "unit": "px",
+        "threshold": {
+          "min": 720
+        },
+        "note": "Reports 1920x1080 at devicePixelRatio 1.",
+        "durationMs": 0
+      },
+      {
+        "id": "PLAT-005",
+        "title": "Device memory class",
+        "category": "platform",
+        "kind": "capability",
+        "stability": "deterministic",
+        "type": "metric",
+        "level": "optional",
+        "outcome": "pass",
+        "reason": "Measured 16 GB. Limit: at least 1 GB.",
+        "observed": null,
+        "value": 16,
+        "unit": "GB",
+        "threshold": {
+          "min": 1
+        },
+        "note": "",
+        "durationMs": 0
+      },
+      {
+        "id": "NET-001",
+        "title": "Binary segment download",
+        "category": "network",
+        "kind": "behavior",
+        "stability": "deterministic",
+        "type": "boolean",
+        "level": "required",
+        "outcome": "pass",
+        "reason": "",
+        "observed": true,
+        "value": null,
+        "unit": null,
+        "threshold": null,
+        "note": "",
+        "durationMs": 2
+      },
+      {
+        "id": "NET-002",
+        "title": "HTTP range requests",
+        "category": "network",
+        "kind": "behavior",
+        "stability": "deterministic",
+        "type": "boolean",
+        "level": "optional",
+        "outcome": "pass",
+        "reason": "",
+        "observed": true,
+        "value": null,
+        "unit": null,
+        "threshold": null,
+        "note": "",
+        "durationMs": 4
+      },
+      {
+        "id": "MSE-001",
+        "title": "Media Source Extensions available",
+        "category": "media",
+        "kind": "capability",
+        "stability": "deterministic",
+        "type": "boolean",
+        "level": "required",
+        "outcome": "pass",
+        "reason": "Uses MediaSource.",
+        "observed": true,
+        "value": null,
+        "unit": null,
+        "threshold": null,
+        "note": "Uses MediaSource.",
+        "durationMs": 0
+      },
+      {
+        "id": "MSE-002",
+        "title": "Declares H.264 High and AAC-LC",
+        "category": "media",
+        "kind": "capability",
+        "stability": "deterministic",
+        "type": "boolean",
+        "level": "required",
+        "outcome": "pass",
+        "reason": "",
+        "observed": true,
+        "value": null,
+        "unit": null,
+        "threshold": null,
+        "note": "",
+        "durationMs": 0
+      },
+      {
+        "id": "MSE-003",
+        "title": "Declares a 10-bit UHD codec",
+        "category": "media",
+        "kind": "capability",
+        "stability": "deterministic",
+        "type": "boolean",
+        "level": "info",
+        "outcome": "pass",
+        "reason": "",
+        "observed": true,
+        "value": null,
+        "unit": null,
+        "threshold": null,
+        "note": "",
+        "durationMs": 0
+      },
+      {
+        "id": "MSE-004",
+        "title": "Declares VP9",
+        "category": "media",
+        "kind": "capability",
+        "stability": "deterministic",
+        "type": "boolean",
+        "level": "optional",
+        "outcome": "pass",
+        "reason": "",
+        "observed": true,
+        "value": null,
+        "unit": null,
+        "threshold": null,
+        "note": "",
+        "durationMs": 0
+      },
+      {
+        "id": "MSE-005",
+        "title": "Declares AV1 Main",
+        "category": "media",
+        "kind": "capability",
+        "stability": "deterministic",
+        "type": "boolean",
+        "level": "optional",
+        "outcome": "pass",
+        "reason": "",
+        "observed": true,
+        "value": null,
+        "unit": null,
+        "threshold": null,
+        "note": "",
+        "durationMs": 0
+      },
+      {
+        "id": "MSE-006",
+        "title": "Declares Dolby Digital Plus",
+        "category": "media",
+        "kind": "capability",
+        "stability": "deterministic",
+        "type": "boolean",
+        "level": "optional",
+        "outcome": "fail",
+        "reason": "E-AC-3 is not declared.",
+        "observed": false,
+        "value": null,
+        "unit": null,
+        "threshold": null,
+        "note": "E-AC-3 is not declared.",
+        "durationMs": 0
+      },
+      {
+        "id": "MSE-010",
+        "title": "Plays H.264 and AAC through MSE",
+        "category": "media",
+        "kind": "behavior",
+        "stability": "deterministic",
+        "type": "boolean",
+        "level": "required",
+        "outcome": "pass",
+        "reason": "",
+        "observed": true,
+        "value": null,
+        "unit": null,
+        "threshold": null,
+        "note": "",
+        "durationMs": 2207
+      },
+      {
+        "id": "MSE-011",
+        "title": "Seeks inside the buffered range",
+        "category": "media",
+        "kind": "behavior",
+        "stability": "deterministic",
+        "type": "boolean",
+        "level": "required",
+        "outcome": "pass",
+        "reason": "",
+        "observed": true,
+        "value": null,
+        "unit": null,
+        "threshold": null,
+        "note": "",
+        "durationMs": 1072
+      },
+      {
+        "id": "MSE-012",
+        "title": "Switches resolution without interruption",
+        "category": "media",
+        "kind": "behavior",
+        "stability": "deterministic",
+        "type": "boolean",
+        "level": "required",
+        "outcome": "pass",
+        "reason": "",
+        "observed": true,
+        "value": null,
+        "unit": null,
+        "threshold": null,
+        "note": "",
+        "durationMs": 4234
+      },
+      {
+        "id": "CLAIM-001",
+        "title": "VP9 claim is backed by real decode",
+        "category": "claims",
+        "kind": "behavior",
+        "stability": "deterministic",
+        "type": "boolean",
+        "level": "required",
+        "outcome": "pass",
+        "reason": "Declared and decoded.",
+        "observed": true,
+        "value": null,
+        "unit": null,
+        "threshold": null,
+        "note": "Declared and decoded.",
+        "durationMs": 1536
+      },
+      {
+        "id": "CLAIM-002",
+        "title": "AV1 claim is backed by real decode",
+        "category": "claims",
+        "kind": "behavior",
+        "stability": "deterministic",
+        "type": "boolean",
+        "level": "required",
+        "outcome": "pass",
+        "reason": "Declared and decoded.",
+        "observed": true,
+        "value": null,
+        "unit": null,
+        "threshold": null,
+        "note": "Declared and decoded.",
+        "durationMs": 1527
+      },
+      {
+        "id": "CLAIM-003",
+        "title": "HEVC claim is backed by real decode",
+        "category": "claims",
+        "kind": "behavior",
+        "stability": "deterministic",
+        "type": "boolean",
+        "level": "required",
+        "outcome": "na",
+        "reason": "HEVC is not declared, so there is no claim to verify.",
+        "observed": null,
+        "value": null,
+        "unit": null,
+        "threshold": null,
+        "note": "HEVC is not declared, so there is no claim to verify.",
+        "durationMs": 0
+      },
+      {
+        "id": "EME-001",
+        "title": "Encrypted Media Extensions available",
+        "category": "drm",
+        "kind": "capability",
+        "stability": "deterministic",
+        "type": "boolean",
+        "level": "required",
+        "outcome": "pass",
+        "reason": "",
+        "observed": true,
+        "value": null,
+        "unit": null,
+        "threshold": null,
+        "note": "",
+        "durationMs": 3
+      },
+      {
+        "id": "EME-002",
+        "title": "Commercial DRM key system available",
+        "category": "drm",
+        "kind": "capability",
+        "stability": "deterministic",
+        "type": "boolean",
+        "level": "required",
+        "outcome": "fail",
+        "reason": "None of Widevine, PlayReady or FairPlay is available.",
+        "observed": false,
+        "value": null,
+        "unit": null,
+        "threshold": null,
+        "note": "None of Widevine, PlayReady or FairPlay is available.",
+        "durationMs": 0
+      },
+      {
+        "id": "EME-003",
+        "title": "Hardware-backed DRM",
+        "category": "drm",
+        "kind": "capability",
+        "stability": "deterministic",
+        "type": "boolean",
+        "level": "optional",
+        "outcome": "fail",
+        "reason": "No hardware-backed robustness level is exposed (software DRM only, or none).",
+        "observed": false,
+        "value": null,
+        "unit": null,
+        "threshold": null,
+        "note": "No hardware-backed robustness level is exposed (software DRM only, or none).",
+        "durationMs": 0
+      },
+      {
+        "id": "EME-004",
+        "title": "ClearKey decrypt and play",
+        "category": "drm",
+        "kind": "behavior",
+        "stability": "deterministic",
+        "type": "boolean",
+        "level": "optional",
+        "outcome": "pass",
+        "reason": "Key session, license update, decrypt and decode all worked.",
+        "observed": true,
+        "value": null,
+        "unit": null,
+        "threshold": null,
+        "note": "Key session, license update, decrypt and decode all worked.",
+        "durationMs": 1531
+      },
+      {
+        "id": "HDR-001",
+        "title": "Display signals HDR",
+        "category": "display",
+        "kind": "capability",
+        "stability": "deterministic",
+        "type": "boolean",
+        "level": "info",
+        "outcome": "fail",
+        "reason": "The display reports standard dynamic range.",
+        "observed": false,
+        "value": null,
+        "unit": null,
+        "threshold": null,
+        "note": "The display reports standard dynamic range.",
+        "durationMs": 0
+      },
+      {
+        "id": "HDR-002",
+        "title": "Declares HDR10 decode",
+        "category": "display",
+        "kind": "capability",
+        "stability": "deterministic",
+        "type": "boolean",
+        "level": "info",
+        "outcome": "fail",
+        "reason": "Neither HEVC Main10 nor AV1 10-bit is reported as supported with PQ and Rec. 2020.",
+        "observed": false,
+        "value": null,
+        "unit": null,
+        "threshold": null,
+        "note": "Neither HEVC Main10 nor AV1 10-bit is reported as supported with PQ and Rec. 2020.",
+        "durationMs": 0
+      },
+      {
+        "id": "HDR-003",
+        "title": "Wide color gamut",
+        "category": "display",
+        "kind": "capability",
+        "stability": "deterministic",
+        "type": "boolean",
+        "level": "info",
+        "outcome": "fail",
+        "reason": "Reports srgb.",
+        "observed": false,
+        "value": null,
+        "unit": null,
+        "threshold": null,
+        "note": "Reports srgb.",
+        "durationMs": 0
+      },
+      {
+        "id": "HDR-004",
+        "title": "Declares Dolby Vision",
+        "category": "display",
+        "kind": "capability",
+        "stability": "deterministic",
+        "type": "boolean",
+        "level": "info",
+        "outcome": "fail",
+        "reason": "Dolby Vision profiles 5 and 8 are not declared.",
+        "observed": false,
+        "value": null,
+        "unit": null,
+        "threshold": null,
+        "note": "Dolby Vision profiles 5 and 8 are not declared.",
+        "durationMs": 0
+      },
+      {
+        "id": "PERF-001",
+        "title": "Time to first frame",
+        "category": "performance",
+        "kind": "performance",
+        "stability": "timing",
+        "type": "metric",
+        "level": "required",
+        "outcome": "pass",
+        "reason": "Measured 3.7 ms. Limit: at most 3000 ms.",
+        "observed": null,
+        "value": 3.7,
+        "unit": "ms",
+        "threshold": {
+          "max": 3000
+        },
+        "note": "",
+        "durationMs": 4
+      },
+      {
+        "id": "PERF-002",
+        "title": "Dropped frames during playback",
+        "category": "performance",
+        "kind": "performance",
+        "stability": "timing",
+        "type": "metric",
+        "level": "optional",
+        "outcome": "pass",
+        "reason": "Measured 0%. Limit: at most 5%.",
+        "observed": null,
+        "value": 0,
+        "unit": "%",
+        "threshold": {
+          "max": 5
+        },
+        "note": "0 of 95 frames dropped.",
+        "durationMs": 3041
+      },
+      {
+        "id": "PERF-003",
+        "title": "UI frame rate",
+        "category": "performance",
+        "kind": "performance",
+        "stability": "timing",
+        "type": "metric",
+        "level": "optional",
+        "outcome": "pass",
+        "reason": "Measured 60.6 fps. Limit: at least 30 fps.",
+        "observed": null,
+        "value": 60.6,
+        "unit": "fps",
+        "threshold": {
+          "min": 30
+        },
+        "note": "62 frames in 1007 ms.",
+        "durationMs": 1007
+      }
+    ],
+    "unknownResults": []
+  }
+}

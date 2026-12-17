@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Device Certification Kit</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="certkit.css">
+</head>
+<body>
+  <div class="page">
+    <div class="masthead">
+      <div class="masthead-text">
+        <h1>Device Certification Kit</h1>
+        <p class="subtitle" id="subtitle">Loading the suite</p>
+      </div>
+      <div class="stage-frame">
+        <div class="stage" id="stage"></div>
+        <p class="stage-caption">Test video</p>
+      </div>
+    </div>
+
+    <div class="panel" id="fatal" style="display: none">
+      <h2>The suite could not start</h2>
+      <p id="fatal-text"></p>
+    </div>
+
+    <div class="panel" id="progress">
+      <p class="progress-label" id="progress-label">Preparing</p>
+      <div class="track"><div class="track-fill" id="progress-fill"></div></div>
+      <p class="progress-count" id="progress-count"></p>
+    </div>
+
+    <div id="outcome" style="display: none">
+      <div class="verdict" id="verdict">
+        <span class="verdict-mark" id="verdict-mark"></span>
+        <div class="verdict-text">
+          <p class="verdict-label" id="verdict-label"></p>
+          <p class="verdict-summary" id="verdict-summary"></p>
+        </div>
+      </div>
+
+      <div class="tiles" id="tiles"></div>
+
+      <div class="panel" id="blocking" style="display: none">
+        <h2>What is blocking certification</h2>
+        <div id="blocking-list"></div>
+      </div>
+
+      <div class="panel">
+        <h2>All results</h2>
+        <div id="results"></div>
+      </div>
+
+      <div class="panel footer">
+        <p id="submit-status"></p>
+        <p><a id="download" class="button" href="#" style="display: none">Download the report (JSON)</a></p>
+        <p class="meta" id="meta"></p>
+      </div>
+    </div>
+  </div>
+
+  <script src="shared/catalog.js"></script>
+  <script src="shared/core.js"></script>
+  <script src="media/manifest.js"></script>
+  <script src="js/mp4.js"></script>
+  <script src="js/harness.js"></script>
+  <script src="js/capabilities.js"></script>
+  <script src="js/media.js"></script>
+  <script src="js/tests-platform.js"></script>
+  <script src="js/tests-media.js"></script>
+  <script src="js/tests-drm.js"></script>
+  <script src="js/tests-display.js"></script>
+  <script src="js/tests-performance.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
