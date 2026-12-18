@@ -46,6 +46,8 @@ npm run format    # Prettier check
 npm run build     # Production build using Vite
 ```
 
+The same five commands run in CI on Node 22 and 24, from `.github/workflows/breakeven.yml` at the repository root.
+
 ## Project Structure
 
 ```
