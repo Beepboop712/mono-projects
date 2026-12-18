@@ -75,6 +75,7 @@ export const TOOL_LABEL: Record<string, string> = {
   spaces: "Relay Spaces",
   monitors: "Relay Monitors",
   memory: "Relay memory",
+  policy: "Relay policy",
   websearch: "Web search",
   webfetch: "Web fetch",
   toolsearch: "Tool search",

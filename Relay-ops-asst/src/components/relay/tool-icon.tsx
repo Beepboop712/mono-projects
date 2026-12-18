@@ -1,4 +1,4 @@
-import { Bot, Brain, FileText, Globe, LayoutGrid, Radar, Search } from "lucide-react";
+import { Bot, Brain, FileText, Globe, LayoutGrid, Radar, Search, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PROVIDER_META, TOOL_LABEL, providerFor } from "@/lib/constants";
 import type { ProviderKey } from "@/lib/db/schema";
@@ -18,6 +18,7 @@ const RELAY_TOOLS: Record<string, React.ComponentType<{ className?: string }>> =
   spaces: LayoutGrid,
   monitors: Radar,
   memory: Brain,
+  policy: ShieldCheck,
   websearch: Globe,
   webfetch: Globe,
   toolsearch: Search,

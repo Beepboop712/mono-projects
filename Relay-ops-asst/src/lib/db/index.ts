@@ -56,6 +56,10 @@ CREATE TABLE IF NOT EXISTS policy_rules (
   id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL, tool_pattern TEXT NOT NULL, destination_pattern TEXT, decision TEXT NOT NULL, note TEXT NOT NULL,
   source TEXT NOT NULL, hits INTEGER NOT NULL, created_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS policy_versions (
+  id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL, version INTEGER NOT NULL, snapshot TEXT NOT NULL, summary TEXT NOT NULL, changes TEXT NOT NULL,
+  actor TEXT NOT NULL, restored_from_version INTEGER, created_at INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS activity_events (
   id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL, task_id TEXT, actor_type TEXT NOT NULL, actor_name TEXT NOT NULL, kind TEXT NOT NULL,
   action TEXT NOT NULL, tool TEXT, result TEXT NOT NULL, created_at INTEGER NOT NULL
@@ -68,6 +72,7 @@ CREATE INDEX IF NOT EXISTS idx_steps_task ON task_steps(task_id, position);
 CREATE INDEX IF NOT EXISTS idx_tool_calls_task ON tool_calls(task_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_messages_channel ON messages(channel, created_at);
 CREATE INDEX IF NOT EXISTS idx_activity_created ON activity_events(created_at);
+CREATE INDEX IF NOT EXISTS idx_policy_versions ON policy_versions(workspace_id, version);
 `;
 
 const TABLES = [
@@ -83,6 +88,7 @@ const TABLES = [
   "monitors",
   "memories",
   "policy_rules",
+  "policy_versions",
   "activity_events",
   "messages",
 ];

@@ -6,9 +6,10 @@ import { getDb, resetDatabase, schema } from "@/lib/db";
 import type { Approval, Message, PageBlock, PageStatus, PolicyRule, RuleDecision, Task, WorkspaceSettings } from "@/lib/db/schema";
 import { DEMO_USER, RELAY_CHANNEL, WORKSPACE_ID } from "@/lib/constants";
 import { insertMessage, logActivity, now, pendingApprovalCount, stepsFor, taskById, touchTask } from "@/lib/db/helpers";
-import { cancelTask as cancelRunningTask, executeApprovedToolCall, startTask, syncConnectors } from "@/lib/engine/live";
+import { cancelTask as cancelRunningTask, executeApprovedToolCall, planMonitorWithModel, startTask, syncConnectors } from "@/lib/engine/live";
 import { runMonitorNow } from "@/lib/engine/monitors";
 import { classifyTool, decide } from "@/lib/engine/policy";
+import { recordPolicyVersion, restorePolicyVersion as restoreVersion } from "@/lib/engine/policy-versions";
 import { checkCliHealth } from "@/lib/engine/health";
 import { newId } from "@/lib/utils";
 
@@ -139,6 +140,7 @@ function learnFromApproval(a: Approval) {
     db.insert(policyRules)
       .values({ id: newId("rule"), workspaceId: WORKSPACE_ID, toolPattern: pattern, destinationPattern: dest, decision: "approve", note: `Learned from approvals of ${a.payload.summary}`, source: "learned", hits: 1, createdAt: now() })
       .run();
+  recordPolicyVersion(`Learned pattern ${pattern}`, "Relay");
 }
 
 export async function updateApprovalPayload(approvalId: string, value: string) {
@@ -243,6 +245,19 @@ export type CreateMonitorInput = {
   schedule: string;
   destination: string;
 };
+
+/**
+ * Plain-language monitor creation, step one: the owner describes what they want and Relay proposes the
+ * monitor (name, source, condition, schedule, destination), which connectors a run would touch, and what
+ * the policy will do with each run's notice. Nothing is saved until the owner plans and approves it.
+ */
+export async function proposeMonitor(input: { spaceId: string; description: string }) {
+  const space = getDb().select().from(spaces).where(eq(spaces.id, input.spaceId)).get();
+  if (!space) throw new Error("Space not found");
+  const res = await planMonitorWithModel({ description: input.description, spaceName: space.name });
+  revalidatePath("/activity");
+  return res;
+}
 
 export async function createMonitor(input: CreateMonitorInput) {
   const db = getDb();
@@ -410,7 +425,15 @@ export async function recordExport(pageId: string, format: string) {
 export async function updateWorkspaceSettings(settings: WorkspaceSettings) {
   getDb().update(workspaces).set({ settings }).where(eq(workspaces.id, WORKSPACE_ID)).run();
   logActivity({ actorType: "user", kind: "system", action: "Updated workspace settings", tool: null, result: `Approval policy: ${settings.approvalPolicy === "tiered" ? "tiered" : "all writes"} · model ${settings.model} · effort ${settings.effort}` });
+  // Only approval-relevant fields are part of the policy; recordPolicyVersion is a no-op when none changed.
+  recordPolicyVersion("Changed approval settings");
   revalidateAll();
+}
+
+export async function restorePolicyVersion(versionId: string) {
+  const v = restoreVersion(versionId);
+  revalidateAll();
+  return { ok: true as const, version: v.version, changes: v.changes };
 }
 
 export async function addPolicyRule(input: { toolPattern: string; destinationPattern?: string | null; decision: RuleDecision; note: string }) {
@@ -427,6 +450,7 @@ export async function addPolicyRule(input: { toolPattern: string; destinationPat
   };
   getDb().insert(policyRules).values(rule).run();
   logActivity({ actorType: "user", kind: "system", action: "Added policy rule", tool: null, result: `${rule.toolPattern}${rule.destinationPattern ? ` → ${rule.destinationPattern}` : ""}: ${rule.decision}` });
+  recordPolicyVersion(`Added rule ${rule.toolPattern}`);
   revalidateAll();
   return rule;
 }
@@ -437,6 +461,7 @@ export async function setRuleDecision(ruleId: string, decision: RuleDecision) {
   if (!r) throw new Error("Rule not found");
   db.update(policyRules).set({ decision, source: r.source === "learned" ? "user" : r.source }).where(eq(policyRules.id, ruleId)).run();
   logActivity({ actorType: "user", kind: "system", action: "Changed policy rule", tool: null, result: `${r.toolPattern}: ${decision}` });
+  recordPolicyVersion(`Rule ${r.toolPattern} set to ${decision}`);
   revalidateAll();
 }
 
@@ -446,6 +471,7 @@ export async function deletePolicyRule(ruleId: string) {
   if (!r) return;
   db.delete(policyRules).where(eq(policyRules.id, ruleId)).run();
   logActivity({ actorType: "user", kind: "system", action: "Removed policy rule", tool: null, result: r.toolPattern });
+  recordPolicyVersion(`Removed rule ${r.toolPattern}`);
   revalidateAll();
 }
 

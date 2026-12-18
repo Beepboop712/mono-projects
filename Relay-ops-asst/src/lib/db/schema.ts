@@ -180,6 +180,25 @@ export const policyRules = sqliteTable("policy_rules", {
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
 });
 
+/**
+ * Immutable snapshots of the policy (rules plus the approval settings). One row per change, so any
+ * earlier version can be restored. Restoring records a new version rather than rewriting history.
+ */
+export const policyVersions = sqliteTable("policy_versions", {
+  id: text("id").primaryKey(),
+  workspaceId: text("workspace_id").notNull(),
+  version: integer("version").notNull(),
+  snapshot: text("snapshot", { mode: "json" }).$type<PolicySnapshot>().notNull(),
+  /** One line: what changed compared with the previous version. */
+  summary: text("summary").notNull(),
+  /** Specific changes, one per line item (rule added, decision changed, setting flipped). */
+  changes: text("changes", { mode: "json" }).$type<string[]>().notNull(),
+  actor: text("actor").notNull(),
+  /** Set when this version was created by restoring an earlier one. */
+  restoredFromVersion: integer("restored_from_version"),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+});
+
 export const activityEvents = sqliteTable("activity_events", {
   id: text("id").primaryKey(),
   workspaceId: text("workspace_id").notNull(),
@@ -244,9 +263,42 @@ export type WorkspaceSettings = {
   effort: "low" | "medium" | "high" | "xhigh" | "max";
   /** Hard stop per task run, in USD. Undefined on workspaces created before this field existed; treated as 2. */
   maxBudgetUsd?: number;
+  /**
+   * When a write would run automatically but a fact in its payload (recipient, date, amount, identifier)
+   * is not grounded in anything Relay read, ask instead. Undefined on older workspaces; treated as true.
+   */
+  lowConfidenceAsks?: boolean;
 };
 
 export const DEFAULT_MAX_BUDGET_USD = 2;
+
+/** Facts below this confidence are flagged on the approval card and, with `lowConfidenceAsks`, force a human decision. */
+export const LOW_CONFIDENCE_THRESHOLD = 60;
+
+export type FactKind = "recipient" | "destination" | "date" | "amount" | "identifier" | "url";
+export type FactEvidence = "request" | "tool_result" | "memory" | "partial" | "none";
+
+/** One fact pulled from a proposed tool call's input, with how sure Relay is that it is right and why. */
+export type FactCheck = {
+  /** Input field the fact came from, e.g. `to` or `body`. */
+  field: string;
+  value: string;
+  kind: FactKind;
+  /** 0–100. */
+  confidence: number;
+  evidence: FactEvidence;
+  /** Plain-language reason, e.g. "stated in your request" or "not found in anything Relay read this task". */
+  note: string;
+};
+
+/** Everything the policy engine consults, frozen at one moment. Rules keep their ids so a restore is exact. */
+export type PolicySnapshot = {
+  approvalPolicy: WorkspaceSettings["approvalPolicy"];
+  standingApprovalsForMonitors: boolean;
+  learnRules: boolean;
+  lowConfidenceAsks: boolean;
+  rules: Array<Omit<PolicyRule, "createdAt"> & { createdAt: number }>;
+};
 
 export type SpaceMetric = { label: string; value: string; delta?: string; tone?: "neutral" | "good" | "warn" | "bad" };
 
@@ -285,6 +337,10 @@ export type ToolCallPayload = {
   /** Exact audit row and timeline step this proposal belongs to. */
   toolCallId?: string;
   stepId?: string;
+  /** Fact checks over the input, lowest confidence first. Absent on proposals made before this existed. */
+  facts?: FactCheck[];
+  /** True when a low-confidence fact is what routed this call to approval (it would otherwise have run). */
+  escalatedByConfidence?: boolean;
 };
 
 export type ApprovalPayload =
@@ -314,3 +370,4 @@ export type Memory = typeof memories.$inferSelect;
 export type PolicyRule = typeof policyRules.$inferSelect;
 export type ActivityEvent = typeof activityEvents.$inferSelect;
 export type Message = typeof messages.$inferSelect;
+export type PolicyVersion = typeof policyVersions.$inferSelect;

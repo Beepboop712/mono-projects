@@ -14,6 +14,7 @@ import {
   PanelLeftOpen,
   Plug,
   Plus,
+  ScrollText,
   Settings,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,7 @@ const NAV = [
   { href: "/spaces", label: "Spaces", icon: LayoutGrid },
   { href: "/integrations", label: "Integrations", icon: Plug },
   { href: "/activity", label: "Activity", icon: Activity },
+  { href: "/audit", label: "Audit", icon: ScrollText },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 

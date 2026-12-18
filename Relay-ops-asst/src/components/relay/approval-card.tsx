@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarClock, Check, Loader2, MessageSquareWarning, Pencil, ShieldAlert, X } from "lucide-react";
+import { CalendarClock, Check, Loader2, MessageSquareWarning, Pencil, ScanSearch, ShieldAlert, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -11,7 +11,8 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { StatusPill } from "@/components/relay/status-pill";
 import { ToolIcon, toolLabel } from "@/components/relay/tool-icon";
 import { approveAction, rejectAction, requestChanges, updateApprovalPayload } from "@/lib/actions";
-import type { Approval, RiskLevel } from "@/lib/db/schema";
+import { LOW_CONFIDENCE_THRESHOLD, type Approval, type FactCheck, type RiskLevel } from "@/lib/db/schema";
+import { FACT_KIND_LABEL } from "@/lib/engine/confidence";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -38,6 +39,11 @@ export function ApprovalCard({ approval: initial, riskLevel, sources, onResolved
   const router = useRouter();
 
   const irreversible = payload.kind === "tool_call" ? !payload.reversible : payload.kind === "monitor";
+  // Proposals made before fact checks existed have no `facts`; the block is hidden rather than claiming nothing was checkable.
+  const factsAvailable = payload.kind === "tool_call" && Array.isArray(payload.facts);
+  const facts: FactCheck[] = factsAvailable && payload.kind === "tool_call" ? (payload.facts ?? []) : [];
+  const weakest = facts[0] ?? null;
+  const lowConfidence = weakest ? weakest.confidence < LOW_CONFIDENCE_THRESHOLD : false;
 
   const saveEdit = () => {
     startTransition(async () => {
@@ -95,6 +101,7 @@ export function ApprovalCard({ approval: initial, riskLevel, sources, onResolved
             <h3 className="text-sm font-semibold">Approval required</h3>
             <StatusPill kind="risk" value={riskLevel} />
             {payload.kind === "tool_call" && <StatusPill kind="custom" value={payload.reversible ? "Reversible" : "Irreversible"} tone={payload.reversible ? "warn" : "bad"} />}
+            {weakest && <StatusPill kind="custom" value={lowConfidence ? `Low confidence · ${weakest.confidence}%` : `Confidence ${weakest.confidence}%`} tone={lowConfidence ? "bad" : weakest.confidence >= 85 ? "good" : "warn"} />}
             <StatusPill kind="approval" value={approval.status} />
           </div>
           <p className="mt-0.5 text-sm">{approval.proposedAction}</p>
@@ -147,6 +154,33 @@ export function ApprovalCard({ approval: initial, riskLevel, sources, onResolved
           {payload.kind === "page_publish" && (
             <div className="rounded-md border bg-muted/40 p-3 text-sm">
               Publish Page <span className="font-medium">{payload.title}</span>
+            </div>
+          )}
+
+          {factsAvailable && (
+            <div className="mt-3">
+              <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <ScanSearch className="size-3.5" /> Fact check
+              </span>
+              {facts.length === 0 ? (
+                <p className="mt-1 text-xs text-muted-foreground">No recipients, dates, amounts, or identifiers to check in this payload.</p>
+              ) : (
+                <ul className="mt-1.5 flex flex-col divide-y rounded-md border">
+                  {facts.map((f, i) => (
+                    <li key={`${f.kind}-${f.value}-${i}`} className={cn("flex items-start gap-3 px-3 py-2 text-xs", f.confidence < LOW_CONFIDENCE_THRESHOLD && "bg-danger/5")}>
+                      <span className={cn("mt-0.5 w-10 shrink-0 text-right font-semibold tabular-nums", f.confidence < LOW_CONFIDENCE_THRESHOLD ? "text-danger" : f.confidence >= 85 ? "text-success" : "text-warning")}>{f.confidence}%</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block">
+                          <span className="text-muted-foreground">{FACT_KIND_LABEL[f.kind]}</span> <span className="font-medium break-all">{f.value}</span>
+                          <span className="ml-1 text-muted-foreground">in {f.field}</span>
+                        </span>
+                        <span className="block text-muted-foreground">{f.note.charAt(0).toUpperCase() + f.note.slice(1)}.</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {payload.kind === "tool_call" && payload.escalatedByConfidence && <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">This write would have run on its own. It is here because the lowest fact fell under {LOW_CONFIDENCE_THRESHOLD}%. Edit the payload if a fact is wrong, or approve if you know it is right.</p>}
             </div>
           )}
 

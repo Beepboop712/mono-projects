@@ -14,8 +14,9 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { UserAvatar } from "@/components/relay/avatars";
 import { StatusPill } from "@/components/relay/status-pill";
 import { PolicyTester } from "@/components/settings/policy-tester";
+import { PolicyHistory } from "@/components/settings/policy-history";
 import { addPolicyRule, deletePolicyRule, resetDemoData, setRuleDecision, updateWorkspaceSettings } from "@/lib/actions";
-import { DEFAULT_MAX_BUDGET_USD, type PolicyRule, type RuleDecision, type User, type WorkspaceSettings } from "@/lib/db/schema";
+import { DEFAULT_MAX_BUDGET_USD, LOW_CONFIDENCE_THRESHOLD, type PolicyRule, type PolicyVersion, type RuleDecision, type User, type WorkspaceSettings } from "@/lib/db/schema";
 
 const MODELS = [
   { id: "claude-opus-5", label: "Claude Opus 5 (recommended)" },
@@ -23,7 +24,7 @@ const MODELS = [
   { id: "claude-haiku-4-5", label: "Claude Haiku 4.5" },
 ];
 
-export function SettingsForm({ settings: initial, members, connectedCount, rules }: { settings: WorkspaceSettings; members: User[]; connectedCount: number; rules: PolicyRule[] }) {
+export function SettingsForm({ settings: initial, members, connectedCount, rules, versions }: { settings: WorkspaceSettings; members: User[]; connectedCount: number; rules: PolicyRule[]; versions: PolicyVersion[] }) {
   const [settings, setSettings] = useState(initial);
   const [resetOpen, setResetOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -102,6 +103,7 @@ export function SettingsForm({ settings: initial, members, connectedCount, rules
         <div className="mt-3 flex flex-col divide-y rounded-lg border px-3">
           <ToggleRow id="standing" label="Standing approvals for monitors" description="Approving a monitor once lets each run post to its destination without asking. Irreversible actions still ask." checked={settings.standingApprovalsForMonitors} onChange={(v) => set("standingApprovalsForMonitors", v)} />
           <ToggleRow id="learn" label="Learn from my approvals" description="Track patterns you approve repeatedly and offer to turn them into allow rules." checked={settings.learnRules} onChange={(v) => set("learnRules", v)} />
+          <ToggleRow id="confidence" label="Low-confidence facts ask" description={`Before a write runs on its own, its recipients, dates, amounts and identifiers are checked against what Relay read this task. If any scores under ${LOW_CONFIDENCE_THRESHOLD}%, the write waits for you instead.`} checked={settings.lowConfidenceAsks ?? true} onChange={(v) => set("lowConfidenceAsks", v)} />
         </div>
       </section>
 
@@ -209,6 +211,8 @@ export function SettingsForm({ settings: initial, members, connectedCount, rules
           </div>
         )}
       </section>
+
+      <PolicyHistory versions={versions} />
 
       <section className="card-surface p-5">
         <h2 className="flex items-center gap-2 text-sm font-semibold">

@@ -1,11 +1,13 @@
 import "server-only";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { WORKSPACE_ID } from "@/lib/constants";
 import type { Approval, Page, Space, Task, TaskStep } from "@/lib/db/schema";
 import { isRunning } from "@/lib/engine/live";
+import { ensureBaselineVersion, listPolicyVersions } from "@/lib/engine/policy-versions";
+import { buildAuditEntries, summarizeAudit, type AuditEntry, type AuditSummary } from "@/lib/audit";
 
-const { workspaces, users, integrations, spaces, tasks, taskSteps, toolCalls, pages, approvals, monitors, memories, policyRules, activityEvents, messages } = schema;
+const { workspaces, users, integrations, spaces, tasks, taskSteps, toolCalls, pages, approvals, monitors, memories, policyRules, activityEvents, messages, policyVersions } = schema;
 
 export async function getWorkspace() {
   return getDb().select().from(workspaces).where(eq(workspaces.id, WORKSPACE_ID)).get()!;
@@ -85,6 +87,32 @@ export async function getMemories(spaceId?: string | null) {
 
 export async function getPolicyRules() {
   return getDb().select().from(policyRules).where(eq(policyRules.workspaceId, WORKSPACE_ID)).orderBy(desc(policyRules.createdAt)).all();
+}
+
+export async function getPolicyVersions() {
+  ensureBaselineVersion();
+  return listPolicyVersions();
+}
+
+export type AuditData = { entries: AuditEntry[]; summary: AuditSummary; since: number | null; days: number | null };
+
+/** Everything Relay did on the owner's behalf in the window, with how each action was decided. `days` null = all time. */
+export async function getAuditData(days: number | null = 7): Promise<AuditData> {
+  const db = getDb();
+  const since = days ? new Date(Date.now() - days * 86_400_000) : null;
+  const allTasks = db.select({ id: tasks.id, title: tasks.title }).from(tasks).where(eq(tasks.workspaceId, WORKSPACE_ID)).all();
+  const ids = allTasks.map((t) => t.id);
+  const calls = ids.length ? db.select().from(toolCalls).where(since ? and(inArray(toolCalls.taskId, ids), gte(toolCalls.createdAt, since)) : inArray(toolCalls.taskId, ids)).orderBy(desc(toolCalls.createdAt)).all() : [];
+  // Approvals are fetched for every call in the window plus any reviewed in the window (monitor and Page approvals).
+  const apps = ids.length ? db.select().from(approvals).where(inArray(approvals.taskId, ids)).all() : [];
+  const relevantApprovals = apps.filter((a) => {
+    if (a.payload.kind === "tool_call") return true;
+    return !since || (a.reviewedAt ? a.reviewedAt >= since : a.createdAt >= since);
+  });
+  ensureBaselineVersion();
+  const versions = db.select().from(policyVersions).where(since ? and(eq(policyVersions.workspaceId, WORKSPACE_ID), gte(policyVersions.createdAt, since)) : eq(policyVersions.workspaceId, WORKSPACE_ID)).all();
+  const entries = buildAuditEntries({ toolCalls: calls, approvals: relevantApprovals, tasks: allTasks, versions });
+  return { entries, summary: summarizeAudit(entries), since: since?.getTime() ?? null, days };
 }
 
 export async function getActivity(limit = 300) {

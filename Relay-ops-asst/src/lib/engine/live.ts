@@ -9,6 +9,8 @@ import { dataDir, getDb, schema } from "@/lib/db";
 import { DEFAULT_MAX_BUDGET_USD, type Approval, type ConnectorStatus, type ConnectorTool, type Integration, type Memory, type Page, type PageBlock, type PolicyRule, type Task, type ToolAnnotations, type ToolCallPayload, type WorkspaceSettings } from "@/lib/db/schema";
 import { DEMO_USER, WORKSPACE_ID, providerFor } from "@/lib/constants";
 import { applyAnnotations, classifyTool, decide, riskFor, type ToolClass } from "@/lib/engine/policy";
+import { checkFacts, isLowConfidence, type Evidence } from "@/lib/engine/confidence";
+import { SCHEDULES } from "@/lib/scheduler";
 import { checkCliHealth, invalidateCliHealth } from "@/lib/engine/health";
 import { insertMessage, logActivity, now, pendingApprovalCount, stepsFor, taskById, touchTask, truncate } from "@/lib/db/helpers";
 import { newId } from "@/lib/utils";
@@ -300,6 +302,18 @@ export function explainFailure(raw: string): string {
 
 type ToolResultBlock = { type: "tool_result"; tool_use_id: string; content?: unknown; is_error?: boolean };
 
+/** Untruncated text of a tool result, for fact grounding. */
+function fullToolResultText(content: unknown): string {
+  if (typeof content === "string") return content;
+  if (Array.isArray(content)) {
+    return content
+      .map((c) => (c && typeof c === "object" && "text" in c ? String((c as { text: unknown }).text) : ""))
+      .filter(Boolean)
+      .join("\n");
+  }
+  return "";
+}
+
 function summarizeToolResult(content: unknown): string {
   if (typeof content === "string") return truncate(content.replace(/\s+/g, " ").trim(), 280);
   if (Array.isArray(content)) {
@@ -344,13 +358,38 @@ export async function runTask(taskId: string, opts: RunOptions = {}) {
   const sourcesUsed = new Set<string>(task.sources);
   const decided = new Map<string, { cls: ToolClass; decision: string }>();
 
+  // Everything the model has actually seen this run. Fact checks on proposed writes are grounded in this,
+  // so a recipient or date that appears nowhere here scores low. Kept in memory only; never persisted in full.
+  const evidence: Evidence = { request: [task.request, opts.followUp ?? ""].join("\n"), results: [], memories: mems.map((m) => m.content) };
+  let evidenceBytes = 0;
+  const EVIDENCE_CAP = 400_000;
+  const addEvidence = (text: string) => {
+    if (!text || evidenceBytes > EVIDENCE_CAP) return;
+    const clipped = text.length > 40_000 ? text.slice(0, 40_000) : text;
+    evidence.results.push(clipped);
+    evidenceBytes += clipped.length;
+  };
+
   const gate: CanUseTool = async (toolName, input) => {
     const cls = applyAnnotations(classifyTool(toolName, input), annotationsByTool.get(toolName));
-    const verdict = decide(cls, { settings: s, rules: allRules, standingDestination });
+    let verdict = decide(cls, { settings: s, rules: allRules, standingDestination });
     const key = `${toolName}:${JSON.stringify(input)}`;
     const dup = decided.get(key);
-    decided.set(key, { cls, decision: verdict.decision });
     if (verdict.matchedRule) db.update(policyRules).set({ hits: verdict.matchedRule.hits + 1 }).where(eq(policyRules.id, verdict.matchedRule.id)).run();
+
+    // Fact confidence: a write that would run on its own still asks when one of its facts is ungrounded.
+    const facts = cls.kind === "write" ? checkFacts(input, evidence) : [];
+    let escalatedByConfidence = false;
+    if (verdict.decision === "allow" && cls.kind === "write" && (s.lowConfidenceAsks ?? true) && isLowConfidence(facts)) {
+      const weakest = facts[0];
+      escalatedByConfidence = true;
+      verdict = {
+        decision: "approve",
+        matchedRule: verdict.matchedRule,
+        reason: `Low confidence (${weakest.confidence}%) in the ${weakest.kind} “${truncate(weakest.value, 60)}”: ${weakest.note}. The write would otherwise have run (${verdict.reason.charAt(0).toLowerCase()}${verdict.reason.slice(1)}), so Relay asks rather than guessing.`,
+      };
+    }
+    decided.set(key, { cls, decision: verdict.decision });
 
     // The assistant message that requested this call has already produced a "running" timeline step
     // (see handleMessage); every audit row and gate outcome attaches to that step.
@@ -388,7 +427,7 @@ export async function runTask(taskId: string, opts: RunOptions = {}) {
     }
     const toolCallId = newId("tc");
     record("approval_required", stepId, toolCallId);
-    const payload: ToolCallPayload = { kind: "tool_call", toolName, server: cls.server, action: cls.action, input, summary: cls.summary, destination: cls.destination, reversible: cls.reversible, editableField: cls.editableField, toolCallId, stepId };
+    const payload: ToolCallPayload = { kind: "tool_call", toolName, server: cls.server, action: cls.action, input, summary: cls.summary, destination: cls.destination, reversible: cls.reversible, editableField: cls.editableField, toolCallId, stepId, facts, escalatedByConfidence };
     const approval: Approval = {
       id: newId("appr"),
       taskId,
@@ -512,6 +551,7 @@ export async function runTask(taskId: string, opts: RunOptions = {}) {
       if (!Array.isArray(content)) return;
       for (const block of content as ToolResultBlock[]) {
         if (block.type !== "tool_result") continue;
+        if (!block.is_error) addEvidence(fullToolResultText(block.content));
         const stepId = stepByToolUse.get(block.tool_use_id);
         if (!stepId) continue;
         const summary = summarizeToolResult(block.content);
@@ -758,4 +798,160 @@ export async function executeApprovedToolCall(approval: Approval): Promise<{ ok:
     .run();
   touchTask(task.id, { costUsd: (task.costUsd ?? 0) + costUsd });
   return { ok, result: error ?? resultSummary ?? (executed ? "Executed" : "Tool was not called"), costUsd };
+}
+
+// ---------------------------------------------------------------------------
+// Planning a monitor from a plain-language description
+// ---------------------------------------------------------------------------
+
+export type MonitorPlan = {
+  name: string;
+  source: string;
+  condition: string;
+  schedule: string;
+  destination: string;
+  /** One or two sentences: how the description was read and anything that was assumed. */
+  rationale: string;
+  /** Connectors a run would touch, with their current status in Relay. */
+  connectors: { name: string; status: ConnectorStatus | "not_connected" }[];
+  /** What the policy will do with the notice each run posts to the destination, decided with the live rules. */
+  notice: { tool: string; decision: "allow" | "approve" | "deny"; reason: string };
+  costUsd: number;
+};
+
+const PLANNER_BUDGET_USD = 0.25;
+
+function closestSchedule(text: string): string {
+  const t = text.toLowerCase();
+  const exact = SCHEDULES.find((s) => s.toLowerCase() === t);
+  if (exact) return exact;
+  if (/15|quarter/.test(t)) return "Every 15 minutes";
+  if (/hour/.test(t)) return "Every hour";
+  if (/monday|week(ly)?\b/.test(t) && !/weekday/.test(t)) return "Every Monday at 8:00 AM";
+  if (/weekday|work ?day|business day/.test(t)) return "Every weekday at 9:00 AM";
+  if (/daily|every day|each day|morning/.test(t)) return "Every day at 8:00 AM";
+  return SCHEDULES[0];
+}
+
+/** Which connector tool a notice to this destination would most likely use, so the policy can be previewed honestly. */
+function noticeToolFor(destination: string, connectors: Integration[]): { tool: string; input: Record<string, unknown>; provider: string } {
+  const d = destination.trim();
+  const byProvider = (p: string) => connectors.find((c) => c.provider === p);
+  if (/@/.test(d) || /\b(e-?mail|inbox)\b/i.test(d)) {
+    const gmail = byProvider("gmail");
+    const tool = gmail?.tools.find((t) => /send_message$/.test(t.name))?.name ?? "mcp__claude_ai_gmail__send_message";
+    return { tool, input: { to: d.match(/[\w.+-]+@[\w.-]+\.\w+/)?.[0] ?? d }, provider: "gmail" };
+  }
+  if (/jira|issue|[A-Z]{2,10}-\d+/.test(d)) {
+    const atl = byProvider("atlassian");
+    const tool = atl?.tools.find((t) => /addComment|add_comment/i.test(t.name))?.name ?? "mcp__atlassian__addCommentToJiraIssue";
+    return { tool, input: { issueKey: d.match(/[A-Z]{2,10}-\d+/)?.[0] ?? d }, provider: "atlassian" };
+  }
+  const slack = byProvider("slack");
+  const tool = slack?.tools.find((t) => /send_message$/.test(t.name))?.name ?? "mcp__slack__slack_send_message";
+  return { tool, input: { channel: d.match(/#[\w-]+/)?.[0] ?? d }, provider: "slack" };
+}
+
+/**
+ * Turn a plain-language description ("every morning, tell me which emails older than two days still
+ * need a reply, in Slack") into a monitor proposal. One model turn, no tools. The schedule is snapped to
+ * the presets the scheduler understands and the policy preview is computed from the live rules, not by
+ * the model. Nothing is saved; the caller shows the plan and the owner approves it.
+ */
+export async function planMonitorWithModel(input: { description: string; spaceName: string }): Promise<{ ok: true; plan: MonitorPlan } | { ok: false; error: string }> {
+  const health = await checkCliHealth();
+  if (!health.ok) return { ok: false, error: health.problem ?? AUTH_HINT };
+  const db = getDb();
+  const s = settings();
+  const connectors = db.select().from(integrations).where(eq(integrations.workspaceId, WORKSPACE_ID)).all();
+  const connectorList = connectors.length ? connectors.map((c) => `- ${c.displayName} (${c.status})`).join("\n") : "- none synced yet";
+
+  const system = [
+    `You plan recurring monitors for Relay, an approval-first personal ops agent working for ${DEMO_USER.name}. Today is ${new Date().toLocaleString("en-US", { dateStyle: "full", timeStyle: "short" })}.`,
+    "A monitor checks one source on a schedule and, when something matches, writes a Relay Page and posts a short notice to one destination.",
+    "Reply with a single JSON object and nothing else, with these keys:",
+    '  name: short imperative title, under 60 characters (e.g. "Emails waiting on me over 2 days")',
+    "  source: the one connector or data source to check, named as the owner would (e.g. Gmail inbox, Google Calendar, Slack #ops, Jira project OPS)",
+    "  condition: one sentence, concrete and checkable, describing what counts as a match",
+    `  schedule: exactly one of ${SCHEDULES.map((x) => `"${x}"`).join(", ")}; pick the closest to what was asked`,
+    '  destination: where the notice goes, e.g. "Slack DM to me", "#ops", or an email address',
+    "  connectors: array of the connector names from the list below that a run would use",
+    "  rationale: one or two sentences on how you read the request and anything you assumed",
+    "Do not invent connectors that are not listed. If the description names a destination that needs a connector that is not connected, still use it and say so in the rationale.",
+    "",
+    "Connectors available to Relay:",
+    connectorList,
+  ].join("\n");
+
+  const controller = new AbortController();
+  let text = "";
+  let costUsd = 0;
+  try {
+    const q = query({
+      prompt: `Space: ${input.spaceName}\nDescription from the owner:\n${input.description.trim()}`,
+      options: {
+        model: s.model,
+        effort: "low",
+        systemPrompt: { type: "custom", prompt: system },
+        permissionMode: "dontAsk",
+        allowedTools: [],
+        disallowedTools: DISALLOWED_BUILTINS,
+        settingSources: [],
+        persistSession: false,
+        maxTurns: 1,
+        maxBudgetUsd: PLANNER_BUDGET_USD,
+        cwd: agentCwd(),
+        env: agentEnv(),
+        abortController: controller,
+      },
+    });
+    for await (const message of q) {
+      if (message.type === "assistant") {
+        for (const block of message.message.content) if (block.type === "text") text += block.text;
+      }
+      if (message.type === "result") {
+        costUsd = message.total_cost_usd ?? 0;
+        if (message.subtype === "success" && !text) text = message.result ?? "";
+        if (message.subtype !== "success") return { ok: false, error: explainFailure(`Planner stopped: ${message.subtype}`) };
+      }
+    }
+  } catch (e) {
+    return { ok: false, error: explainFailure(String((e as Error)?.message ?? e)) };
+  }
+
+  const json = text.match(/\{[\s\S]*\}/)?.[0];
+  if (!json) return { ok: false, error: "Relay could not turn that description into a plan. Try adding what to check, how often, and where the result should go." };
+  let raw: Record<string, unknown>;
+  try {
+    raw = JSON.parse(json) as Record<string, unknown>;
+  } catch {
+    return { ok: false, error: "Relay's plan was not valid JSON. Try rephrasing the description." };
+  }
+  const str = (k: string, fallback = "") => (typeof raw[k] === "string" ? (raw[k] as string).trim() : fallback);
+  const name = truncate(str("name") || truncate(input.description.trim(), 60), 72);
+  const source = str("source") || "Gmail inbox";
+  const condition = str("condition") || input.description.trim();
+  const schedule = closestSchedule(str("schedule"));
+  const destination = str("destination") || "Slack DM to me";
+  const rationale = str("rationale");
+  const wanted = Array.isArray(raw.connectors) ? (raw.connectors as unknown[]).filter((x): x is string => typeof x === "string") : [];
+  const connectorRows = wanted.map((w) => {
+    const hit = connectors.find((c) => c.displayName.toLowerCase() === w.toLowerCase() || c.serverName.toLowerCase() === w.toLowerCase() || providerFor(c.serverName) === providerFor(w));
+    return { name: hit?.displayName ?? w, status: hit ? hit.status : ("not_connected" as const) };
+  });
+
+  const notice = noticeToolFor(destination, connectors);
+  const cls = classifyTool(notice.tool, notice.input);
+  const verdict = decide(cls, { settings: s, rules: rules(), standingDestination: null });
+  if (!connectorRows.some((c) => providerFor(c.name) === notice.provider)) {
+    const hit = connectors.find((c) => c.provider === notice.provider);
+    connectorRows.push({ name: hit?.displayName ?? humanizeProvider(notice.provider), status: hit ? hit.status : "not_connected" });
+  }
+
+  logActivity({ actorType: "relay", kind: "draft", action: "Planned monitor from description", tool: "monitors", result: `${name} · ${schedule} · ${destination}` });
+  return { ok: true, plan: { name, source, condition, schedule, destination, rationale, connectors: connectorRows, notice: { tool: notice.tool, decision: verdict.decision, reason: verdict.reason }, costUsd } };
+}
+
+function humanizeProvider(p: string) {
+  return p === "gmail" ? "Gmail" : p === "slack" ? "Slack" : p === "atlassian" ? "Atlassian" : p;
 }
