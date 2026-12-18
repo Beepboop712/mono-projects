@@ -45,7 +45,7 @@ function track(page, bag) {
     if (m.type() !== 'error') return;
     const txt = m.text();
     if (
-      /status of (401|404|409|501)|Refused to execute inline script|Failed to load resource.*(offline|ERR_INTERNET_DISCONNECTED)/.test(
+      /status of (401|404|409|501)|Refused to execute inline script|violates the following Content Security Policy directive|Failed to load resource.*(offline|ERR_INTERNET_DISCONNECTED)/.test(
         txt,
       )
     )
