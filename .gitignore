@@ -12,7 +12,7 @@ Lastcall-eos-engine/*.egg-info/
 Lastcall-eos-engine/build/
 Lastcall-eos-engine/dist/
 
-# Inkline-auto-diagram and Relay-ops-asst keep their own .gitignore files
+# Inkline-auto-diagram, Relay-ops-asst and Breakeven-price-change-sim keep their own .gitignore files
 
 .DS_Store
 *.log
