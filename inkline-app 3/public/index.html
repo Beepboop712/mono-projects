@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Inkline</title>
+<meta name="description" content="Turn text into editable diagrams. Sign in to keep your documents in sync across devices.">
+<meta name="theme-color" content="#2457e6">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Caveat:wght@500;700&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo"><i></i>Inkline</div>
+    <div class="bar">
+      <select id="docs" class="btn" aria-label="Documents"></select>
+      <button class="btn" id="newDoc">New</button>
+      <button class="btn" id="delDoc">Delete</button>
+    </div>
+    <div class="bar">
+      <span id="sync" class="status sync" role="status" data-kind="saved"></span>
+      <button class="btn" id="shareBtn">Share</button>
+      <button class="btn" id="userBtn" aria-haspopup="dialog">Account</button>
+    </div>
+    <div class="bar">
+      <button class="btn" id="copyImg">Copy image</button>
+      <button class="btn" id="savePng">Save PNG</button>
+      <button class="btn" id="saveSvg">Save SVG</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel" aria-label="Source text">
+      <div class="lbl">Document</div>
+      <input type="text" id="title" placeholder="Document name" aria-label="Document name">
+      <div class="lbl">Source text</div>
+      <textarea id="text" placeholder="Paste notes, a process, a plan, an update. Select part of it to visualize just that part."></textarea>
+      <div class="bar">
+        <button class="btn primary" id="genClaude">Visualize with Claude</button>
+        <button class="btn" id="genLocal">Quick layout</button>
+      </div>
+      <div class="hint" id="selInfo">Visualizes the whole text. Select a passage to visualize only that.</div>
+      <div class="status" id="status"></div>
+    </section>
+
+    <section class="stage" aria-label="Visual">
+      <div id="canvas"></div>
+      <div class="lbl">Other takes on this text</div>
+      <div class="variants" id="variants"></div>
+      <div class="hint">Click any shape on the canvas to jump to its text in the editor.</div>
+    </section>
+
+    <section class="panel" aria-label="Inspector">
+      <div class="lbl">Visual type</div>
+      <div class="chips" id="types"></div>
+
+      <div class="lbl">Style</div>
+      <div class="chips" id="themes"></div>
+      <div class="sw" id="palettes"></div>
+      <label class="hint" for="scale">Text size</label>
+      <input type="range" id="scale" min="0.8" max="1.4" step="0.05">
+      <div class="checks">
+        <label><input type="checkbox" id="showTitle"> Show heading</label>
+        <label><input type="checkbox" id="transparent"> Transparent background on export</label>
+      </div>
+
+      <div class="lbl">Content</div>
+      <input type="text" id="vtitle" placeholder="Heading" aria-label="Heading">
+      <div id="axes" hidden class="bar">
+        <input type="text" id="axX" placeholder="Horizontal axis" aria-label="Horizontal axis" style="flex:1 1 120px">
+        <input type="text" id="axY" placeholder="Vertical axis" aria-label="Vertical axis" style="flex:1 1 120px">
+      </div>
+      <div class="items" id="items"></div>
+      <button class="btn small" id="addItem" style="align-self:flex-start">Add item</button>
+    </section>
+  </main>
+</div>
+
+<div id="toast" role="status"></div>
+
+<dialog id="authDlg" aria-labelledby="authTitle">
+  <form id="authForm" class="dlg">
+    <h2 id="authTitle">Sign in to Inkline</h2>
+    <label for="authEmail" class="lbl">Email</label>
+    <input type="email" id="authEmail" autocomplete="email" required maxlength="254">
+    <label for="authPass" class="lbl">Password</label>
+    <input type="password" id="authPass" autocomplete="current-password" required minlength="8" maxlength="200">
+    <div class="hint">Use at least 8 characters when creating an account.</div>
+    <div id="authErr" class="err" role="alert"></div>
+    <button class="btn primary" id="authSubmit" type="submit">Sign in</button>
+    <button class="link" id="authSwitch" type="button">New here? Create an account</button>
+  </form>
+</dialog>
+
+<dialog id="shareDlg" aria-labelledby="shareTitle">
+  <div class="dlg">
+    <h2 id="shareTitle">Share this visual</h2>
+    <input type="text" id="shareUrl" readonly aria-label="Share link">
+    <div id="shareMsg" class="hint"></div>
+    <div class="bar">
+      <button class="btn primary" id="shareCopy">Copy link</button>
+      <button class="btn" id="shareStop">Turn link off</button>
+      <button class="btn" data-close>Close</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="setDlg" aria-labelledby="setTitle">
+  <div class="dlg">
+    <h2 id="setTitle">Account</h2>
+    <div class="hint">Signed in as <b id="setEmail"></b></div>
+    <label for="themeSel" class="lbl">Appearance</label>
+    <select id="themeSel"><option value="system">Match my device</option><option value="light">Light</option><option value="dark">Dark</option></select>
+    <div class="lbl">Your library</div>
+    <div class="hint" id="usageSum"></div>
+    <div id="usage"></div>
+    <form id="delAccount" class="dlg danger">
+      <label for="delPass" class="lbl">Delete account</label>
+      <input type="password" id="delPass" autocomplete="current-password" maxlength="200" placeholder="Enter your password to confirm">
+      <div id="delErr" class="err" role="alert"></div>
+      <button class="btn" type="submit">Delete account and all documents</button>
+    </form>
+    <div class="bar">
+      <button class="btn" id="logoutBtn">Sign out</button>
+      <button class="btn" data-close>Close</button>
+    </div>
+  </div>
+</dialog>
+
+<script src="/engine.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

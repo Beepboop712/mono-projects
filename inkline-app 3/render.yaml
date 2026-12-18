@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: inkline
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    disk:
+      name: inkline-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: NODE_ENV
+        value: production

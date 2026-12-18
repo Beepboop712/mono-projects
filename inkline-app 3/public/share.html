@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Shared visual | Inkline</title>
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Caveat:wght@500;700&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap"
+    />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <div class="app" style="max-width: 1100px; margin: 0 auto; width: 100%">
+      <header>
+        <div class="logo"><i></i>Inkline</div>
+        <a class="btn primary" href="/" style="text-decoration: none">Make your own</a>
+      </header>
+      <section class="stage" aria-live="polite">
+        <h1 id="shareName" style="margin: 0; font: 800 20px var(--display)"></h1>
+        <div id="canvas"></div>
+      </section>
+    </div>
+    <script src="/engine.js"></script>
+    <script src="/share.js"></script>
+  </body>
+</html>
