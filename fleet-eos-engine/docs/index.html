@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fleet health and end-of-support review (synthetic data)</title>
+<style>
+/* Color roles. Light values first, dark values below. Charts only reference roles. */
+:root {
+  color-scheme: light;
+  --page: #f9f9f9;
+  --surface: #ffffff;
+  --text: #191919;
+  --text-2: #666666;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --border: rgba(11, 11, 11, 0.10);
+  --series: #257de0;
+  --muted-mark: #a8a8a8;
+  --tier-recommend: #0f4a96;
+  --tier-watch: #338ced;
+  --tier-keep: #a8a8a8;
+  --heat-1: #cce3fd; --heat-ink-1: #191919;
+  --heat-2: #9dc8f7; --heat-ink-2: #191919;
+  --heat-3: #6aabf1; --heat-ink-3: #191919;
+  --heat-4: #2370cd; --heat-ink-4: #ffffff;
+  --heat-5: #0f4a96; --heat-ink-5: #ffffff;
+  --meter-track: #cce3fd;
+  --chip: #f0f0f0;
+  --shadow: 0 6px 24px rgba(11, 11, 11, 0.12);
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --page: #0b0b0b;
+    --surface: #191919;
+    --text: #efefef;
+    --text-2: #9c9c9c;
+    --grid: #303030;
+    --axis: #474747;
+    --border: rgba(255, 255, 255, 0.10);
+    --series: #338ced;
+    --muted-mark: #777777;
+    --tier-recommend: #9dc8f7;
+    --tier-watch: #2370cd;
+    --tier-keep: #777777;
+    --heat-1: #0e3d7e; --heat-ink-1: #ffffff;
+    --heat-2: #1757ac; --heat-ink-2: #ffffff;
+    --heat-3: #2370cd; --heat-ink-3: #ffffff;
+    --heat-4: #6aabf1; --heat-ink-4: #0b0b0b;
+    --heat-5: #b6d5f8; --heat-ink-5: #0b0b0b;
+    --meter-track: #0e3d7e;
+    --chip: #262626;
+    --shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0b0b0b;
+  --surface: #191919;
+  --text: #efefef;
+  --text-2: #9c9c9c;
+  --grid: #303030;
+  --axis: #474747;
+  --border: rgba(255, 255, 255, 0.10);
+  --series: #338ced;
+  --muted-mark: #777777;
+  --tier-recommend: #9dc8f7;
+  --tier-watch: #2370cd;
+  --tier-keep: #777777;
+  --heat-1: #0e3d7e; --heat-ink-1: #ffffff;
+  --heat-2: #1757ac; --heat-ink-2: #ffffff;
+  --heat-3: #2370cd; --heat-ink-3: #ffffff;
+  --heat-4: #6aabf1; --heat-ink-4: #0b0b0b;
+  --heat-5: #b6d5f8; --heat-ink-5: #0b0b0b;
+  --meter-track: #0e3d7e;
+  --chip: #262626;
+  --shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font: 14px/1.45 system-ui, sans-serif;
+}
+.page { max-width: 1280px; margin: 0 auto; padding: 28px 32px 56px; }
+h1 { font-size: 26px; line-height: 1.2; margin: 6px 0 4px; font-weight: 650; }
+h2 { font-size: 16px; margin: 0; font-weight: 650; }
+h3 { font-size: 13px; margin: 20px 0 8px; font-weight: 650; }
+p { margin: 0; }
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--series); outline-offset: 2px; }
+
+.masthead { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.eyebrow { color: var(--text-2); font-size: 13px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.badge {
+  display: inline-block; padding: 2px 8px; border-radius: 999px; font-weight: 650; font-size: 12px;
+  color: var(--text); background: var(--chip); border: 1px solid var(--border);
+}
+.sub { color: var(--text-2); }
+.ghost {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px;
+  cursor: pointer; font-size: 12px; color: var(--text-2); white-space: nowrap;
+}
+.ghost:hover { color: var(--text); }
+
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 22px 0 8px; }
+.tile { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.tile-label { color: var(--text-2); font-size: 12px; }
+.tile-value { font-size: 26px; font-weight: 650; line-height: 1.25; margin-top: 2px; }
+.tile-note { color: var(--text-2); font-size: 12px; }
+
+.section-title { margin: 36px 0 2px; font-size: 18px; }
+.section-sub { color: var(--text-2); margin-bottom: 12px; }
+
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 12px 0 14px; }
+.filters-label { font-weight: 650; }
+.segmented { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); padding: 2px; gap: 2px; }
+.segmented button { border: 0; background: transparent; padding: 6px 12px; border-radius: 6px; cursor: pointer; color: var(--text-2); }
+.segmented button:hover { color: var(--text); }
+.segmented button[aria-pressed="true"] { background: var(--text); color: var(--surface); }
+.filters-note { color: var(--text-2); font-size: 13px; flex: 1 1 320px; }
+
+.grid { display: grid; gap: 16px; margin-bottom: 16px; }
+.grid.wide-narrow { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); }
+.grid.halves { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px 20px; margin: 0; min-width: 0; }
+.card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+.card-sub { color: var(--text-2); font-size: 13px; margin-top: 2px; }
+.card + .card.stacked { margin-top: 16px; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--text-2); font-size: 12px; margin-bottom: 6px; }
+.legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.swatch.diamond { border-radius: 1px; transform: rotate(45deg); width: 8px; height: 8px; background: var(--text-2); }
+.swatch.recommend { background: var(--tier-recommend); }
+.swatch.watch { background: var(--tier-watch); }
+.swatch.keep { background: var(--tier-keep); }
+.key-dash { display: inline-block; width: 16px; border-top: 1.5px dashed var(--text-2); }
+
+.plot { position: relative; width: 100%; }
+.plot:focus-visible { outline-offset: 4px; }
+.plot svg { display: block; overflow: visible; }
+.grid-line { stroke: var(--grid); stroke-width: 1; }
+.axis-line { stroke: var(--axis); stroke-width: 1; }
+.tick-label { fill: var(--text-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.axis-title { fill: var(--text-2); font-size: 12px; }
+.ref-line { stroke: var(--text-2); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.ref-label { fill: var(--text-2); font-size: 12px; }
+.dot { stroke: var(--surface); stroke-width: 2; }
+.dot.recommend { fill: var(--tier-recommend); }
+.dot.watch { fill: var(--tier-watch); }
+.dot.keep { fill: var(--tier-keep); }
+.dot-label { fill: var(--text); font-size: 12px; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+.label-plate { fill: var(--surface); }
+.hover-ring { fill: none; stroke: var(--text); stroke-width: 1.5; }
+.line-path { fill: none; stroke: var(--series); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.line-dot { fill: var(--series); stroke: var(--surface); stroke-width: 2; }
+.crosshair { stroke: var(--axis); stroke-width: 1; }
+
+.hero { display: flex; align-items: baseline; gap: 12px; margin: 4px 0 14px; }
+.hero-number { font-size: 56px; font-weight: 650; line-height: 1; }
+.hero-label { color: var(--text-2); max-width: 220px; }
+.stats { margin: 0; display: grid; gap: 0; }
+.stats div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--grid); }
+.stats dt { color: var(--text-2); }
+.stats dd { margin: 0; font-weight: 650; text-align: right; }
+.stats dd span { display: block; color: var(--text-2); font-weight: 400; font-size: 12px; }
+.guards { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.guards li { font-size: 13px; }
+.guards .who { font-weight: 650; margin-right: 6px; }
+.guards p { color: var(--text-2); margin-top: 2px; }
+.chip { display: inline-block; padding: 1px 7px; border-radius: 999px; background: var(--chip); border: 1px solid var(--border); font-size: 12px; white-space: nowrap; }
+
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 7px 8px; vertical-align: middle; }
+thead th { color: var(--text-2); font-weight: 500; font-size: 12px; border-bottom: 1px solid var(--axis); vertical-align: bottom; }
+tbody td { border-top: 1px solid var(--grid); }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+thead th.num { text-align: right; white-space: normal; }
+
+table.eos { min-width: 1100px; }
+table.eos th, table.eos td { padding-left: 6px; padding-right: 6px; }
+table.eos td.model { white-space: nowrap; }
+table.eos th:first-child, table.eos td.model { position: sticky; left: 0; background: var(--surface); z-index: 1; }
+table.eos .model-name { font-weight: 650; }
+table.eos .model-sub, table.eos .cell-sub { color: var(--text-2); font-size: 12px; }
+table.eos .cell-sub { display: block; }
+table.eos tr.reason td { border-top: 0; padding-top: 0; padding-bottom: 12px; color: var(--text-2); font-size: 13px; }
+/* The reason stays inside the visible width when the table scrolls sideways on a narrow screen. */
+table.eos .reason-text { position: sticky; left: 6px; max-width: min(1100px, calc(100vw - 88px)); }
+table.eos th.factor { text-align: center; width: 56px; min-width: 56px; padding-left: 2px; padding-right: 2px; line-height: 1.25; font-size: 11px; }
+table.eos th.factor .weight { display: block; color: var(--text); font-weight: 650; font-variant-numeric: tabular-nums; }
+table.eos td.heat { text-align: center; padding: 3px 2px; width: 56px; font-variant-numeric: tabular-nums; }
+table.eos td.heat span { display: block; border-radius: 4px; padding: 5px 0; }
+.heat-0 span { color: var(--text-2); }
+.heat-1 span { background: var(--heat-1); color: var(--heat-ink-1); }
+.heat-2 span { background: var(--heat-2); color: var(--heat-ink-2); }
+.heat-3 span { background: var(--heat-3); color: var(--heat-ink-3); }
+.heat-4 span { background: var(--heat-4); color: var(--heat-ink-4); }
+.heat-5 span { background: var(--heat-5); color: var(--heat-ink-5); }
+.score { display: flex; align-items: center; gap: 8px; min-width: 100px; }
+.score-number { font-weight: 650; font-variant-numeric: tabular-nums; width: 36px; text-align: right; }
+.meter { position: relative; flex: 1; height: 8px; border-radius: 999px; background: var(--meter-track); }
+.meter-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; background: var(--series); }
+.meter-tick { position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 1.5px dashed var(--text-2); }
+.outcome { display: flex; flex-direction: column; gap: 3px; min-width: 158px; }
+.tier { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; white-space: nowrap; }
+.holds { color: var(--text-2); font-size: 12px; }
+.table-foot { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin-top: 12px; color: var(--text-2); font-size: 12px; }
+.heat-scale { display: inline-flex; align-items: center; gap: 4px; }
+.heat-scale i { display: inline-block; width: 18px; height: 10px; border-radius: 2px; }
+
+table.bars.wide { min-width: 540px; }
+table.bars td.name { white-space: nowrap; }
+table.bars td.name small { color: var(--text-2); display: block; font-size: 12px; }
+table.bars th .fleet { display: flex; align-items: center; gap: 6px; font-size: 12px; margin-top: 2px; }
+table.bars td.bar-cell { padding-top: 0; padding-bottom: 0; }
+.track { position: relative; height: 34px; margin-right: 52px; }
+.bar { position: absolute; left: 0; top: 12px; height: 10px; background: var(--series); border-radius: 0 4px 4px 0; }
+.bar.muted { background: var(--muted-mark); }
+.bar-ref { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1.5px dashed var(--text-2); }
+.bar-value { position: absolute; top: 8px; margin-left: 4px; padding: 0 3px; background: var(--surface); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.hot .bar, .track:hover .bar { filter: brightness(1.15); }
+
+.table-view table { font-size: 12px; }
+.table-view { max-height: 360px; overflow: auto; }
+.note-list { margin: 8px 0 0; padding-left: 18px; color: var(--text-2); display: grid; gap: 6px; }
+.note-list strong { color: var(--text); font-weight: 650; }
+.callout { color: var(--text-2); font-size: 13px; margin-top: 10px; }
+.callout strong { color: var(--text); }
+footer { color: var(--text-2); font-size: 12px; margin-top: 28px; }
+
+#tooltip {
+  position: fixed; z-index: 10; pointer-events: none; max-width: 300px;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: var(--shadow); padding: 9px 11px; font-size: 12px;
+}
+#tooltip .tip-title { color: var(--text-2); margin-bottom: 4px; }
+#tooltip .tip-row { display: flex; gap: 6px; align-items: baseline; }
+#tooltip .tip-row strong { font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#tooltip .tip-row span { color: var(--text-2); }
+#tooltip .tip-key { display: inline-block; width: 12px; border-top: 2px solid var(--series); align-self: center; }
+
+/* Marks drawn as backgrounds must survive printing and forced-colors mode. */
+.bar, .meter, .meter-fill, .swatch, .heat-scale i, table.eos td.heat span, .badge, .chip {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+@media (forced-colors: active) {
+  .bar, .meter, .meter-fill, .swatch, .heat-scale i, table.eos td.heat span { forced-color-adjust: none; }
+}
+
+@media (max-width: 900px) {
+  .page { padding: 20px 16px 40px; }
+  .grid.wide-narrow, .grid.halves { grid-template-columns: minmax(0, 1fr); }
+  h1 { font-size: 22px; }
+  .hero-number { font-size: 48px; }
+  .masthead { flex-direction: column; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="masthead">
+  <div>
+    <p class="eyebrow"><span class="badge">Synthetic data</span> Generated telemetry, seed 7. Devices, makers, operating systems and chipsets are fictional.</p>
+    <h1>Fleet health and end-of-support review</h1>
+    <p class="sub">26 weeks, 15 Jun 2026 to 13 Dec 2026. Review date 14 Dec 2026. 220,001 sampled sessions across 50 device models.</p>
+  </div>
+  <button class="ghost" id="theme-toggle" type="button">Theme: auto</button>
+</header>
+
+<section class="kpis" aria-label="Fleet headline figures">
+  <div class="tile"><div class="tile-label">Active devices</div><div class="tile-value">40.1M</div><div class="tile-note">latest week, 50 models</div></div>
+  <div class="tile"><div class="tile-label">Crash-free sessions</div><div class="tile-value">99.13%</div><div class="tile-note">weighted by session volume</div></div>
+  <div class="tile"><div class="tile-label">Startup time, p95</div><div class="tile-value">5.4 s</div><div class="tile-note">median 2.1 s</div></div>
+  <div class="tile"><div class="tile-label">Playback failure rate</div><div class="tile-value">0.89%</div><div class="tile-note">of sessions</div></div>
+  <div class="tile"><div class="tile-label">Rebuffer ratio</div><div class="tile-value">0.66%</div><div class="tile-note">of watch time</div></div>
+  <div class="tile"><div class="tile-label">Viewing hours</div><div class="tile-value">400.8M</div><div class="tile-note">latest week</div></div>
+</section>
+
+<h2 class="section-title">End-of-support review</h2>
+<p class="section-sub">Six factors make a 0 to 100 score. A model is recommended at 60 or above and watched at 40 or above. Three guardrails can override the score.</p>
+
+<section class="filters" aria-label="Weighting">
+  <span class="filters-label" id="weighting-label">Weighting</span>
+  <div class="segmented" role="group" aria-labelledby="weighting-label" id="scenario-buttons"></div>
+  <p class="filters-note" id="scenario-note"></p>
+</section>
+
+<div class="grid wide-narrow">
+  <figure class="card" id="scatter-card">
+    <div class="card-head">
+      <div>
+        <h2>Reach versus reliability</h2>
+        <p class="card-sub">One dot per device model. Bottom left is small and unreliable. Bottom right is unreliable but widely used.</p>
+      </div>
+      <button class="ghost table-toggle" type="button" aria-pressed="false" data-target="scatter">Table</button>
+    </div>
+    <div class="legend" id="scatter-legend"></div>
+    <div class="plot" id="scatter-plot" tabindex="0" aria-label="Scatter chart of device models by share of active devices and crash-free sessions. Use the left and right arrow keys to step through models."></div>
+    <div class="table-view scroll" id="scatter-table" hidden></div>
+  </figure>
+
+  <section class="card" id="impact-card" aria-live="polite">
+    <h2>If the list is approved</h2>
+    <p class="card-sub" id="impact-sub"></p>
+    <div class="hero"><span class="hero-number" id="hero-number"></span><span class="hero-label">device models recommended for end of support</span></div>
+    <dl class="stats" id="impact-stats"></dl>
+    <h3>Where a guardrail overrode the score</h3>
+    <ul class="guards" id="guard-list"></ul>
+  </section>
+</div>
+
+<section class="card" id="eos-card">
+  <div class="card-head">
+    <div>
+      <h2>Ranking and reasons</h2>
+      <p class="card-sub">Factor columns run from 0 to 100, where 100 is the strongest case for ending support. The header shows each factor's weight under the selected weighting.</p>
+    </div>
+  </div>
+  <div class="scroll" id="eos-table"></div>
+  <div class="table-foot">
+    <span class="heat-scale" aria-hidden="true">Factor strength: low
+      <i style="background: var(--heat-1)"></i><i style="background: var(--heat-2)"></i><i style="background: var(--heat-3)"></i><i style="background: var(--heat-4)"></i><i style="background: var(--heat-5)"></i>
+      high</span>
+    <span class="legend-item"><span class="key-dash"></span> Recommend threshold (60)</span>
+    <button class="ghost" id="show-all" type="button" aria-pressed="false"></button>
+  </div>
+</section>
+
+<h2 class="section-title">Fleet health</h2>
+<p class="section-sub">These figures do not depend on the weighting. Every rate is weighted by session volume. The dashed line marks the fleet-wide figure.</p>
+
+<div class="grid halves">
+  <figure class="card">
+    <div class="card-head"><div><h2>By operating system family</h2><p class="card-sub">Crash rate, playback failure rate and startup time.</p></div></div>
+    <div class="scroll" id="os-bars"></div>
+  </figure>
+  <figure class="card">
+    <div class="card-head"><div><h2>By chipset vendor</h2><p class="card-sub">Crash rate, playback failure rate and startup time.</p></div></div>
+    <div class="scroll" id="vendor-bars"></div>
+  </figure>
+</div>
+
+<div class="grid halves">
+  <figure class="card">
+    <div class="card-head"><div><h2>Playback failure rate by chipset family</h2><p class="card-sub">Ranked, highest first.</p></div></div>
+    <div class="scroll" id="family-bars"></div>
+  </figure>
+  <div id="fix-first"></div>
+</div>
+
+<section class="card">
+  <h2>How to read this</h2>
+  <ul class="note-list">
+    <li><strong>Score.</strong> Low reach, declining use, reliability gap, support cost, security exposure and capability drag are each scaled to 0 to 100 and combined with the weights shown above. Scoring happens once, in Python. This page only switches between the four precomputed results.</li>
+    <li><strong>Guardrails.</strong> A model with 1.0% or more of active devices or viewing hours is never recommended. A model under an active partner commitment is never recommended before the commitment ends. A model whose crashes sit in one firmware version is scored without that firmware and marked Fix first.</li>
+    <li><strong>Robust and sensitive.</strong> A recommendation that holds under all four weightings is robust. One that holds under some of them is a judgment call about what matters most.</li>
+    <li><strong>Limits.</strong> The data is synthetic, with patterns planted so the method can be tested. Session metrics come from a sample. Support hours are estimates. The score sees no revenue, regional or contract detail beyond a support-through date.</li>
+  </ul>
+  <p class="callout">Definitions and thresholds: <a href="methodology.md">methodology.md</a>. The written recommendation: <a href="decision-memo.md">decision-memo.md</a>.</p>
+</section>
+
+<footer>Synthetic data, seed 7. Portfolio project. Not affiliated with any streaming service or device maker.</footer>
+</div>
+
+<div id="tooltip" role="status" hidden></div>
+<script type="application/json" id="payload">{"defaultScenario":"balanced","guardrailShare":0.01,"guardrailText":"1.0%","recommendThreshold":60.0,"factors":[{"id":"low_reach","label":"Low reach","short":"Reach"},{"id":"decline","label":"Declining use","short":"Decline"},{"id":"reliability_gap","label":"Reliability gap","short":"Reliability"},{"id":"support_cost","label":"Support cost","short":"Cost"},{"id":"security_exposure","label":"Security exposure","short":"Security"},{"id":"capability_drag","label":"Capability drag","short":"Capability"}],"tiers":{"recommend":"Recommend end of support","watch":"Watch","keep":"Keep"},"scatter":{"xMin":0.0002,"xMax":0.08168,"yMin":0.945,"yMax":1.0,"xTicks":[{"value":0.0003,"label":"0.03%"},{"value":0.001,"label":"0.1%"},{"value":0.003,"label":"0.3%"},{"value":0.01,"label":"1%"},{"value":0.03,"label":"3%"}],"yTicks":[{"value":0.95,"label":"95%"},{"value":0.96,"label":"96%"},{"value":0.97,"label":"97%"},{"value":0.98,"label":"98%"},{"value":0.99,"label":"99%"},{"value":1.0,"label":"100%"}]},"models":{"ARV-A1":{"name":"Arvello A1","sub":"2016 smart TV","detail":"2016 smart TV, Sorrel OS","share":0.00042,"crashFree":0.96434,"t":{"active":"16.8K","share":"0.04%","trend":"-35.5%","crashFree":"96.4%","p95":"11.4 s","cost":"15.2"},"f":[100,89,74,100,100,100],"facts":["0.04% of active devices","active devices down 36% in 26 weeks","crash-free sessions 96.4% against 99.1% fleet-wide","15.2 support hours per 1,000 devices each quarter","no OEM firmware update since 2018 and software-only DRM","cannot run 8 of 8 platform features"],"holds":"Holds under all 4 weightings"},"ARV-A2":{"name":"Arvello A2","sub":"2017 smart TV","detail":"2017 smart TV, Sorrel OS","share":0.00365,"crashFree":0.97942,"t":{"active":"146K","share":"0.36%","trend":"-19.6%","crashFree":"97.9%","p95":"9.0 s","cost":"0.78"},"f":[51,49,36,45,100,100],"facts":["0.37% of active devices","active devices down 20% in 26 weeks","crash-free sessions 97.9% against 99.1% fleet-wide","0.78 support hours per 1,000 devices each quarter","no OEM firmware update since 2020 and software-only DRM","cannot run 8 of 8 platform features"],"holds":"Holds under 1 of 4 weightings"},"ARV-A3":{"name":"Arvello A3","sub":"2019 smart TV","detail":"2019 smart TV, Sorrel OS","share":0.007728,"crashFree":0.97938,"t":{"active":"310K","share":"0.77%","trend":"-10.2%","crashFree":"97.9%","p95":"8.3 s","cost":"0.47"},"f":[33,26,51,34,94,88],"facts":["0.77% of active devices","active devices down 10% in 26 weeks","crash-free sessions 97.9% against 99.1% fleet-wide","0.47 support hours per 1,000 devices each quarter","no OEM firmware update since 2022 and software-only DRM","cannot run 7 of 8 platform features"],"holds":"Holds under 1 of 4 weightings"},"ARV-A4":{"name":"Arvello A4","sub":"2021 smart TV","detail":"2021 smart TV, Sorrel OS","share":0.017355,"crashFree":0.98885,"t":{"active":"696K","share":"1.7%","trend":"-3.3%","crashFree":"98.9%","p95":"5.4 s","cost":"0.09"},"f":[13,8,4,0,23,12],"facts":["1.7% of active devices","active devices down 3% in 26 weeks","crash-free sessions 98.9% against 99.1% fleet-wide","0.09 support hours per 1,000 devices each quarter","no OEM firmware update since 2025","cannot run 1 of 8 platform features"],"holds":""},"ARV-A5":{"name":"Arvello A5","sub":"2023 smart TV","detail":"2023 smart TV, Sorrel OS","share":0.02317,"crashFree":0.99091,"t":{"active":"930K","share":"2.3%","trend":"+1.8%","crashFree":"99.1%","p95":"4.4 s","cost":"0.05"},"f":[6,0,1,0,3,0],"facts":["2.3% of active devices","active devices up 2% in 26 weeks","crash-free sessions 99.1% against 99.1% fleet-wide","0.05 support hours per 1,000 devices each quarter","no OEM firmware update since 2026","cannot run 0 of 8 platform features"],"holds":""},"ARV-A6":{"name":"Arvello A6","sub":"2025 smart TV","detail":"2025 smart TV, Sorrel OS","share":0.01579,"crashFree":0.99342,"t":{"active":"634K","share":"1.6%","trend":"+42.2%","crashFree":"99.3%","p95":"4.8 s","cost":"0.10"},"f":[16,0,0,1,9,0],"facts":["1.6% of active devices","active devices up 42% in 26 weeks","crash-free sessions 99.3% against 99.1% fleet-wide","0.10 support hours per 1,000 devices each quarter","no OEM firmware update since 2026","cannot run 0 of 8 platform features"],"holds":""},"BRW-H1":{"name":"Brightwell Hub HD","sub":"2017 set-top box","detail":"2017 set-top box, Osier Linux","share":0.005728,"crashFree":0.97089,"t":{"active":"230K","share":"0.57%","trend":"-16.3%","crashFree":"97.1%","p95":"10.2 s","cost":"3.5"},"f":[40,41,57,77,100,100],"facts":["0.57% of active devices","active devices down 16% in 26 weeks","crash-free sessions 97.1% against 99.1% fleet-wide","3.5 support hours per 1,000 devices each quarter","no OEM firmware update since 2020 and software-only DRM","cannot run 8 of 8 platform features"],"holds":"Holds under 3 of 4 weightings"},"BRW-H2":{"name":"Brightwell Hub 4K","sub":"2021 set-top box","detail":"2021 set-top box, Osier Linux","share":0.009636,"crashFree":0.99347,"t":{"active":"387K","share":"0.96%","trend":"-2.1%","crashFree":"99.3%","p95":"4.6 s","cost":"0.20"},"f":[28,5,0,15,8,0],"facts":["0.96% of active devices","active devices down 2% in 26 weeks","crash-free sessions 99.3% against 99.1% fleet-wide","0.20 support hours per 1,000 devices each quarter","no OEM firmware update since 2026","cannot run 0 of 8 platform features"],"holds":""},"COR-C1":{"name":"Corvane Cube","sub":"2024 set-top box","detail":"2024 set-top box, Tamarack TV","share":0.012639,"crashFree":0.9964,"t":{"active":"507K","share":"1.3%","trend":"+19.2%","crashFree":"99.6%","p95":"2.5 s","cost":"0.14"},"f":[21,0,0,7,2,0],"facts":["1.3% of active devices","active devices up 19% in 26 weeks","crash-free sessions 99.6% against 99.1% fleet-wide","0.14 support hours per 1,000 devices each quarter","no OEM firmware update since 2026","cannot run 0 of 8 platform features"],"holds":""},"COR-S1":{"name":"Corvane Stick 1","sub":"2015 streaming stick","detail":"2015 streaming stick, Tamarack TV","share":0.000703,"crashFree":0.95113,"t":{"active":"28.2K","share":"0.07%","trend":"-29.4%","crashFree":"95.1%","p95":"13.6 s","cost":"9.1"},"f":[92,74,87,98,100,100],"facts":["0.07% of active devices","active devices down 29% in 26 weeks","crash-free sessions 95.1% against 99.1% fleet-wide","9.1 support hours per 1,000 devices each quarter","no OEM firmware update since 2018 and software-only DRM","cannot run 8 of 8 platform features"],"holds":"Holds under all 4 weightings"},"COR-S2":{"name":"Corvane Stick 2","sub":"2017 streaming stick","detail":"2017 streaming stick, Tamarack TV","share":0.003791,"crashFree":0.97519,"t":{"active":"152K","share":"0.38%","trend":"-17.8%","crashFree":"97.5%","p95":"8.5 s","cost":"2.3"},"f":[50,44,40,68,93,100],"facts":["0.38% of active devices","active devices down 18% in 26 weeks","crash-free sessions 97.5% against 99.1% fleet-wide","2.3 support hours per 1,000 devices each quarter","no OEM firmware update since 2022 and software-only DRM","cannot run 8 of 8 platform features"],"holds":"Holds under 3 of 4 weightings"},"COR-S3":{"name":"Corvane Stick 3","sub":"2019 streaming stick","detail":"2019 streaming stick, Tamarack TV","share":0.012654,"crashFree":0.98971,"t":{"active":"508K","share":"1.3%","trend":"-8.6%","crashFree":"99.0%","p95":"5.3 s","cost":"0.18"},"f":[21,22,3,12,30,38],"facts":["1.3% of active devices","active devices down 9% in 26 weeks","crash-free sessions 99.0% against 99.1% fleet-wide","0.18 support hours per 1,000 devices each quarter","no OEM firmware update since 2024","cannot run 3 of 8 platform features"],"holds":""},"COR-S4":{"name":"Corvane Stick 4K","sub":"2021 streaming stick","detail":"2021 streaming stick, Tamarack TV","share":0.032288,"crashFree":0.99087,"t":{"active":"1.3M","share":"3.2%","trend":"-2.2%","crashFree":"99.1%","p95":"4.5 s","cost":"0.05"},"f":[0,6,1,0,5,0],"facts":["3.2% of active devices","active devices down 2% in 26 weeks","crash-free sessions 99.1% against 99.1% fleet-wide","0.05 support hours per 1,000 devices each quarter","no OEM firmware update since 2026","cannot run 0 of 8 platform features"],"holds":""},"COR-S5":{"name":"Corvane Stick 4K Max","sub":"2023 streaming stick","detail":"2023 streaming stick, Tamarack TV","share":0.033588,"crashFree":0.98991,"t":{"active":"1.3M","share":"3.4%","trend":"+4.0%","crashFree":"99.0%","p95":"4.0 s","cost":"0.04"},"f":[0,0,2,0,3,0],"facts":["3.4% of active devices","active devices up 4% in 26 weeks","crash-free sessions 99.0% against 99.1% fleet-wide","0.04 support hours per 1,000 devices each quarter","no OEM firmware update since 2026","cannot run 0 of 8 platform features"],"holds":""},"HAL-A10":{"name":"Halden Arc 10","sub":"2021 smart TV","detail":"2021 smart TV, Larch OS","share":0.052513,"crashFree":0.99086,"t":{"active":"2.1M","share":"5.3%","trend":"-2.4%","crashFree":"99.1%","p95":"4.3 s","cost":"0.02"},"f":[0,6,1,0,5,0],"facts":["5.3% of active devices","active devices down 2% in 26 weeks","crash-free sessions 99.1% against 99.1% fleet-wide","0.02 support hours per 1,000 devices each quarter","no OEM firmware update since 2026","cannot run 0 of 8 platform features"],"holds":""},"HAL-A11":{"name":"Halden Arc 11","sub":"2022 smart TV","detail":"2022 smart TV, Larch OS","share":0.065344,"crashFree":0.99604,"t":{"active":"2.6M","share":"6.5%","trend":"+0.3%","crashFree":"99.6%","p95":"3.2 s","cost":"0.02"},"f":[0,0,0,0,9,0],"facts":["6.5% of active devices","active devices flat over 26 weeks","crash-free sessions 99.6% against 99.1% fleet-wide","0.02 support hours per 1,000 devices each quarter","no OEM firmware update since 2026","cannot run 0 of 8 platform features"],"holds":""},"HAL-A12":{"name":"Halden Arc 12","sub":"2023 smart TV","detail":"2023 smart TV, Larch OS","share":0.053728,"crashFree":0.99453,"t":{"active":"2.2M","share":"5.4%","trend":"+2.3%","crashFree":"99.5%","p95":"2.8 s","cost":"0.03"},"f":[0,0,0,0,5,0],"facts":["5.4% of active devices","active devices up 2% in 26 weeks","crash-free sessions 99.5% against 99.1% fleet-wide","0.03 support hours per 1,000 devices each quarter","no OEM firmware update since 2026","cannot run 0 of 8 platform features"],"holds":""},"HAL-A14":{"name":"Halden Arc 14","sub":"2025 smart TV","detail":"2025 smart TV, Larch OS","share":0.03974,"crashFree":0.99671,"t":{"active":"1.6M","share":"4.0%","trend":"+36.0%","crashFree":"99.7%","p95":"2.9 s","cost":"0.02"},"f":[0,0,0,0,7,0],"facts":["4.0% of active devices","active devices up 36% in 26 weeks","crash-free sessions 99.7% against 99.1% fleet-wide","0.02 support hours per 1,000 devices each quarter","no OEM firmware update since 2026","cannot run 0 of 8 platform features"],"holds":""},"HAL-A9":{"name":"Halden Arc 9","sub":"2020 smart TV","detail":"2020 smart TV, Larch OS","share":0.039975,"crashFree":0.99483,"t":{"active":"1.6M","share":"4.0%","trend":"-4.3%","crashFree":"99.5%","p95":"3.2 s","cost":"0.04"},"f":[0,11,0,0,6,12],"facts":["4.0% of active devices","active devices down 4% in 26 weeks","crash-free sessions 99.5% against 99.1% fleet-wide","0.04 support hours per 1,000 devices each quarter","no OEM firmware update since 2026","cannot run 1 of 8 platform features"],"holds":""},"HAL-P6":{"name":"Halden Prime 6","sub":"2017 smart TV","detail":"2017 smart TV, Larch OS","share":0.012823,"crashFree":0.98692,"t":{"active":"514K","share":"1.3%","trend":"-12.0%","crashFree":"98.7%","p95":"5.9 s","cost":"0.32"},"f":[21,30,11,25,61,75],"facts":["1.3% of active devices","active devices down 12% in 26 weeks","crash-free sessions 98.7% against 99.1% fleet-wide","0.32 support hours per 1,000 devices each quarter","no OEM firmware update since 2022","cannot run 6 of 8 platform features"],"holds":""},"HAL-P7":{"name":"Halden Prime 7","sub":"2018 smart TV","detail":"2018 smart TV, Larch OS","share":0.019502,"crashFree":0.98923,"t":{"active":"782K","share":"2.0%","trend":"-8.8%","crashFree":"98.9%","p95":"4.1 s","cost":"0.09"},"f":[10,22,3,0,33,38],"facts":["2.0% of active devices","active devices down 9% in 26 weeks","crash-free sessions 98.9% against 99.1% fleet-wide","0.09 support hours per 1,000 devices each quarter","no OEM firmware update since 2024","cannot run 3 of 8 platform features"],"holds":""},"HAL-P8":{"name":"Halden Prime 8","sub":"2019 smart TV","detail":"2019 smart TV, Larch OS","share":0.029576,"crashFree":0.98856,"t":{"active":"1.2M","share":"3.0%","trend":"-6.8%","crashFree":"98.9%","p95":"5.7 s","cost":"0.07"},"f":[0,17,6,0,36,38],"facts":["3.0% of active devices","active devices down 7% in 26 weeks","crash-free sessions 98.9% against 99.1% fleet-wide","0.07 support hours per 1,000 devices each quarter","no OEM firmware update since 2024","cannot run 3 of 8 platform features"],"holds":""},"HAL-V3":{"name":"Halden Vista 3","sub":"2014 smart TV","detail":"2014 smart TV, Larch OS","share":0.000508,"crashFree":0.95553,"t":{"active":"20.4K","share":"0.05%","trend":"-34.9%","crashFree":"95.6%","p95":"12.3 s","cost":"11.8"},"f":[100,87,80,100,100,100],"facts":["0.05% of active devices","active devices down 35% in 26 weeks","crash-free sessions 95.6% against 99.1% fleet-wide","11.8 support hours per 1,000 devices each quarter","no OEM firmware update since 2017 and software-only DRM","cannot run 8 of 8 platform features"],"holds":"Holds under all 4 weightings"},"HAL-V4":{"name":"Halden Vista 4","sub":"2015 smart TV","detail":"2015 smart TV, Larch OS","share":0.023266,"crashFree":0.96868,"t":{"active":"933K","share":"2.3%","trend":"-10.9%","crashFree":"96.9%","p95":"11.0 s","cost":"0.50"},"f":[6,27,64,35,100,100],"facts":["2.3% of active devices","active devices down 11% in 26 weeks","crash-free sessions 96.9% against 99.1% fleet-wide","0.50 support hours per 1,000 devices each quarter","no OEM firmware update since 2019 and software-only DRM","cannot run 8 of 8 platform features"],"holds":""},"HAL-V5":{"name":"Halden Vista 5","sub":"2016 smart TV","detail":"2016 smart TV, Larch OS","share":0.005934,"crashFree":0.9798,"t":{"active":"238K","share":"0.59%","trend":"-18.1%","crashFree":"98.0%","p95":"8.1 s","cost":"0.50"},"f":[40,45,33,35,70,88],"facts":["0.59% of active devices","active devices down 18% in 26 weeks","crash-free sessions 98.0% against 99.1% fleet-wide","0.50 support hours per 1,000 devices each quarter","no OEM firmware update since 2020","cannot run 7 of 8 platform features"],"holds":""},"LUM-L100":{"name":"Lumenor L100","sub":"2022 smart TV","detail":"2022 smart TV, Sorrel OS","share":0.033942,"crashFree":0.99461,"t":{"active":"1.4M","share":"3.4%","trend":"+0.0%","crashFree":"99.5%","p95":"3.4 s","cost":"0.05"},"f":[0,0,0,0,5,0],"facts":["3.4% of active devices","active devices flat over 26 weeks","crash-free sessions 99.5% against 99.1% fleet-wide","0.05 support hours per 1,000 devices each quarter","no OEM firmware update since 2026","cannot run 0 of 8 platform features"],"holds":""},"LUM-L110":{"name":"Lumenor L110","sub":"2024 smart TV","detail":"2024 smart TV, Sorrel OS","share":0.026782,"crashFree":0.9959,"t":{"active":"1.1M","share":"2.7%","trend":"+16.2%","crashFree":"99.6%","p95":"2.7 s","cost":"0.05"},"f":[3,0,0,0,9,0],"facts":["2.7% of active devices","active devices up 16% in 26 weeks","crash-free sessions 99.6% against 99.1% fleet-wide","0.05 support hours per 1,000 devices each quarter","no OEM firmware update since 2026","cannot run 0 of 8 platform features"],"holds":""},"LUM-L40":{"name":"Lumenor L40","sub":"2015 smart TV","detail":"2015 smart TV, Sorrel OS","share":0.000432,"crashFree":0.95908,"t":{"active":"17.3K","share":"0.04%","trend":"-32.8%","crashFree":"95.9%","p95":"12.2 s","cost":"11.5"},"f":[100,82,81,100,100,100],"facts":["0.04% of active devices","active devices down 33% in 26 weeks","crash-free sessions 95.9% against 99.1% fleet-wide","11.5 support hours per 1,000 devices each quarter","no OEM firmware update since 2017 and software-only DRM","cannot run 8 of 8 platform features"],"holds":"Holds under all 4 weightings"},"LUM-L50":{"name":"Lumenor L50","sub":"2016 smart TV","detail":"2016 smart TV, Sorrel OS","share":0.001564,"crashFree":0.96656,"t":{"active":"62.8K","share":"0.16%","trend":"-21.9%","crashFree":"96.7%","p95":"10.7 s","cost":"3.2"},"f":[72,55,70,75,100,100],"facts":["0.16% of active devices","active devices down 22% in 26 weeks","crash-free sessions 96.7% against 99.1% fleet-wide","3.2 support hours per 1,000 devices each quarter","no OEM firmware update since 2019 and software-only DRM","cannot run 8 of 8 platform features"],"holds":"Holds under all 4 weightings"},"LUM-L60":{"name":"Lumenor L60","sub":"2018 smart TV","detail":"2018 smart TV, Sorrel OS","share":0.010089,"crashFree":0.98732,"t":{"active":"405K","share":"1.0%","trend":"-10.2%","crashFree":"98.7%","p95":"5.5 s","cost":"0.23"},"f":[27,26,20,18,50,62],"facts":["1.0% of active devices","active devices down 10% in 26 weeks","crash-free sessions 98.7% against 99.1% fleet-wide","0.23 support hours per 1,000 devices each quarter","no OEM firmware update since 2023","cannot run 5 of 8 platform features"],"holds":""},"LUM-L70":{"name":"Lumenor L70","sub":"2019 smart TV","detail":"2019 smart TV, Sorrel OS","share":0.015293,"crashFree":0.98968,"t":{"active":"614K","share":"1.5%","trend":"-7.4%","crashFree":"99.0%","p95":"6.0 s","cost":"0.10"},"f":[16,19,18,1,33,38],"facts":["1.5% of active devices","active devices down 7% in 26 weeks","crash-free sessions 99.0% against 99.1% fleet-wide","0.10 support hours per 1,000 devices each quarter","no OEM firmware update since 2024","cannot run 3 of 8 platform features"],"holds":""},"LUM-L80":{"name":"Lumenor L80","sub":"2020 smart TV","detail":"2020 smart TV, Sorrel OS","share":0.021866,"crashFree":0.99294,"t":{"active":"877K","share":"2.2%","trend":"-4.7%","crashFree":"99.3%","p95":"4.8 s","cost":"0.07"},"f":[8,12,13,0,24,25],"facts":["2.2% of active devices","active devices down 5% in 26 weeks","crash-free sessions 99.3% against 99.1% fleet-wide","0.07 support hours per 1,000 devices each quarter","no OEM firmware update since 2025","cannot run 2 of 8 platform features"],"holds":""},"LUM-L90":{"name":"Lumenor L90","sub":"2021 smart TV","detail":"2021 smart TV, Sorrel OS","share":0.027015,"crashFree":0.99407,"t":{"active":"1.1M","share":"2.7%","trend":"-2.6%","crashFree":"99.4%","p95":"3.3 s","cost":"0.04"},"f":[3,7,8,0,8,0],"facts":["2.7% of active devices","active devices down 3% in 26 weeks","crash-free sessions 99.4% against 99.1% fleet-wide","0.04 support hours per 1,000 devices each quarter","no OEM firmware update since 2026","cannot run 0 of 8 platform features"],"holds":""},"SOL-P1":{"name":"Solvane Play One","sub":"2017 console","detail":"2017 console, Solvane Play OS","share":0.010142,"crashFree":0.99515,"t":{"active":"407K","share":"1.0%","trend":"-10.9%","crashFree":"99.5%","p95":"2.3 s","cost":"0.22"},"f":[26,27,2,17,17,25],"facts":["1.0% of active devices","active devices down 11% in 26 weeks","crash-free sessions 99.5% against 99.1% fleet-wide","0.22 support hours per 1,000 devices each quarter","no OEM firmware update since 2025","cannot run 2 of 8 platform features"],"holds":""},"SOL-P2":{"name":"Solvane Play Two","sub":"2022 console","detail":"2022 console, Solvane Play OS","share":0.023819,"crashFree":0.994,"t":{"active":"956K","share":"2.4%","trend":"+1.8%","crashFree":"99.4%","p95":"2.1 s","cost":"0.07"},"f":[6,0,0,0,7,0],"facts":["2.4% of active devices","active devices up 2% in 26 weeks","crash-free sessions 99.4% against 99.1% fleet-wide","0.07 support hours per 1,000 devices each quarter","no OEM firmware update since 2026","cannot run 0 of 8 platform features"],"holds":""},"TEL-B1":{"name":"Telvia Box 1","sub":"2014 set-top box","detail":"2014 set-top box, Osier Linux","share":0.000293,"crashFree":0.96094,"t":{"active":"11.8K","share":"0.03%","trend":"-38.7%","crashFree":"96.1%","p95":"11.6 s","cost":"25.3"},"f":[100,97,82,100,100,100],"facts":["0.03% of active devices","active devices down 39% in 26 weeks","crash-free sessions 96.1% against 99.1% fleet-wide","25.3 support hours per 1,000 devices each quarter","no OEM firmware update since 2016 and software-only DRM","cannot run 8 of 8 platform features"],"holds":"Holds under all 4 weightings"},"TEL-B2":{"name":"Telvia Box 2","sub":"2016 set-top box","detail":"2016 set-top box, Osier Linux","share":0.002195,"crashFree":0.96766,"t":{"active":"88.1K","share":"0.22%","trend":"-16.0%","crashFree":"96.8%","p95":"11.6 s","cost":"3.4"},"f":[64,40,69,76,100,100],"facts":["0.22% of active devices","active devices down 16% in 26 weeks","crash-free sessions 96.8% against 99.1% fleet-wide","3.4 support hours per 1,000 devices each quarter","no OEM firmware update since 2019 and software-only DRM","cannot run 8 of 8 platform features"],"holds":""},"TEL-B3":{"name":"Telvia Box 3","sub":"2019 set-top box","detail":"2019 set-top box, Osier Linux","share":0.008546,"crashFree":0.99222,"t":{"active":"343K","share":"0.85%","trend":"-6.7%","crashFree":"99.2%","p95":"5.7 s","cost":"0.29"},"f":[31,17,1,23,30,50],"facts":["0.85% of active devices","active devices down 7% in 26 weeks","startup p95 5.7 s against 5.4 s fleet-wide","0.29 support hours per 1,000 devices each quarter","no OEM firmware update since 2024","cannot run 4 of 8 platform features"],"holds":""},"TEL-B4":{"name":"Telvia Box 4K","sub":"2022 set-top box","detail":"2022 set-top box, Osier Linux","share":0.016625,"crashFree":0.9964,"t":{"active":"667K","share":"1.7%","trend":"-0.6%","crashFree":"99.6%","p95":"3.1 s","cost":"0.10"},"f":[14,1,0,0,9,0],"facts":["1.7% of active devices","active devices down 1% in 26 weeks","crash-free sessions 99.6% against 99.1% fleet-wide","0.10 support hours per 1,000 devices each quarter","no OEM firmware update since 2026","cannot run 0 of 8 platform features"],"holds":""},"ZEP-Z1":{"name":"Zephra Z1","sub":"2014 smart TV","detail":"2014 smart TV, Rowan OS","share":0.000344,"crashFree":0.95007,"t":{"active":"13.8K","share":"0.03%","trend":"-36.9%","crashFree":"95.0%","p95":"13.2 s","cost":"18.0"},"f":[100,92,87,100,100,100],"facts":["0.03% of active devices","active devices down 37% in 26 weeks","crash-free sessions 95.0% against 99.1% fleet-wide","18.0 support hours per 1,000 devices each quarter","no OEM firmware update since 2016 and software-only DRM","cannot run 8 of 8 platform features"],"holds":"Holds under all 4 weightings"},"ZEP-Z10":{"name":"Zephra Z10","sub":"2023 smart TV","detail":"2023 smart TV, Rowan OS","share":0.054936,"crashFree":0.9962,"t":{"active":"2.2M","share":"5.5%","trend":"+4.3%","crashFree":"99.6%","p95":"2.7 s","cost":"0.03"},"f":[0,0,0,0,6,0],"facts":["5.5% of active devices","active devices up 4% in 26 weeks","crash-free sessions 99.6% against 99.1% fleet-wide","0.03 support hours per 1,000 devices each quarter","no OEM firmware update since 2026","cannot run 0 of 8 platform features"],"holds":""},"ZEP-Z11":{"name":"Zephra Z11","sub":"2024 smart TV","detail":"2024 smart TV, Rowan OS","share":0.048217,"crashFree":0.99278,"t":{"active":"1.9M","share":"4.8%","trend":"+14.3%","crashFree":"99.3%","p95":"2.6 s","cost":"0.02"},"f":[0,0,0,0,9,0],"facts":["4.8% of active devices","active devices up 14% in 26 weeks","crash-free sessions 99.3% against 99.1% fleet-wide","0.02 support hours per 1,000 devices each quarter","no OEM firmware update since 2026","cannot run 0 of 8 platform features"],"holds":""},"ZEP-Z2":{"name":"Zephra Z2","sub":"2015 smart TV","detail":"2015 smart TV, Rowan OS","share":0.000631,"crashFree":0.96058,"t":{"active":"25.3K","share":"0.06%","trend":"-30.9%","crashFree":"96.1%","p95":"13.6 s","cost":"11.4"},"f":[94,77,90,100,100,100],"facts":["0.06% of active devices","active devices down 31% in 26 weeks","crash-free sessions 96.1% against 99.1% fleet-wide","11.4 support hours per 1,000 devices each quarter","no OEM firmware update since 2017 and software-only DRM","cannot run 8 of 8 platform features"],"holds":"Holds under all 4 weightings"},"ZEP-Z3":{"name":"Zephra Z3","sub":"2016 smart TV","detail":"2016 smart TV, Rowan OS","share":0.012721,"crashFree":0.95862,"t":{"active":"510K","share":"1.3%","trend":"-14.6%","crashFree":"95.9%","p95":"12.9 s","cost":"2.0"},"f":[21,37,82,65,100,100],"facts":["1.3% of active devices","active devices down 15% in 26 weeks","crash-free sessions 95.9% against 99.1% fleet-wide","2.0 support hours per 1,000 devices each quarter","no OEM firmware update since 2019 and software-only DRM","cannot run 8 of 8 platform features"],"holds":""},"ZEP-Z4":{"name":"Zephra Z4","sub":"2017 smart TV","detail":"2017 smart TV, Rowan OS","share":0.008065,"crashFree":0.97251,"t":{"active":"324K","share":"0.81%","trend":"-13.5%","crashFree":"97.3%","p95":"7.2 s","cost":"0.36"},"f":[32,34,39,28,70,75],"facts":["0.81% of active devices","active devices down 14% in 26 weeks","crash-free sessions 97.3% against 99.1% fleet-wide","0.36 support hours per 1,000 devices each quarter","no OEM firmware update since 2021","cannot run 6 of 8 platform features"],"holds":""},"ZEP-Z5":{"name":"Zephra Z5","sub":"2018 smart TV","detail":"2018 smart TV, Rowan OS","share":0.015778,"crashFree":0.98806,"t":{"active":"633K","share":"1.6%","trend":"-9.2%","crashFree":"98.8%","p95":"5.3 s","cost":"0.09"},"f":[16,23,6,0,44,62],"facts":["1.6% of active devices","active devices down 9% in 26 weeks","crash-free sessions 98.8% against 99.1% fleet-wide","0.09 support hours per 1,000 devices each quarter","no OEM firmware update since 2023","cannot run 5 of 8 platform features"],"holds":""},"ZEP-Z6":{"name":"Zephra Z6","sub":"2019 smart TV","detail":"2019 smart TV, Rowan OS","share":0.000457,"crashFree":0.96603,"t":{"active":"18.3K","share":"0.05%","trend":"-35.9%","crashFree":"96.6%","p95":"5.3 s","cost":"15.2"},"f":[100,90,1,100,4,38],"facts":["0.05% of active devices","active devices down 36% in 26 weeks","crash-free sessions 99.1% against 99.1% fleet-wide","15.2 support hours per 1,000 devices each quarter","no OEM firmware update since 2026","cannot run 3 of 8 platform features"],"holds":""},"ZEP-Z7":{"name":"Zephra Z7","sub":"2020 smart TV","detail":"2020 smart TV, Rowan OS","share":0.036064,"crashFree":0.99385,"t":{"active":"1.4M","share":"3.6%","trend":"-3.2%","crashFree":"99.4%","p95":"4.8 s","cost":"0.06"},"f":[0,8,0,0,22,25],"facts":["3.6% of active devices","active devices down 3% in 26 weeks","crash-free sessions 99.4% against 99.1% fleet-wide","0.06 support hours per 1,000 devices each quarter","no OEM firmware update since 2025","cannot run 2 of 8 platform features"],"holds":""},"ZEP-Z8":{"name":"Zephra Z8","sub":"2021 smart TV","detail":"2021 smart TV, Rowan OS","share":0.045698,"crashFree":0.99645,"t":{"active":"1.8M","share":"4.6%","trend":"-1.9%","crashFree":"99.6%","p95":"3.0 s","cost":"0.04"},"f":[0,5,0,0,6,0],"facts":["4.6% of active devices","active devices down 2% in 26 weeks","crash-free sessions 99.6% against 99.1% fleet-wide","0.04 support hours per 1,000 devices each quarter","no OEM firmware update since 2026","cannot run 0 of 8 platform features"],"holds":""},"ZEP-Z9":{"name":"Zephra Z9","sub":"2022 smart TV","detail":"2022 smart TV, Rowan OS","share":0.056434,"crashFree":0.99511,"t":{"active":"2.3M","share":"5.6%","trend":"-0.5%","crashFree":"99.5%","p95":"3.0 s","cost":"0.03"},"f":[0,1,0,0,5,0],"facts":["5.6% of active devices","active devices flat over 26 weeks","crash-free sessions 99.5% against 99.1% fleet-wide","0.03 support hours per 1,000 devices each quarter","no OEM firmware update since 2026","cannot run 0 of 8 platform features"],"holds":""}},"scenarios":[{"id":"balanced","name":"Balanced","intent":"Default weighting. Used for the decision memo.","weights":["25%","10%","20%","20%","15%","10%"],"counts":{"recommend":10,"watch":8,"keep":32},"impact":{"models":"10","stats":[{"label":"Active devices affected","value":"578K","note":"1.4% of the fleet"},{"label":"Viewing hours affected","value":"1.3%","note":"of the last four weeks"},{"label":"Support hours freed per quarter","value":"3,141","note":"2,749 engineering, 392 lab"},{"label":"Fleet crash-free sessions","value":"99.13% to 99.17%","note":"+0.04 pts"},{"label":"Hold under every weighting","value":"8 of 10","note":""},{"label":"Oldest SDK generation still in service","value":"3.x","note":"kept in service by Halden Vista 4, Zephra Z3, Telvia Box 2"}]},"guards":[{"name":"Telvia Box 2","flags":["Blocked by commitment"],"text":"Score alone (74.0): Recommend end of support. Outcome: Watch."},{"name":"Zephra Z3","flags":["Protected by reach"],"text":"Score alone (63.3): Recommend end of support. Outcome: Watch."},{"name":"Zephra Z6","flags":["Fix first"],"text":"Score with every session: 66.8 (Recommend end of support). Without firmware 26.2: 58.5. Outcome: Watch."}],"rows":[{"id":"ZEP-Z1","score":96.6,"scoreText":"96.6","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: 0.03% of active devices; 18.0 support hours per 1,000 devices each quarter; crash-free sessions 95.0% against 99.1% fleet-wide.","points":["25.0","9.2","17.4","20.0","15.0","10.0"]},{"id":"TEL-B1","score":96.1,"scoreText":"96.1","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: 0.03% of active devices; 25.3 support hours per 1,000 devices each quarter; crash-free sessions 96.1% against 99.1% fleet-wide.","points":["25.0","9.7","16.5","20.0","15.0","10.0"]},{"id":"HAL-V3","score":94.7,"scoreText":"94.7","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: 0.05% of active devices; 11.8 support hours per 1,000 devices each quarter; crash-free sessions 95.6% against 99.1% fleet-wide.","points":["24.9","8.7","16.0","20.0","15.0","10.0"]},{"id":"LUM-L40","score":94.4,"scoreText":"94.4","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: 0.04% of active devices; 11.5 support hours per 1,000 devices each quarter; crash-free sessions 95.9% against 99.1% fleet-wide.","points":["25.0","8.2","16.2","20.0","15.0","10.0"]},{"id":"ZEP-Z2","score":94.2,"scoreText":"94.2","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: 0.06% of active devices; 11.4 support hours per 1,000 devices each quarter; crash-free sessions 96.1% against 99.1% fleet-wide.","points":["23.6","7.7","17.9","20.0","15.0","10.0"]},{"id":"ARV-A1","score":93.7,"scoreText":"93.7","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: 0.04% of active devices; 15.2 support hours per 1,000 devices each quarter; no OEM firmware update since 2018 and software-only DRM.","points":["25.0","8.9","14.8","20.0","15.0","10.0"]},{"id":"COR-S1","score":92.3,"scoreText":"92.3","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: 0.07% of active devices; 9.1 support hours per 1,000 devices each quarter; crash-free sessions 95.1% against 99.1% fleet-wide.","points":["22.9","7.4","17.4","19.6","15.0","10.0"]},{"id":"LUM-L50","score":77.6,"scoreText":"77.6","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: 0.16% of active devices; 3.2 support hours per 1,000 devices each quarter; no OEM firmware update since 2019 and software-only DRM.","points":["18.0","5.5","14.1","15.0","15.0","10.0"]},{"id":"TEL-B2","score":74.0,"scoreText":"74.0","tier":"watch","flags":["Blocked by commitment"],"reason":"Blocked by commitment. The score (74.0) supports end of support, but the agreement with Telvia runs through 31 Dec 2027. Earliest end-of-support date: 1 Jan 2028. Main drivers: 0.22% of active devices; 3.4 support hours per 1,000 devices each quarter; no OEM firmware update since 2019 and software-only DRM.","points":["16.0","4.0","13.7","15.3","15.0","10.0"]},{"id":"BRW-H1","score":66.0,"scoreText":"66.0","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: 3.5 support hours per 1,000 devices each quarter; no OEM firmware update since 2020 and software-only DRM; crash-free sessions 97.1% against 99.1% fleet-wide.","points":["10.1","4.1","11.4","15.4","15.0","10.0"]},{"id":"ZEP-Z3","score":63.3,"scoreText":"63.3","tier":"watch","flags":["Protected by reach"],"reason":"Protected by reach. 1.3% of active devices is above the 1.0% guardrail, so this model is not recommended at any score. The score alone (63.3) would recommend end of support. Main drivers: crash-free sessions 95.9% against 99.1% fleet-wide; no OEM firmware update since 2019 and software-only DRM; 2.0 support hours per 1,000 devices each quarter.","points":["5.2","3.7","16.4","12.9","15.0","10.0"]},{"id":"COR-S2","score":62.8,"scoreText":"62.8","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: no OEM firmware update since 2022 and software-only DRM; 2.3 support hours per 1,000 devices each quarter; 0.38% of active devices.","points":["12.6","4.4","8.1","13.7","13.9","10.0"]},{"id":"ARV-A2","score":58.8,"scoreText":"58.8","tier":"watch","flags":[],"reason":"Watch. Score 58.8 is below the recommend threshold of 60. Main drivers: no OEM firmware update since 2020 and software-only DRM; 0.37% of active devices; cannot run 8 of 8 platform features.","points":["12.9","4.9","7.1","8.9","15.0","10.0"]},{"id":"ZEP-Z6","score":58.5,"scoreText":"58.5","tier":"watch","flags":["Fix first"],"reason":"Fix first. Firmware 26.2 crashes in 9.3% of sessions against 0.9% on the other versions of this model. Fix or roll back that firmware, then re-score. Counting that firmware would lift the score from 58.5 to 66.8 (Recommend end of support). Main drivers: 0.05% of active devices; 15.2 support hours per 1,000 devices each quarter; active devices down 36% in 26 weeks.","points":["25.0","9.0","0.2","20.0","0.6","3.8"]},{"id":"ARV-A3","score":50.6,"scoreText":"50.6","tier":"watch","flags":[],"reason":"Watch. Score 50.6 is below the recommend threshold of 60. Main drivers: no OEM firmware update since 2022 and software-only DRM; crash-free sessions 97.9% against 99.1% fleet-wide; cannot run 7 of 8 platform features.","points":["8.3","2.6","10.2","6.8","14.1","8.8"]},{"id":"HAL-V4","score":49.0,"scoreText":"49.0","tier":"watch","flags":[],"reason":"Watch. Score 49.0 is below the recommend threshold of 60. Main drivers: no OEM firmware update since 2019 and software-only DRM; crash-free sessions 96.9% against 99.1% fleet-wide; cannot run 8 of 8 platform features.","points":["1.6","2.7","12.8","7.0","15.0","10.0"]},{"id":"HAL-V5","score":47.3,"scoreText":"47.3","tier":"watch","flags":[],"reason":"Watch. Score 47.3 is below the recommend threshold of 60. Main drivers: no OEM firmware update since 2020; 0.59% of active devices; cannot run 7 of 8 platform features.","points":["9.9","4.5","6.6","7.0","10.5","8.8"]},{"id":"ZEP-Z4","score":42.7,"scoreText":"42.7","tier":"watch","flags":[],"reason":"Watch. Score 42.7 is below the recommend threshold of 60. Main drivers: no OEM firmware update since 2021; 0.81% of active devices; crash-free sessions 97.3% against 99.1% fleet-wide.","points":["8.0","3.4","7.8","5.5","10.5","7.5"]},{"id":"HAL-P6","score":32.1,"scoreText":"32.1","tier":"keep","flags":[],"reason":"Keep. 1.3% of active devices; crash-free sessions 98.7%; cannot run 6 of 8 platform features.","points":["5.2","3.0","2.3","5.0","9.1","7.5"]},{"id":"LUM-L60","score":30.6,"scoreText":"30.6","tier":"keep","flags":[],"reason":"Keep. 1.0% of active devices; crash-free sessions 98.7%; cannot run 5 of 8 platform features.","points":["6.7","2.5","4.0","3.6","7.5","6.2"]},{"id":"TEL-B3","score":23.8,"scoreText":"23.8","tier":"keep","flags":[],"reason":"Keep. 0.85% of active devices; crash-free sessions 99.2%; cannot run 4 of 8 platform features.","points":["7.7","1.7","0.3","4.6","4.5","5.0"]},{"id":"ZEP-Z5","score":20.2,"scoreText":"20.2","tier":"keep","flags":[],"reason":"Keep. 1.6% of active devices; crash-free sessions 98.8%; cannot run 5 of 8 platform features.","points":["3.9","2.3","1.1","0.0","6.6","6.2"]},{"id":"COR-S3","score":18.7,"scoreText":"18.7","tier":"keep","flags":[],"reason":"Keep. 1.3% of active devices; crash-free sessions 99.0%; cannot run 3 of 8 platform features.","points":["5.3","2.1","0.5","2.5","4.5","3.8"]},{"id":"LUM-L70","score":18.2,"scoreText":"18.2","tier":"keep","flags":[],"reason":"Keep. 1.5% of active devices; crash-free sessions 99.0%; cannot run 3 of 8 platform features.","points":["4.1","1.9","3.5","0.1","4.9","3.8"]},{"id":"SOL-P1","score":18.2,"scoreText":"18.2","tier":"keep","flags":[],"reason":"Keep. 1.0% of active devices; crash-free sessions 99.5%; cannot run 2 of 8 platform features.","points":["6.6","2.7","0.4","3.3","2.6","2.5"]},{"id":"HAL-P7","score":14.1,"scoreText":"14.1","tier":"keep","flags":[],"reason":"Keep. 2.0% of active devices; crash-free sessions 98.9%; cannot run 3 of 8 platform features.","points":["2.6","2.2","0.7","0.0","4.9","3.8"]},{"id":"HAL-P8","score":12.2,"scoreText":"12.2","tier":"keep","flags":[],"reason":"Keep. 3.0% of active devices; crash-free sessions 98.9%; cannot run 3 of 8 platform features.","points":["0.1","1.7","1.2","0.0","5.4","3.8"]},{"id":"LUM-L80","score":11.8,"scoreText":"11.8","tier":"keep","flags":[],"reason":"Keep. 2.2% of active devices; crash-free sessions 99.3%; cannot run 2 of 8 platform features.","points":["1.9","1.2","2.6","0.0","3.7","2.5"]},{"id":"BRW-H2","score":11.6,"scoreText":"11.6","tier":"keep","flags":[],"reason":"Keep. 0.96% of active devices; crash-free sessions 99.3%; runs every platform feature.","points":["6.9","0.5","0.0","2.9","1.2","0.0"]},{"id":"ARV-A4","score":9.8,"scoreText":"9.8","tier":"keep","flags":[],"reason":"Keep. 1.7% of active devices; crash-free sessions 98.9%; cannot run 1 of 8 platform features.","points":["3.3","0.8","0.9","0.0","3.5","1.2"]},{"id":"COR-C1","score":7.1,"scoreText":"7.1","tier":"keep","flags":[],"reason":"Keep. 1.3% of active devices; crash-free sessions 99.6%; runs every platform feature.","points":["5.3","0.0","0.0","1.5","0.3","0.0"]},{"id":"ZEP-Z7","score":6.6,"scoreText":"6.6","tier":"keep","flags":[],"reason":"Keep. 3.6% of active devices; crash-free sessions 99.4%; cannot run 2 of 8 platform features.","points":["0.0","0.8","0.0","0.0","3.3","2.5"]},{"id":"ARV-A6","score":5.5,"scoreText":"5.5","tier":"keep","flags":[],"reason":"Keep. 1.6% of active devices; crash-free sessions 99.3%; runs every platform feature.","points":["3.9","0.0","0.0","0.2","1.4","0.0"]},{"id":"TEL-B4","score":5.1,"scoreText":"5.1","tier":"keep","flags":[],"reason":"Keep. 1.7% of active devices; crash-free sessions 99.6%; runs every platform feature.","points":["3.6","0.1","0.0","0.0","1.4","0.0"]},{"id":"LUM-L90","score":4.0,"scoreText":"4.0","tier":"keep","flags":[],"reason":"Keep. 2.7% of active devices; crash-free sessions 99.4%; runs every platform feature.","points":["0.6","0.7","1.5","0.0","1.2","0.0"]},{"id":"HAL-A9","score":3.2,"scoreText":"3.2","tier":"keep","flags":[],"reason":"Keep. 4.0% of active devices; crash-free sessions 99.5%; cannot run 1 of 8 platform features.","points":["0.0","1.1","0.0","0.0","0.9","1.2"]},{"id":"SOL-P2","score":2.5,"scoreText":"2.5","tier":"keep","flags":[],"reason":"Keep. 2.4% of active devices; crash-free sessions 99.4%; runs every platform feature.","points":["1.4","0.0","0.1","0.0","1.0","0.0"]},{"id":"ARV-A5","score":2.2,"scoreText":"2.2","tier":"keep","flags":[],"reason":"Keep. 2.3% of active devices; crash-free sessions 99.1%; runs every platform feature.","points":["1.6","0.0","0.1","0.0","0.5","0.0"]},{"id":"LUM-L110","score":2.1,"scoreText":"2.1","tier":"keep","flags":[],"reason":"Keep. 2.7% of active devices; crash-free sessions 99.6%; runs every platform feature.","points":["0.7","0.0","0.0","0.0","1.4","0.0"]},{"id":"COR-S4","score":1.4,"scoreText":"1.4","tier":"keep","flags":[],"reason":"Keep. 3.2% of active devices; crash-free sessions 99.1%; runs every platform feature.","points":["0.0","0.6","0.1","0.0","0.7","0.0"]},{"id":"HAL-A10","score":1.4,"scoreText":"1.4","tier":"keep","flags":[],"reason":"Keep. 5.3% of active devices; crash-free sessions 99.1%; runs every platform feature.","points":["0.0","0.6","0.1","0.0","0.7","0.0"]},{"id":"HAL-A11","score":1.4,"scoreText":"1.4","tier":"keep","flags":[],"reason":"Keep. 6.5% of active devices; crash-free sessions 99.6%; runs every platform feature.","points":["0.0","0.0","0.0","0.0","1.4","0.0"]},{"id":"ZEP-Z11","score":1.4,"scoreText":"1.4","tier":"keep","flags":[],"reason":"Keep. 4.8% of active devices; crash-free sessions 99.3%; runs every platform feature.","points":["0.0","0.0","0.0","0.0","1.4","0.0"]},{"id":"ZEP-Z8","score":1.4,"scoreText":"1.4","tier":"keep","flags":[],"reason":"Keep. 4.6% of active devices; crash-free sessions 99.6%; runs every platform feature.","points":["0.0","0.5","0.0","0.0","0.9","0.0"]},{"id":"COR-S5","score":1.0,"scoreText":"1.0","tier":"keep","flags":[],"reason":"Keep. 3.4% of active devices; crash-free sessions 99.0%; runs every platform feature.","points":["0.0","0.0","0.5","0.0","0.5","0.0"]},{"id":"HAL-A14","score":1.0,"scoreText":"1.0","tier":"keep","flags":[],"reason":"Keep. 4.0% of active devices; crash-free sessions 99.7%; runs every platform feature.","points":["0.0","0.0","0.0","0.0","1.0","0.0"]},{"id":"ZEP-Z10","score":0.9,"scoreText":"0.9","tier":"keep","flags":[],"reason":"Keep. 5.5% of active devices; crash-free sessions 99.6%; runs every platform feature.","points":["0.0","0.0","0.0","0.0","0.9","0.0"]},{"id":"ZEP-Z9","score":0.8,"scoreText":"0.8","tier":"keep","flags":[],"reason":"Keep. 5.6% of active devices; crash-free sessions 99.5%; runs every platform feature.","points":["0.0","0.1","0.0","0.0","0.7","0.0"]},{"id":"HAL-A12","score":0.7,"scoreText":"0.7","tier":"keep","flags":[],"reason":"Keep. 5.4% of active devices; crash-free sessions 99.5%; runs every platform feature.","points":["0.0","0.0","0.0","0.0","0.7","0.0"]},{"id":"LUM-L100","score":0.7,"scoreText":"0.7","tier":"keep","flags":[],"reason":"Keep. 3.4% of active devices; crash-free sessions 99.5%; runs every platform feature.","points":["0.0","0.0","0.0","0.0","0.7","0.0"]}]},{"id":"member_first","name":"Member-first","intent":"Reach and day-to-day experience count most. Cost counts least.","weights":["40%","10%","25%","5%","10%","10%"],"counts":{"recommend":8,"watch":10,"keep":32},"impact":{"models":"8","stats":[{"label":"Active devices affected","value":"196K","note":"0.49% of the fleet"},{"label":"Viewing hours affected","value":"0.39%","note":"of the last four weeks"},{"label":"Support hours freed per quarter","value":"1,985","note":"1,659 engineering, 326 lab"},{"label":"Fleet crash-free sessions","value":"99.13% to 99.15%","note":"+0.02 pts"},{"label":"Hold under every weighting","value":"8 of 8","note":""},{"label":"Oldest SDK generation still in service","value":"3.x","note":"kept in service by Halden Vista 4, Zephra Z3, Brightwell Hub HD and 1 more"}]},"guards":[{"name":"Telvia Box 2","flags":["Blocked by commitment"],"text":"Score alone (70.6): Recommend end of support. Outcome: Watch."},{"name":"Zephra Z6","flags":["Fix first"],"text":"Score with every session: 68.7 (Recommend end of support). Without firmware 26.2: 58.4. Outcome: Watch."}],"rows":[{"id":"ZEP-Z1","score":95.9,"scoreText":"95.9","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: 0.03% of active devices; crash-free sessions 95.0% against 99.1% fleet-wide; no OEM firmware update since 2016 and software-only DRM.","points":["40.0","9.2","21.7","5.0","10.0","10.0"]},{"id":"TEL-B1","score":95.2,"scoreText":"95.2","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: 0.03% of active devices; crash-free sessions 96.1% against 99.1% fleet-wide; no OEM firmware update since 2016 and software-only DRM.","points":["40.0","9.7","20.6","5.0","10.0","10.0"]},{"id":"HAL-V3","score":93.6,"scoreText":"93.6","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: 0.05% of active devices; crash-free sessions 95.6% against 99.1% fleet-wide; no OEM firmware update since 2017 and software-only DRM.","points":["39.8","8.7","20.1","5.0","10.0","10.0"]},{"id":"LUM-L40","score":93.4,"scoreText":"93.4","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: 0.04% of active devices; crash-free sessions 95.9% against 99.1% fleet-wide; no OEM firmware update since 2017 and software-only DRM.","points":["40.0","8.2","20.2","5.0","10.0","10.0"]},{"id":"ZEP-Z2","score":92.8,"scoreText":"92.8","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: 0.06% of active devices; crash-free sessions 96.1% against 99.1% fleet-wide; no OEM firmware update since 2017 and software-only DRM.","points":["37.7","7.7","22.4","5.0","10.0","10.0"]},{"id":"ARV-A1","score":92.4,"scoreText":"92.4","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: 0.04% of active devices; crash-free sessions 96.4% against 99.1% fleet-wide; no OEM firmware update since 2018 and software-only DRM.","points":["40.0","8.9","18.5","5.0","10.0","10.0"]},{"id":"COR-S1","score":90.7,"scoreText":"90.7","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: 0.07% of active devices; crash-free sessions 95.1% against 99.1% fleet-wide; no OEM firmware update since 2018 and software-only DRM.","points":["36.7","7.4","21.8","4.9","10.0","10.0"]},{"id":"LUM-L50","score":75.7,"scoreText":"75.7","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: 0.16% of active devices; crash-free sessions 96.7% against 99.1% fleet-wide; no OEM firmware update since 2019 and software-only DRM.","points":["28.9","5.5","17.6","3.7","10.0","10.0"]},{"id":"TEL-B2","score":70.6,"scoreText":"70.6","tier":"watch","flags":["Blocked by commitment"],"reason":"Blocked by commitment. The score (70.6) supports end of support, but the agreement with Telvia runs through 31 Dec 2027. Earliest end-of-support date: 1 Jan 2028. Main drivers: 0.22% of active devices; crash-free sessions 96.8% against 99.1% fleet-wide; no OEM firmware update since 2019 and software-only DRM.","points":["25.5","4.0","17.2","3.8","10.0","10.0"]},{"id":"ZEP-Z6","score":58.4,"scoreText":"58.4","tier":"watch","flags":["Fix first"],"reason":"Fix first. Firmware 26.2 crashes in 9.3% of sessions against 0.9% on the other versions of this model. Fix or roll back that firmware, then re-score. Counting that firmware would lift the score from 58.4 to 68.7 (Recommend end of support). Main drivers: 0.05% of active devices; active devices down 36% in 26 weeks; 15.2 support hours per 1,000 devices each quarter.","points":["40.0","9.0","0.3","5.0","0.4","3.8"]},{"id":"BRW-H1","score":58.3,"scoreText":"58.3","tier":"watch","flags":[],"reason":"Watch. Score 58.3 is below the recommend threshold of 60. Main drivers: 0.57% of active devices; crash-free sessions 97.1% against 99.1% fleet-wide; no OEM firmware update since 2020 and software-only DRM.","points":["16.2","4.1","14.2","3.9","10.0","10.0"]},{"id":"COR-S2","score":57.4,"scoreText":"57.4","tier":"watch","flags":[],"reason":"Watch. Score 57.4 is below the recommend threshold of 60. Main drivers: 0.38% of active devices; crash-free sessions 97.5% against 99.1% fleet-wide; cannot run 8 of 8 platform features.","points":["20.2","4.4","10.1","3.4","9.3","10.0"]},{"id":"ARV-A2","score":56.6,"scoreText":"56.6","tier":"watch","flags":[],"reason":"Watch. Score 56.6 is below the recommend threshold of 60. Main drivers: 0.37% of active devices; no OEM firmware update since 2020 and software-only DRM; cannot run 8 of 8 platform features.","points":["20.6","4.9","8.9","2.2","10.0","10.0"]},{"id":"ZEP-Z3","score":55.8,"scoreText":"55.8","tier":"watch","flags":[],"reason":"Watch. Score 55.8 is below the recommend threshold of 60. Main drivers: crash-free sessions 95.9% against 99.1% fleet-wide; no OEM firmware update since 2019 and software-only DRM; cannot run 8 of 8 platform features.","points":["8.4","3.7","20.5","3.2","10.0","10.0"]},{"id":"ARV-A3","score":48.4,"scoreText":"48.4","tier":"watch","flags":[],"reason":"Watch. Score 48.4 is below the recommend threshold of 60. Main drivers: 0.77% of active devices; crash-free sessions 97.9% against 99.1% fleet-wide; no OEM firmware update since 2022 and software-only DRM.","points":["13.3","2.6","12.7","1.7","9.4","8.8"]},{"id":"HAL-V5","score":46.1,"scoreText":"46.1","tier":"watch","flags":[],"reason":"Watch. Score 46.1 is below the recommend threshold of 60. Main drivers: 0.59% of active devices; cannot run 7 of 8 platform features; crash-free sessions 98.0% against 99.1% fleet-wide.","points":["15.8","4.5","8.3","1.7","7.0","8.8"]},{"id":"HAL-V4","score":42.9,"scoreText":"42.9","tier":"watch","flags":[],"reason":"Watch. Score 42.9 is below the recommend threshold of 60. Main drivers: crash-free sessions 96.9% against 99.1% fleet-wide; no OEM firmware update since 2019 and software-only DRM; cannot run 8 of 8 platform features.","points":["2.5","2.7","16.0","1.8","10.0","10.0"]},{"id":"ZEP-Z4","score":41.8,"scoreText":"41.8","tier":"watch","flags":[],"reason":"Watch. Score 41.8 is below the recommend threshold of 60. Main drivers: 0.81% of active devices; crash-free sessions 97.3% against 99.1% fleet-wide; cannot run 6 of 8 platform features.","points":["12.8","3.4","9.7","1.4","7.0","7.5"]},{"id":"LUM-L60","score":30.4,"scoreText":"30.4","tier":"keep","flags":[],"reason":"Keep. 1.0% of active devices; crash-free sessions 98.7%; cannot run 5 of 8 platform features.","points":["10.6","2.5","5.0","0.9","5.0","6.2"]},{"id":"HAL-P6","score":29.0,"scoreText":"29.0","tier":"keep","flags":[],"reason":"Keep. 1.3% of active devices; crash-free sessions 98.7%; cannot run 6 of 8 platform features.","points":["8.3","3.0","2.8","1.3","6.1","7.5"]},{"id":"TEL-B3","score":23.5,"scoreText":"23.5","tier":"keep","flags":[],"reason":"Keep. 0.85% of active devices; crash-free sessions 99.2%; cannot run 4 of 8 platform features.","points":["12.3","1.7","0.4","1.2","3.0","5.0"]},{"id":"ZEP-Z5","score":20.6,"scoreText":"20.6","tier":"keep","flags":[],"reason":"Keep. 1.6% of active devices; crash-free sessions 98.8%; cannot run 5 of 8 platform features.","points":["6.3","2.3","1.4","0.0","4.4","6.2"]},{"id":"LUM-L70","score":19.9,"scoreText":"19.9","tier":"keep","flags":[],"reason":"Keep. 1.5% of active devices; crash-free sessions 99.0%; cannot run 3 of 8 platform features.","points":["6.6","1.9","4.4","0.0","3.3","3.8"]},{"id":"SOL-P1","score":18.9,"scoreText":"18.9","tier":"keep","flags":[],"reason":"Keep. 1.0% of active devices; crash-free sessions 99.5%; cannot run 2 of 8 platform features.","points":["10.6","2.7","0.5","0.8","1.7","2.5"]},{"id":"COR-S3","score":18.6,"scoreText":"18.6","tier":"keep","flags":[],"reason":"Keep. 1.3% of active devices; crash-free sessions 99.0%; cannot run 3 of 8 platform features.","points":["8.4","2.1","0.7","0.6","3.0","3.8"]},{"id":"HAL-P7","score":14.3,"scoreText":"14.3","tier":"keep","flags":[],"reason":"Keep. 2.0% of active devices; crash-free sessions 98.9%; cannot run 3 of 8 platform features.","points":["4.2","2.2","0.8","0.0","3.3","3.8"]},{"id":"BRW-H2","score":13.2,"scoreText":"13.2","tier":"keep","flags":[],"reason":"Keep. 0.96% of active devices; crash-free sessions 99.3%; runs every platform feature.","points":["11.1","0.5","0.0","0.7","0.8","0.0"]},{"id":"LUM-L80","score":12.4,"scoreText":"12.4","tier":"keep","flags":[],"reason":"Keep. 2.2% of active devices; crash-free sessions 99.3%; cannot run 2 of 8 platform features.","points":["3.1","1.2","3.2","0.0","2.4","2.5"]},{"id":"ARV-A4","score":10.8,"scoreText":"10.8","tier":"keep","flags":[],"reason":"Keep. 1.7% of active devices; crash-free sessions 98.9%; cannot run 1 of 8 platform features.","points":["5.3","0.8","1.1","0.0","2.3","1.2"]},{"id":"HAL-P8","score":10.7,"scoreText":"10.7","tier":"keep","flags":[],"reason":"Keep. 3.0% of active devices; crash-free sessions 98.9%; cannot run 3 of 8 platform features.","points":["0.1","1.7","1.5","0.0","3.6","3.8"]},{"id":"COR-C1","score":9.0,"scoreText":"9.0","tier":"keep","flags":[],"reason":"Keep. 1.3% of active devices; crash-free sessions 99.6%; runs every platform feature.","points":["8.4","0.0","0.0","0.4","0.2","0.0"]},{"id":"ARV-A6","score":7.2,"scoreText":"7.2","tier":"keep","flags":[],"reason":"Keep. 1.6% of active devices; crash-free sessions 99.3%; runs every platform feature.","points":["6.3","0.0","0.0","0.0","0.9","0.0"]},{"id":"TEL-B4","score":6.8,"scoreText":"6.8","tier":"keep","flags":[],"reason":"Keep. 1.7% of active devices; crash-free sessions 99.6%; runs every platform feature.","points":["5.8","0.1","0.0","0.0","0.9","0.0"]},{"id":"ZEP-Z7","score":5.5,"scoreText":"5.5","tier":"keep","flags":[],"reason":"Keep. 3.6% of active devices; crash-free sessions 99.4%; cannot run 2 of 8 platform features.","points":["0.0","0.8","0.0","0.0","2.2","2.5"]},{"id":"LUM-L90","score":4.4,"scoreText":"4.4","tier":"keep","flags":[],"reason":"Keep. 2.7% of active devices; crash-free sessions 99.4%; runs every platform feature.","points":["1.0","0.7","1.9","0.0","0.8","0.0"]},{"id":"ARV-A5","score":3.0,"scoreText":"3.0","tier":"keep","flags":[],"reason":"Keep. 2.3% of active devices; crash-free sessions 99.1%; runs every platform feature.","points":["2.5","0.0","0.1","0.0","0.3","0.0"]},{"id":"SOL-P2","score":3.0,"scoreText":"3.0","tier":"keep","flags":[],"reason":"Keep. 2.4% of active devices; crash-free sessions 99.4%; runs every platform feature.","points":["2.3","0.0","0.1","0.0","0.7","0.0"]},{"id":"HAL-A9","score":2.9,"scoreText":"2.9","tier":"keep","flags":[],"reason":"Keep. 4.0% of active devices; crash-free sessions 99.5%; cannot run 1 of 8 platform features.","points":["0.0","1.1","0.0","0.0","0.6","1.2"]},{"id":"LUM-L110","score":2.0,"scoreText":"2.0","tier":"keep","flags":[],"reason":"Keep. 2.7% of active devices; crash-free sessions 99.6%; runs every platform feature.","points":["1.1","0.0","0.0","0.0","0.9","0.0"]},{"id":"COR-S4","score":1.2,"scoreText":"1.2","tier":"keep","flags":[],"reason":"Keep. 3.2% of active devices; crash-free sessions 99.1%; runs every platform feature.","points":["0.0","0.6","0.2","0.0","0.5","0.0"]},{"id":"HAL-A10","score":1.2,"scoreText":"1.2","tier":"keep","flags":[],"reason":"Keep. 5.3% of active devices; crash-free sessions 99.1%; runs every platform feature.","points":["0.0","0.6","0.2","0.0","0.5","0.0"]},{"id":"ZEP-Z8","score":1.1,"scoreText":"1.1","tier":"keep","flags":[],"reason":"Keep. 4.6% of active devices; crash-free sessions 99.6%; runs every platform feature.","points":["0.0","0.5","0.0","0.0","0.6","0.0"]},{"id":"COR-S5","score":0.9,"scoreText":"0.9","tier":"keep","flags":[],"reason":"Keep. 3.4% of active devices; crash-free sessions 99.0%; runs every platform feature.","points":["0.0","0.0","0.6","0.0","0.3","0.0"]},{"id":"HAL-A11","score":0.9,"scoreText":"0.9","tier":"keep","flags":[],"reason":"Keep. 6.5% of active devices; crash-free sessions 99.6%; runs every platform feature.","points":["0.0","0.0","0.0","0.0","0.9","0.0"]},{"id":"ZEP-Z11","score":0.9,"scoreText":"0.9","tier":"keep","flags":[],"reason":"Keep. 4.8% of active devices; crash-free sessions 99.3%; runs every platform feature.","points":["0.0","0.0","0.0","0.0","0.9","0.0"]},{"id":"HAL-A14","score":0.7,"scoreText":"0.7","tier":"keep","flags":[],"reason":"Keep. 4.0% of active devices; crash-free sessions 99.7%; runs every platform feature.","points":["0.0","0.0","0.0","0.0","0.7","0.0"]},{"id":"ZEP-Z10","score":0.6,"scoreText":"0.6","tier":"keep","flags":[],"reason":"Keep. 5.5% of active devices; crash-free sessions 99.6%; runs every platform feature.","points":["0.0","0.0","0.0","0.0","0.6","0.0"]},{"id":"ZEP-Z9","score":0.6,"scoreText":"0.6","tier":"keep","flags":[],"reason":"Keep. 5.6% of active devices; crash-free sessions 99.5%; runs every platform feature.","points":["0.0","0.1","0.0","0.0","0.5","0.0"]},{"id":"HAL-A12","score":0.5,"scoreText":"0.5","tier":"keep","flags":[],"reason":"Keep. 5.4% of active devices; crash-free sessions 99.5%; runs every platform feature.","points":["0.0","0.0","0.0","0.0","0.5","0.0"]},{"id":"LUM-L100","score":0.5,"scoreText":"0.5","tier":"keep","flags":[],"reason":"Keep. 3.4% of active devices; crash-free sessions 99.5%; runs every platform feature.","points":["0.0","0.0","0.0","0.0","0.5","0.0"]}]},{"id":"cost_first","name":"Cost-first","intent":"Support cost per device counts most.","weights":["15%","10%","10%","45%","10%","10%"],"counts":{"recommend":10,"watch":7,"keep":33},"impact":{"models":"10","stats":[{"label":"Active devices affected","value":"578K","note":"1.4% of the fleet"},{"label":"Viewing hours affected","value":"1.3%","note":"of the last four weeks"},{"label":"Support hours freed per quarter","value":"3,141","note":"2,749 engineering, 392 lab"},{"label":"Fleet crash-free sessions","value":"99.13% to 99.17%","note":"+0.04 pts"},{"label":"Hold under every weighting","value":"8 of 10","note":""},{"label":"Oldest SDK generation still in service","value":"3.x","note":"kept in service by Halden Vista 4, Zephra Z3, Telvia Box 2"}]},"guards":[{"name":"Telvia Box 2","flags":["Blocked by commitment"],"text":"Score alone (74.9): Recommend end of support. Outcome: Watch."},{"name":"Zephra Z6","flags":["Fix first"],"text":"Score with every session: 77.3 (Recommend end of support). Without firmware 26.2: 73.2. Outcome: Watch."},{"name":"Zephra Z3","flags":["Protected by reach"],"text":"Score alone (64.1): Recommend end of support. Outcome: Watch."}],"rows":[{"id":"TEL-B1","score":97.9,"scoreText":"97.9","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: 25.3 support hours per 1,000 devices each quarter; 0.03% of active devices; no OEM firmware update since 2016 and software-only DRM.","points":["15.0","9.7","8.2","45.0","10.0","10.0"]},{"id":"ZEP-Z1","score":97.9,"scoreText":"97.9","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: 18.0 support hours per 1,000 devices each quarter; 0.03% of active devices; no OEM firmware update since 2016 and software-only DRM.","points":["15.0","9.2","8.7","45.0","10.0","10.0"]},{"id":"HAL-V3","score":96.7,"scoreText":"96.7","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: 11.8 support hours per 1,000 devices each quarter; 0.05% of active devices; no OEM firmware update since 2017 and software-only DRM.","points":["14.9","8.7","8.0","45.0","10.0","10.0"]},{"id":"ARV-A1","score":96.3,"scoreText":"96.3","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: 15.2 support hours per 1,000 devices each quarter; 0.04% of active devices; no OEM firmware update since 2018 and software-only DRM.","points":["15.0","8.9","7.4","45.0","10.0","10.0"]},{"id":"LUM-L40","score":96.3,"scoreText":"96.3","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: 11.5 support hours per 1,000 devices each quarter; 0.04% of active devices; no OEM firmware update since 2017 and software-only DRM.","points":["15.0","8.2","8.1","45.0","10.0","10.0"]},{"id":"ZEP-Z2","score":95.8,"scoreText":"95.8","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: 11.4 support hours per 1,000 devices each quarter; 0.06% of active devices; no OEM firmware update since 2017 and software-only DRM.","points":["14.1","7.7","9.0","45.0","10.0","10.0"]},{"id":"COR-S1","score":93.9,"scoreText":"93.9","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: 9.1 support hours per 1,000 devices each quarter; 0.07% of active devices; no OEM firmware update since 2018 and software-only DRM.","points":["13.8","7.4","8.7","44.1","10.0","10.0"]},{"id":"LUM-L50","score":77.1,"scoreText":"77.1","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: 3.2 support hours per 1,000 devices each quarter; 0.16% of active devices; no OEM firmware update since 2019 and software-only DRM.","points":["10.8","5.5","7.1","33.7","10.0","10.0"]},{"id":"TEL-B2","score":74.9,"scoreText":"74.9","tier":"watch","flags":["Blocked by commitment"],"reason":"Blocked by commitment. The score (74.9) supports end of support, but the agreement with Telvia runs through 31 Dec 2027. Earliest end-of-support date: 1 Jan 2028. Main drivers: 3.4 support hours per 1,000 devices each quarter; no OEM firmware update since 2019 and software-only DRM; cannot run 8 of 8 platform features.","points":["9.6","4.0","6.9","34.4","10.0","10.0"]},{"id":"ZEP-Z6","score":73.2,"scoreText":"73.2","tier":"watch","flags":["Fix first"],"reason":"Fix first. Firmware 26.2 crashes in 9.3% of sessions against 0.9% on the other versions of this model. Fix or roll back that firmware, then re-score. Counting that firmware would lift the score from 73.2 to 77.3 (Recommend end of support). Main drivers: 15.2 support hours per 1,000 devices each quarter; 0.05% of active devices; active devices down 36% in 26 weeks.","points":["15.0","9.0","0.1","45.0","0.4","3.8"]},{"id":"BRW-H1","score":70.5,"scoreText":"70.5","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: 3.5 support hours per 1,000 devices each quarter; no OEM firmware update since 2020 and software-only DRM; cannot run 8 of 8 platform features.","points":["6.1","4.1","5.7","34.7","10.0","10.0"]},{"id":"COR-S2","score":66.2,"scoreText":"66.2","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: 2.3 support hours per 1,000 devices each quarter; cannot run 8 of 8 platform features; no OEM firmware update since 2022 and software-only DRM.","points":["7.6","4.4","4.0","30.8","9.3","10.0"]},{"id":"ZEP-Z3","score":64.1,"scoreText":"64.1","tier":"watch","flags":["Protected by reach"],"reason":"Protected by reach. 1.3% of active devices is above the 1.0% guardrail, so this model is not recommended at any score. The score alone (64.1) would recommend end of support. Main drivers: 2.0 support hours per 1,000 devices each quarter; no OEM firmware update since 2019 and software-only DRM; cannot run 8 of 8 platform features.","points":["3.1","3.7","8.2","29.1","10.0","10.0"]},{"id":"ARV-A2","score":56.2,"scoreText":"56.2","tier":"watch","flags":[],"reason":"Watch. Score 56.2 is below the recommend threshold of 60. Main drivers: 0.78 support hours per 1,000 devices each quarter; no OEM firmware update since 2020 and software-only DRM; cannot run 8 of 8 platform features.","points":["7.7","4.9","3.6","20.1","10.0","10.0"]},{"id":"ARV-A3","score":46.0,"scoreText":"46.0","tier":"watch","flags":[],"reason":"Watch. Score 46.0 is below the recommend threshold of 60. Main drivers: 0.47 support hours per 1,000 devices each quarter; no OEM firmware update since 2022 and software-only DRM; cannot run 7 of 8 platform features.","points":["5.0","2.6","5.1","15.2","9.4","8.8"]},{"id":"HAL-V4","score":45.8,"scoreText":"45.8","tier":"watch","flags":[],"reason":"Watch. Score 45.8 is below the recommend threshold of 60. Main drivers: 0.50 support hours per 1,000 devices each quarter; no OEM firmware update since 2019 and software-only DRM; cannot run 8 of 8 platform features.","points":["0.9","2.7","6.4","15.8","10.0","10.0"]},{"id":"HAL-V5","score":45.2,"scoreText":"45.2","tier":"watch","flags":[],"reason":"Watch. Score 45.2 is below the recommend threshold of 60. Main drivers: 0.50 support hours per 1,000 devices each quarter; cannot run 7 of 8 platform features; no OEM firmware update since 2020.","points":["5.9","4.5","3.3","15.7","7.0","8.8"]},{"id":"ZEP-Z4","score":39.1,"scoreText":"39.1","tier":"keep","flags":[],"reason":"Keep. 0.81% of active devices; crash-free sessions 97.3%; cannot run 6 of 8 platform features.","points":["4.8","3.4","3.9","12.5","7.0","7.5"]},{"id":"HAL-P6","score":32.1,"scoreText":"32.1","tier":"keep","flags":[],"reason":"Keep. 1.3% of active devices; crash-free sessions 98.7%; cannot run 6 of 8 platform features.","points":["3.1","3.0","1.1","11.3","6.1","7.5"]},{"id":"LUM-L60","score":27.9,"scoreText":"27.9","tier":"keep","flags":[],"reason":"Keep. 1.0% of active devices; crash-free sessions 98.7%; cannot run 5 of 8 platform features.","points":["4.0","2.5","2.0","8.1","5.0","6.2"]},{"id":"TEL-B3","score":24.8,"scoreText":"24.8","tier":"keep","flags":[],"reason":"Keep. 0.85% of active devices; crash-free sessions 99.2%; cannot run 4 of 8 platform features.","points":["4.6","1.7","0.1","10.4","3.0","5.0"]},{"id":"SOL-P1","score":18.7,"scoreText":"18.7","tier":"keep","flags":[],"reason":"Keep. 1.0% of active devices; crash-free sessions 99.5%; cannot run 2 of 8 platform features.","points":["4.0","2.7","0.2","7.5","1.7","2.5"]},{"id":"COR-S3","score":17.9,"scoreText":"17.9","tier":"keep","flags":[],"reason":"Keep. 1.3% of active devices; crash-free sessions 99.0%; cannot run 3 of 8 platform features.","points":["3.2","2.1","0.3","5.6","3.0","3.8"]},{"id":"ZEP-Z5","score":15.9,"scoreText":"15.9","tier":"keep","flags":[],"reason":"Keep. 1.6% of active devices; crash-free sessions 98.8%; cannot run 5 of 8 platform features.","points":["2.4","2.3","0.6","0.0","4.4","6.2"]},{"id":"LUM-L70","score":13.4,"scoreText":"13.4","tier":"keep","flags":[],"reason":"Keep. 1.5% of active devices; crash-free sessions 99.0%; cannot run 3 of 8 platform features.","points":["2.5","1.9","1.8","0.3","3.3","3.8"]},{"id":"BRW-H2","score":12.1,"scoreText":"12.1","tier":"keep","flags":[],"reason":"Keep. 0.96% of active devices; crash-free sessions 99.3%; runs every platform feature.","points":["4.2","0.5","0.0","6.6","0.8","0.0"]},{"id":"HAL-P7","score":11.1,"scoreText":"11.1","tier":"keep","flags":[],"reason":"Keep. 2.0% of active devices; crash-free sessions 98.9%; cannot run 3 of 8 platform features.","points":["1.6","2.2","0.3","0.0","3.3","3.8"]},{"id":"HAL-P8","score":9.7,"scoreText":"9.7","tier":"keep","flags":[],"reason":"Keep. 3.0% of active devices; crash-free sessions 98.9%; cannot run 3 of 8 platform features.","points":["0.1","1.7","0.6","0.0","3.6","3.8"]},{"id":"LUM-L80","score":8.6,"scoreText":"8.6","tier":"keep","flags":[],"reason":"Keep. 2.2% of active devices; crash-free sessions 99.3%; cannot run 2 of 8 platform features.","points":["1.2","1.2","1.3","0.0","2.4","2.5"]},{"id":"ARV-A4","score":6.8,"scoreText":"6.8","tier":"keep","flags":[],"reason":"Keep. 1.7% of active devices; crash-free sessions 98.9%; cannot run 1 of 8 platform features.","points":["2.0","0.8","0.4","0.0","2.3","1.2"]},{"id":"COR-C1","score":6.7,"scoreText":"6.7","tier":"keep","flags":[],"reason":"Keep. 1.3% of active devices; crash-free sessions 99.6%; runs every platform feature.","points":["3.2","0.0","0.0","3.3","0.2","0.0"]},{"id":"ZEP-Z7","score":5.5,"scoreText":"5.5","tier":"keep","flags":[],"reason":"Keep. 3.6% of active devices; crash-free sessions 99.4%; cannot run 2 of 8 platform features.","points":["0.0","0.8","0.0","0.0","2.2","2.5"]},{"id":"ARV-A6","score":3.7,"scoreText":"3.7","tier":"keep","flags":[],"reason":"Keep. 1.6% of active devices; crash-free sessions 99.3%; runs every platform feature.","points":["2.4","0.0","0.0","0.4","0.9","0.0"]},{"id":"TEL-B4","score":3.2,"scoreText":"3.2","tier":"keep","flags":[],"reason":"Keep. 1.7% of active devices; crash-free sessions 99.6%; runs every platform feature.","points":["2.2","0.1","0.0","0.0","0.9","0.0"]},{"id":"HAL-A9","score":2.9,"scoreText":"2.9","tier":"keep","flags":[],"reason":"Keep. 4.0% of active devices; crash-free sessions 99.5%; cannot run 1 of 8 platform features.","points":["0.0","1.1","0.0","0.0","0.6","1.2"]},{"id":"LUM-L90","score":2.6,"scoreText":"2.6","tier":"keep","flags":[],"reason":"Keep. 2.7% of active devices; crash-free sessions 99.4%; runs every platform feature.","points":["0.4","0.7","0.7","0.0","0.8","0.0"]},{"id":"SOL-P2","score":1.6,"scoreText":"1.6","tier":"keep","flags":[],"reason":"Keep. 2.4% of active devices; crash-free sessions 99.4%; runs every platform feature.","points":["0.8","0.0","0.0","0.0","0.7","0.0"]},{"id":"ARV-A5","score":1.4,"scoreText":"1.4","tier":"keep","flags":[],"reason":"Keep. 2.3% of active devices; crash-free sessions 99.1%; runs every platform feature.","points":["0.9","0.0","0.1","0.0","0.3","0.0"]},{"id":"LUM-L110","score":1.3,"scoreText":"1.3","tier":"keep","flags":[],"reason":"Keep. 2.7% of active devices; crash-free sessions 99.6%; runs every platform feature.","points":["0.4","0.0","0.0","0.0","0.9","0.0"]},{"id":"COR-S4","score":1.1,"scoreText":"1.1","tier":"keep","flags":[],"reason":"Keep. 3.2% of active devices; crash-free sessions 99.1%; runs every platform feature.","points":["0.0","0.6","0.1","0.0","0.5","0.0"]},{"id":"HAL-A10","score":1.1,"scoreText":"1.1","tier":"keep","flags":[],"reason":"Keep. 5.3% of active devices; crash-free sessions 99.1%; runs every platform feature.","points":["0.0","0.6","0.1","0.0","0.5","0.0"]},{"id":"ZEP-Z8","score":1.1,"scoreText":"1.1","tier":"keep","flags":[],"reason":"Keep. 4.6% of active devices; crash-free sessions 99.6%; runs every platform feature.","points":["0.0","0.5","0.0","0.0","0.6","0.0"]},{"id":"HAL-A11","score":0.9,"scoreText":"0.9","tier":"keep","flags":[],"reason":"Keep. 6.5% of active devices; crash-free sessions 99.6%; runs every platform feature.","points":["0.0","0.0","0.0","0.0","0.9","0.0"]},{"id":"ZEP-Z11","score":0.9,"scoreText":"0.9","tier":"keep","flags":[],"reason":"Keep. 4.8% of active devices; crash-free sessions 99.3%; runs every platform feature.","points":["0.0","0.0","0.0","0.0","0.9","0.0"]},{"id":"HAL-A14","score":0.7,"scoreText":"0.7","tier":"keep","flags":[],"reason":"Keep. 4.0% of active devices; crash-free sessions 99.7%; runs every platform feature.","points":["0.0","0.0","0.0","0.0","0.7","0.0"]},{"id":"COR-S5","score":0.6,"scoreText":"0.6","tier":"keep","flags":[],"reason":"Keep. 3.4% of active devices; crash-free sessions 99.0%; runs every platform feature.","points":["0.0","0.0","0.2","0.0","0.3","0.0"]},{"id":"ZEP-Z10","score":0.6,"scoreText":"0.6","tier":"keep","flags":[],"reason":"Keep. 5.5% of active devices; crash-free sessions 99.6%; runs every platform feature.","points":["0.0","0.0","0.0","0.0","0.6","0.0"]},{"id":"ZEP-Z9","score":0.6,"scoreText":"0.6","tier":"keep","flags":[],"reason":"Keep. 5.6% of active devices; crash-free sessions 99.5%; runs every platform feature.","points":["0.0","0.1","0.0","0.0","0.5","0.0"]},{"id":"HAL-A12","score":0.5,"scoreText":"0.5","tier":"keep","flags":[],"reason":"Keep. 5.4% of active devices; crash-free sessions 99.5%; runs every platform feature.","points":["0.0","0.0","0.0","0.0","0.5","0.0"]},{"id":"LUM-L100","score":0.5,"scoreText":"0.5","tier":"keep","flags":[],"reason":"Keep. 3.4% of active devices; crash-free sessions 99.5%; runs every platform feature.","points":["0.0","0.0","0.0","0.0","0.5","0.0"]}]},{"id":"security_first","name":"Security-first","intent":"Stale firmware and software-only DRM count most.","weights":["15%","5%","10%","10%","45%","15%"],"counts":{"recommend":12,"watch":7,"keep":31},"impact":{"models":"12","stats":[{"label":"Active devices affected","value":"1.0M","note":"2.6% of the fleet"},{"label":"Viewing hours affected","value":"2.6%","note":"of the last four weeks"},{"label":"Support hours freed per quarter","value":"3,402","note":"2,970 engineering, 432 lab"},{"label":"Fleet crash-free sessions","value":"99.13% to 99.18%","note":"+0.06 pts"},{"label":"Hold under every weighting","value":"8 of 12","note":""},{"label":"Oldest SDK generation still in service","value":"3.x","note":"kept in service by Halden Vista 4, Zephra Z3, Telvia Box 2"}]},"guards":[{"name":"Telvia Box 2","flags":["Blocked by commitment"],"text":"Score alone (86.1): Recommend end of support. Outcome: Watch."},{"name":"Zephra Z3","flags":["Protected by reach"],"text":"Score alone (79.7): Recommend end of support. Outcome: Watch."},{"name":"Halden Vista 4","flags":["Protected by reach"],"text":"Score alone (72.2): Recommend end of support. Outcome: Watch."}],"rows":[{"id":"ZEP-Z1","score":98.3,"scoreText":"98.3","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: no OEM firmware update since 2016 and software-only DRM; 0.03% of active devices; cannot run 8 of 8 platform features.","points":["15.0","4.6","8.7","10.0","45.0","15.0"]},{"id":"TEL-B1","score":98.1,"scoreText":"98.1","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: no OEM firmware update since 2016 and software-only DRM; 0.03% of active devices; cannot run 8 of 8 platform features.","points":["15.0","4.8","8.2","10.0","45.0","15.0"]},{"id":"HAL-V3","score":97.3,"scoreText":"97.3","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: no OEM firmware update since 2017 and software-only DRM; cannot run 8 of 8 platform features; 0.05% of active devices.","points":["14.9","4.4","8.0","10.0","45.0","15.0"]},{"id":"LUM-L40","score":97.2,"scoreText":"97.2","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: no OEM firmware update since 2017 and software-only DRM; 0.04% of active devices; cannot run 8 of 8 platform features.","points":["15.0","4.1","8.1","10.0","45.0","15.0"]},{"id":"ZEP-Z2","score":97.0,"scoreText":"97.0","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: no OEM firmware update since 2017 and software-only DRM; cannot run 8 of 8 platform features; 0.06% of active devices.","points":["14.1","3.9","9.0","10.0","45.0","15.0"]},{"id":"ARV-A1","score":96.8,"scoreText":"96.8","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: no OEM firmware update since 2018 and software-only DRM; 0.04% of active devices; cannot run 8 of 8 platform features.","points":["15.0","4.4","7.4","10.0","45.0","15.0"]},{"id":"COR-S1","score":95.9,"scoreText":"95.9","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: no OEM firmware update since 2018 and software-only DRM; cannot run 8 of 8 platform features; 0.07% of active devices.","points":["13.8","3.7","8.7","9.8","45.0","15.0"]},{"id":"LUM-L50","score":88.1,"scoreText":"88.1","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: no OEM firmware update since 2019 and software-only DRM; cannot run 8 of 8 platform features; 0.16% of active devices.","points":["10.8","2.7","7.1","7.5","45.0","15.0"]},{"id":"TEL-B2","score":86.1,"scoreText":"86.1","tier":"watch","flags":["Blocked by commitment"],"reason":"Blocked by commitment. The score (86.1) supports end of support, but the agreement with Telvia runs through 31 Dec 2027. Earliest end-of-support date: 1 Jan 2028. Main drivers: no OEM firmware update since 2019 and software-only DRM; cannot run 8 of 8 platform features; 0.22% of active devices.","points":["9.6","2.0","6.9","7.6","45.0","15.0"]},{"id":"BRW-H1","score":81.5,"scoreText":"81.5","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: no OEM firmware update since 2020 and software-only DRM; cannot run 8 of 8 platform features; 3.5 support hours per 1,000 devices each quarter.","points":["6.1","2.0","5.7","7.7","45.0","15.0"]},{"id":"ZEP-Z3","score":79.7,"scoreText":"79.7","tier":"watch","flags":["Protected by reach"],"reason":"Protected by reach. 1.3% of active devices is above the 1.0% guardrail, so this model is not recommended at any score. The score alone (79.7) would recommend end of support. Main drivers: no OEM firmware update since 2019 and software-only DRM; cannot run 8 of 8 platform features; crash-free sessions 95.9% against 99.1% fleet-wide.","points":["3.1","1.8","8.2","6.5","45.0","15.0"]},{"id":"ARV-A2","score":78.2,"scoreText":"78.2","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: no OEM firmware update since 2020 and software-only DRM; cannot run 8 of 8 platform features; 0.37% of active devices.","points":["7.7","2.5","3.6","4.5","45.0","15.0"]},{"id":"COR-S2","score":77.5,"scoreText":"77.5","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: no OEM firmware update since 2022 and software-only DRM; cannot run 8 of 8 platform features; 0.38% of active devices.","points":["7.6","2.2","4.0","6.8","41.8","15.0"]},{"id":"HAL-V4","score":72.2,"scoreText":"72.2","tier":"watch","flags":["Protected by reach"],"reason":"Protected by reach. 2.3% of active devices is above the 1.0% guardrail, so this model is not recommended at any score. The score alone (72.2) would recommend end of support. Main drivers: no OEM firmware update since 2019 and software-only DRM; cannot run 8 of 8 platform features; crash-free sessions 96.9% against 99.1% fleet-wide.","points":["0.9","1.4","6.4","3.5","45.0","15.0"]},{"id":"ARV-A3","score":70.2,"scoreText":"70.2","tier":"recommend","flags":[],"reason":"Recommend end of support. Main drivers: no OEM firmware update since 2022 and software-only DRM; cannot run 7 of 8 platform features; crash-free sessions 97.9% against 99.1% fleet-wide.","points":["5.0","1.3","5.1","3.4","42.4","13.1"]},{"id":"HAL-V5","score":59.6,"scoreText":"59.6","tier":"watch","flags":[],"reason":"Watch. Score 59.6 is below the recommend threshold of 60. Main drivers: no OEM firmware update since 2020; cannot run 7 of 8 platform features; 0.59% of active devices.","points":["5.9","2.3","3.3","3.5","31.5","13.1"]},{"id":"ZEP-Z4","score":55.9,"scoreText":"55.9","tier":"watch","flags":[],"reason":"Watch. Score 55.9 is below the recommend threshold of 60. Main drivers: no OEM firmware update since 2021; cannot run 6 of 8 platform features; 0.81% of active devices.","points":["4.8","1.7","3.9","2.8","31.5","11.2"]},{"id":"HAL-P6","score":46.8,"scoreText":"46.8","tier":"watch","flags":[],"reason":"Watch. Score 46.8 is below the recommend threshold of 60. Main drivers: no OEM firmware update since 2022; cannot run 6 of 8 platform features; 1.3% of active devices.","points":["3.1","1.5","1.1","2.5","27.3","11.2"]},{"id":"LUM-L60","score":41.0,"scoreText":"41.0","tier":"watch","flags":[],"reason":"Watch. Score 41.0 is below the recommend threshold of 60. Main drivers: no OEM firmware update since 2023; cannot run 5 of 8 platform features; 1.0% of active devices.","points":["4.0","1.3","2.0","1.8","22.6","9.4"]},{"id":"ZEP-Z6","score":37.0,"scoreText":"37.0","tier":"keep","flags":["Fix first"],"reason":"Fix first. Firmware 26.2 crashes in 9.3% of sessions against 0.9% on the other versions of this model. Fix or roll back that firmware, then re-score. Counting that firmware would lift the score from 37.0 to 41.1 (Watch). Main drivers: 0.05% of active devices; 15.2 support hours per 1,000 devices each quarter; cannot run 3 of 8 platform features.","points":["15.0","4.5","0.1","10.0","1.8","5.6"]},{"id":"ZEP-Z5","score":33.4,"scoreText":"33.4","tier":"keep","flags":[],"reason":"Keep. 1.6% of active devices; crash-free sessions 98.8%; cannot run 5 of 8 platform features.","points":["2.4","1.1","0.6","0.0","19.9","9.4"]},{"id":"TEL-B3","score":29.0,"scoreText":"29.0","tier":"keep","flags":[],"reason":"Keep. 0.85% of active devices; crash-free sessions 99.2%; cannot run 4 of 8 platform features.","points":["4.6","0.8","0.1","2.3","13.6","7.5"]},{"id":"LUM-L70","score":25.5,"scoreText":"25.5","tier":"keep","flags":[],"reason":"Keep. 1.5% of active devices; crash-free sessions 99.0%; cannot run 3 of 8 platform features.","points":["2.5","0.9","1.8","0.1","14.7","5.6"]},{"id":"COR-S3","score":25.0,"scoreText":"25.0","tier":"keep","flags":[],"reason":"Keep. 1.3% of active devices; crash-free sessions 99.0%; cannot run 3 of 8 platform features.","points":["3.2","1.1","0.3","1.2","13.6","5.6"]},{"id":"HAL-P8","score":23.4,"scoreText":"23.4","tier":"keep","flags":[],"reason":"Keep. 3.0% of active devices; crash-free sessions 98.9%; cannot run 3 of 8 platform features.","points":["0.1","0.9","0.6","0.0","16.3","5.6"]},{"id":"HAL-P7","score":23.3,"scoreText":"23.3","tier":"keep","flags":[],"reason":"Keep. 2.0% of active devices; crash-free sessions 98.9%; cannot run 3 of 8 platform features.","points":["1.6","1.1","0.3","0.0","14.7","5.6"]},{"id":"SOL-P1","score":18.8,"scoreText":"18.8","tier":"keep","flags":[],"reason":"Keep. 1.0% of active devices; crash-free sessions 99.5%; cannot run 2 of 8 platform features.","points":["4.0","1.4","0.2","1.7","7.8","3.8"]},{"id":"LUM-L80","score":17.8,"scoreText":"17.8","tier":"keep","flags":[],"reason":"Keep. 2.2% of active devices; crash-free sessions 99.3%; cannot run 2 of 8 platform features.","points":["1.2","0.6","1.3","0.0","11.0","3.8"]},{"id":"ARV-A4","score":15.2,"scoreText":"15.2","tier":"keep","flags":[],"reason":"Keep. 1.7% of active devices; crash-free sessions 98.9%; cannot run 1 of 8 platform features.","points":["2.0","0.4","0.4","0.0","10.5","1.9"]},{"id":"ZEP-Z7","score":14.1,"scoreText":"14.1","tier":"keep","flags":[],"reason":"Keep. 3.6% of active devices; crash-free sessions 99.4%; cannot run 2 of 8 platform features.","points":["0.0","0.4","0.0","0.0","10.0","3.8"]},{"id":"BRW-H2","score":9.6,"scoreText":"9.6","tier":"keep","flags":[],"reason":"Keep. 0.96% of active devices; crash-free sessions 99.3%; runs every platform feature.","points":["4.2","0.3","0.0","1.5","3.7","0.0"]},{"id":"ARV-A6","score":6.6,"scoreText":"6.6","tier":"keep","flags":[],"reason":"Keep. 1.6% of active devices; crash-free sessions 99.3%; runs every platform feature.","points":["2.4","0.0","0.0","0.1","4.2","0.0"]},{"id":"TEL-B4","score":6.4,"scoreText":"6.4","tier":"keep","flags":[],"reason":"Keep. 1.7% of active devices; crash-free sessions 99.6%; runs every platform feature.","points":["2.2","0.1","0.0","0.0","4.2","0.0"]},{"id":"LUM-L90","score":5.1,"scoreText":"5.1","tier":"keep","flags":[],"reason":"Keep. 2.7% of active devices; crash-free sessions 99.4%; runs every platform feature.","points":["0.4","0.3","0.7","0.0","3.7","0.0"]},{"id":"HAL-A9","score":5.0,"scoreText":"5.0","tier":"keep","flags":[],"reason":"Keep. 4.0% of active devices; crash-free sessions 99.5%; cannot run 1 of 8 platform features.","points":["0.0","0.5","0.0","0.0","2.6","1.9"]},{"id":"COR-C1","score":4.9,"scoreText":"4.9","tier":"keep","flags":[],"reason":"Keep. 1.3% of active devices; crash-free sessions 99.6%; runs every platform feature.","points":["3.2","0.0","0.0","0.7","1.0","0.0"]},{"id":"LUM-L110","score":4.6,"scoreText":"4.6","tier":"keep","flags":[],"reason":"Keep. 2.7% of active devices; crash-free sessions 99.6%; runs every platform feature.","points":["0.4","0.0","0.0","0.0","4.2","0.0"]},{"id":"HAL-A11","score":4.2,"scoreText":"4.2","tier":"keep","flags":[],"reason":"Keep. 6.5% of active devices; crash-free sessions 99.6%; runs every platform feature.","points":["0.0","0.0","0.0","0.0","4.2","0.0"]},{"id":"ZEP-Z11","score":4.2,"scoreText":"4.2","tier":"keep","flags":[],"reason":"Keep. 4.8% of active devices; crash-free sessions 99.3%; runs every platform feature.","points":["0.0","0.0","0.0","0.0","4.2","0.0"]},{"id":"SOL-P2","score":4.0,"scoreText":"4.0","tier":"keep","flags":[],"reason":"Keep. 2.4% of active devices; crash-free sessions 99.4%; runs every platform feature.","points":["0.8","0.0","0.0","0.0","3.1","0.0"]},{"id":"HAL-A14","score":3.1,"scoreText":"3.1","tier":"keep","flags":[],"reason":"Keep. 4.0% of active devices; crash-free sessions 99.7%; runs every platform feature.","points":["0.0","0.0","0.0","0.0","3.1","0.0"]},{"id":"ZEP-Z8","score":2.9,"scoreText":"2.9","tier":"keep","flags":[],"reason":"Keep. 4.6% of active devices; crash-free sessions 99.6%; runs every platform feature.","points":["0.0","0.2","0.0","0.0","2.6","0.0"]},{"id":"ARV-A5","score":2.6,"scoreText":"2.6","tier":"keep","flags":[],"reason":"Keep. 2.3% of active devices; crash-free sessions 99.1%; runs every platform feature.","points":["0.9","0.0","0.1","0.0","1.6","0.0"]},{"id":"ZEP-Z10","score":2.6,"scoreText":"2.6","tier":"keep","flags":[],"reason":"Keep. 5.5% of active devices; crash-free sessions 99.6%; runs every platform feature.","points":["0.0","0.0","0.0","0.0","2.6","0.0"]},{"id":"HAL-A10","score":2.5,"scoreText":"2.5","tier":"keep","flags":[],"reason":"Keep. 5.3% of active devices; crash-free sessions 99.1%; runs every platform feature.","points":["0.0","0.3","0.1","0.0","2.1","0.0"]},{"id":"COR-S4","score":2.4,"scoreText":"2.4","tier":"keep","flags":[],"reason":"Keep. 3.2% of active devices; crash-free sessions 99.1%; runs every platform feature.","points":["0.0","0.3","0.1","0.0","2.1","0.0"]},{"id":"HAL-A12","score":2.1,"scoreText":"2.1","tier":"keep","flags":[],"reason":"Keep. 5.4% of active devices; crash-free sessions 99.5%; runs every platform feature.","points":["0.0","0.0","0.0","0.0","2.1","0.0"]},{"id":"LUM-L100","score":2.1,"scoreText":"2.1","tier":"keep","flags":[],"reason":"Keep. 3.4% of active devices; crash-free sessions 99.5%; runs every platform feature.","points":["0.0","0.0","0.0","0.0","2.1","0.0"]},{"id":"ZEP-Z9","score":2.1,"scoreText":"2.1","tier":"keep","flags":[],"reason":"Keep. 5.6% of active devices; crash-free sessions 99.5%; runs every platform feature.","points":["0.0","0.1","0.0","0.0","2.1","0.0"]},{"id":"COR-S5","score":1.8,"scoreText":"1.8","tier":"keep","flags":[],"reason":"Keep. 3.4% of active devices; crash-free sessions 99.0%; runs every platform feature.","points":["0.0","0.0","0.2","0.0","1.6","0.0"]}]}],"groups":{"os":{"rowLabel":"Operating system","columns":[{"label":"Crash rate","ref":{"value":0.008730000000000016,"label":"Fleet 0.87%","text":"0.87%","name":"fleet-wide"}},{"label":"Playback failure rate","ref":{"value":0.00886,"label":"Fleet 0.89%","text":"0.89%","name":"fleet-wide"}},{"label":"Startup p95","ref":{"value":5354,"label":"Fleet 5.4 s","text":"5.4 s","name":"fleet-wide"}}],"rows":[{"name":"Larch OS","note":"11 models","values":[0.0089,0.00787,5490],"texts":["0.89%","0.79%","5.5 s"],"detail":"57,004 sampled sessions"},{"name":"Osier Linux","note":"6 models","values":[0.01061,0.00773,7111],"texts":["1.06%","0.77%","7.1 s"],"detail":"21,013 sampled sessions"},{"name":"Rowan OS","note":"11 models","values":[0.00817,0.0076,5165],"texts":["0.82%","0.76%","5.2 s"],"detail":"52,554 sampled sessions"},{"name":"Solvane Play OS","note":"2 models","values":[0.00564,0.00979,2165],"texts":["0.56%","0.98%","2.2 s"],"detail":"8,377 sampled sessions"},{"name":"Sorrel OS","note":"14 models","values":[0.00859,0.01345,5196],"texts":["0.86%","1.34%","5.2 s"],"detail":"56,357 sampled sessions"},{"name":"Tamarack TV","note":"6 models","values":[0.00969,0.00644,4787],"texts":["0.97%","0.64%","4.8 s"],"detail":"24,696 sampled sessions"}]},"vendor":{"rowLabel":"Chipset vendor","columns":[{"label":"Crash rate","ref":{"value":0.008730000000000016,"label":"Fleet 0.87%","text":"0.87%","name":"fleet-wide"}},{"label":"Playback failure rate","ref":{"value":0.00886,"label":"Fleet 0.89%","text":"0.89%","name":"fleet-wide"}},{"label":"Startup p95","ref":{"value":5354,"label":"Fleet 5.4 s","text":"5.4 s","name":"fleet-wide"}}],"rows":[{"name":"Ardent Semi","note":"2 models","values":[0.00564,0.00979,2165],"texts":["0.56%","0.98%","2.2 s"],"detail":"8,377 sampled sessions"},{"name":"Corvid Silicon","note":"9 models","values":[0.00795,0.01584,5048],"texts":["0.80%","1.58%","5.0 s"],"detail":"37,130 sampled sessions"},{"name":"Helixar","note":"13 models","values":[0.00846,0.00769,5457],"texts":["0.85%","0.77%","5.5 s"],"detail":"58,729 sampled sessions"},{"name":"Quillon Micro","note":"11 models","values":[0.00991,0.00685,5129],"texts":["0.99%","0.69%","5.1 s"],"detail":"43,923 sampled sessions"},{"name":"Vantacore","note":"15 models","values":[0.00892,0.00779,5622],"texts":["0.89%","0.78%","5.6 s"],"detail":"71,842 sampled sessions"}]},"family":{"rowLabel":"Chipset family","columns":[{"label":"Playback failure rate","ref":{"value":0.00886,"label":"Fleet 0.89%","text":"0.89%","name":"fleet-wide"}}],"rows":[{"name":"Corvid Silicon CS3","note":"5 models","values":[0.02125],"texts":["2.12%"],"detail":"20,739 sampled sessions"},{"name":"Corvid Silicon CS2","note":"2 models","values":[0.01705],"texts":["1.70%"],"detail":"6,140 sampled sessions"},{"name":"Vantacore V3","note":"3 models","values":[0.01381],"texts":["1.38%"],"detail":"11,066 sampled sessions"},{"name":"Helixar H2","note":"5 models","values":[0.01361],"texts":["1.36%"],"detail":"16,134 sampled sessions"},{"name":"Quillon Micro QA","note":"4 models","values":[0.0116],"texts":["1.16%"],"detail":"12,599 sampled sessions"},{"name":"Ardent Semi AX","note":"2 models","values":[0.00979],"texts":["0.98%"],"detail":"8,377 sampled sessions"},{"name":"Vantacore V5","note":"6 models","values":[0.00838],"texts":["0.84%"],"detail":"24,021 sampled sessions"},{"name":"Helixar H4","note":"4 models","values":[0.00832],"texts":["0.83%"],"detail":"16,225 sampled sessions"},{"name":"Corvid Silicon CS5","note":"2 models","values":[0.00793],"texts":["0.79%"],"detail":"10,251 sampled sessions"},{"name":"Helixar H6","note":"4 models","values":[0.00696],"texts":["0.70%"],"detail":"26,370 sampled sessions"},{"name":"Vantacore V7","note":"6 models","values":[0.00683],"texts":["0.68%"],"detail":"36,755 sampled sessions"},{"name":"Quillon Micro QB","note":"4 models","values":[0.00675],"texts":["0.68%"],"detail":"17,983 sampled sessions"},{"name":"Quillon Micro QC","note":"3 models","values":[0.00622],"texts":["0.62%"],"detail":"13,341 sampled sessions"}]}},"fixFirst":[{"name":"Zephra Z6","version":"26.2","summary":"96.6% crash-free sessions overall, against 99.1% without firmware 26.2.","note":"Counting every session, this model scores 66.8 under the Balanced weighting (Recommend end of support). Leaving out firmware 26.2, it scores 58.5. Outcome: Watch, fix first.","firmware":[{"name":"25.3","note":"26% of sessions","values":[0.00897],"texts":["0.9%"],"muted":true,"detail":"780 sampled sessions"},{"name":"26.1","note":"45% of sessions","values":[0.00954],"texts":["1.0%"],"muted":true,"detail":"1,362 sampled sessions"},{"name":"26.2","note":"29% of sessions","values":[0.09326],"texts":["9.3%"],"muted":false,"detail":"890 sampled sessions"}],"rest":{"value":0.00934,"label":"Other versions 0.9%","text":"0.9%","name":"other versions of this model"},"weekly":[{"label":"15 Jun","rate":0.02027,"rateText":"2.0%","share":"0%","sessions":"148"},{"label":"22 Jun","rate":0.01316,"rateText":"1.3%","share":"0%","sessions":"152"},{"label":"29 Jun","rate":0.0,"rateText":"0.0%","share":"0%","sessions":"141"},{"label":"6 Jul","rate":0.00752,"rateText":"0.8%","share":"0%","sessions":"133"},{"label":"13 Jul","rate":0.01493,"rateText":"1.5%","share":"0%","sessions":"134"},{"label":"20 Jul","rate":0.02143,"rateText":"2.1%","share":"0%","sessions":"140"},{"label":"27 Jul","rate":0.0,"rateText":"0.0%","share":"0%","sessions":"132"},{"label":"3 Aug","rate":0.0,"rateText":"0.0%","share":"0%","sessions":"126"},{"label":"10 Aug","rate":0.0,"rateText":"0.0%","share":"0%","sessions":"127"},{"label":"17 Aug","rate":0.00709,"rateText":"0.7%","share":"0%","sessions":"141"},{"label":"24 Aug","rate":0.0,"rateText":"0.0%","share":"0%","sessions":"100"},{"label":"31 Aug","rate":0.01493,"rateText":"1.5%","share":"10%","sessions":"134"},{"label":"7 Sep","rate":0.04,"rateText":"4.0%","share":"33%","sessions":"125"},{"label":"14 Sep","rate":0.03448,"rateText":"3.4%","share":"39%","sessions":"116"},{"label":"21 Sep","rate":0.07018,"rateText":"7.0%","share":"44%","sessions":"114"},{"label":"28 Sep","rate":0.09259,"rateText":"9.3%","share":"66%","sessions":"108"},{"label":"5 Oct","rate":0.09278,"rateText":"9.3%","share":"75%","sessions":"97"},{"label":"12 Oct","rate":0.07692,"rateText":"7.7%","share":"74%","sessions":"104"},{"label":"19 Oct","rate":0.06034,"rateText":"6.0%","share":"67%","sessions":"116"},{"label":"26 Oct","rate":0.0625,"rateText":"6.2%","share":"71%","sessions":"96"},{"label":"2 Nov","rate":0.05747,"rateText":"5.7%","share":"69%","sessions":"87"},{"label":"9 Nov","rate":0.07368,"rateText":"7.4%","share":"72%","sessions":"95"},{"label":"16 Nov","rate":0.03125,"rateText":"3.1%","share":"64%","sessions":"96"},{"label":"23 Nov","rate":0.06186,"rateText":"6.2%","share":"71%","sessions":"97"},{"label":"30 Nov","rate":0.08537,"rateText":"8.5%","share":"71%","sessions":"82"},{"label":"7 Dec","rate":0.04396,"rateText":"4.4%","share":"64%","sessions":"91"}],"firstWeekIndex":11,"yMax":0.1,"yTicks":[{"value":0.0,"label":"0%"},{"value":0.05,"label":"5%"},{"value":0.1,"label":"10%"}]}]}</script>
+<script>
+(function () {
+  "use strict";
+
+  var data = JSON.parse(document.getElementById("payload").textContent);
+  var state = { scenario: data.defaultScenario, showAll: false };
+  var TIER_ORDER = ["keep", "watch", "recommend"];
+
+  function $(selector) { return document.querySelector(selector); }
+
+  // SVG elements need a namespace. Read it from a parsed <svg> so no URL is hard-coded.
+  var SVG_NS = (function () {
+    var holder = document.createElement("div");
+    holder.innerHTML = "<svg></svg>";
+    return holder.firstChild.namespaceURI;
+  })();
+
+  // All data strings enter the page through textContent, never through innerHTML.
+  function h(tag, attrs) {
+    var node = document.createElement(tag);
+    var key;
+    for (key in attrs || {}) {
+      if (key === "text") { node.textContent = attrs[key]; }
+      else if (attrs[key] !== null && attrs[key] !== undefined) { node.setAttribute(key, attrs[key]); }
+    }
+    for (var i = 2; i < arguments.length; i++) {
+      var kid = arguments[i];
+      if (kid === null || kid === undefined) { continue; }
+      node.appendChild(typeof kid === "string" ? document.createTextNode(kid) : kid);
+    }
+    return node;
+  }
+  function s(tag, attrs, text) {
+    var node = document.createElementNS(SVG_NS, tag);
+    for (var key in attrs || {}) { node.setAttribute(key, attrs[key]); }
+    if (text !== undefined) { node.textContent = text; }
+    return node;
+  }
+  function scenario() {
+    for (var i = 0; i < data.scenarios.length; i++) {
+      if (data.scenarios[i].id === state.scenario) { return data.scenarios[i]; }
+    }
+    return data.scenarios[0];
+  }
+
+  // ---- tooltip --------------------------------------------------------------
+  var tip = $("#tooltip");
+  function showTip(title, rows, x, y) {
+    tip.textContent = "";
+    if (title) { tip.appendChild(h("div", { class: "tip-title", text: title })); }
+    rows.forEach(function (row) {
+      var line = h("div", { class: "tip-row" });
+      if (row.key) { line.appendChild(h("i", { class: "tip-key" })); }
+      if (row.value) { line.appendChild(h("strong", { text: row.value })); }
+      if (row.label) { line.appendChild(h("span", { text: row.label })); }
+      tip.appendChild(line);
+    });
+    tip.hidden = false;
+    var box = tip.getBoundingClientRect();
+    var left = x + 14, top = y + 14;
+    if (left + box.width > window.innerWidth - 8) { left = x - box.width - 14; }
+    if (top + box.height > window.innerHeight - 8) { top = y - box.height - 14; }
+    tip.style.left = Math.max(8, left) + "px";
+    tip.style.top = Math.max(8, top) + "px";
+  }
+  function hideTip() { tip.hidden = true; }
+  window.addEventListener("scroll", hideTip, { passive: true });
+  document.addEventListener("keydown", function (event) { if (event.key === "Escape") { hideTip(); } });
+
+  // ---- theme toggle -----------------------------------------------------------
+  (function () {
+    var button = $("#theme-toggle");
+    var modes = ["auto", "light", "dark"], index = 0;
+    function apply() {
+      if (modes[index] === "auto") { document.documentElement.removeAttribute("data-theme"); }
+      else { document.documentElement.setAttribute("data-theme", modes[index]); }
+      button.textContent = "Theme: " + modes[index];
+    }
+    // A link can pin the theme: index.html?theme=light or index.html?theme=dark
+    var preset = (window.location.search.match(/[?&]theme=(light|dark)/) || [])[1];
+    if (preset) { index = modes.indexOf(preset); apply(); }
+    button.addEventListener("click", function () { index = (index + 1) % modes.length; apply(); });
+  })();
+
+  // ---- scenario filter ----------------------------------------------------------
+  function renderScenarioButtons() {
+    var host = $("#scenario-buttons");
+    host.textContent = "";
+    data.scenarios.forEach(function (item) {
+      var button = h("button", { type: "button", "aria-pressed": String(item.id === state.scenario), text: item.name });
+      button.addEventListener("click", function () { state.scenario = item.id; renderScenario(); });
+      host.appendChild(button);
+    });
+  }
+  function renderScenarioNote() {
+    var current = scenario();
+    var parts = data.factors.map(function (factor, i) { return factor.label + " " + current.weights[i]; });
+    $("#scenario-note").textContent = current.intent + " Weights: " + parts.join(", ") + ".";
+  }
+
+  // ---- impact card ------------------------------------------------------------------
+  function renderImpact() {
+    var current = scenario(), impact = current.impact;
+    $("#impact-sub").textContent = current.name + " weighting";
+    $("#hero-number").textContent = impact.models;
+    var stats = $("#impact-stats");
+    stats.textContent = "";
+    impact.stats.forEach(function (item) {
+      var dd = h("dd", { text: item.value });
+      if (item.note) { dd.appendChild(h("span", { text: item.note })); }
+      stats.appendChild(h("div", {}, h("dt", { text: item.label }), dd));
+    });
+    var list = $("#guard-list");
+    list.textContent = "";
+    if (!current.guards.length) {
+      list.appendChild(h("li", {}, h("p", { text: "No guardrail changed an outcome under this weighting." })));
+    }
+    current.guards.forEach(function (guard) {
+      var item = h("li", {}, h("span", { class: "who", text: guard.name }));
+      guard.flags.forEach(function (flag) { item.appendChild(h("span", { class: "chip", text: flag })); item.appendChild(document.createTextNode(" ")); });
+      item.appendChild(h("p", { text: guard.text }));
+      list.appendChild(item);
+    });
+  }
+
+  // ---- scatter ---------------------------------------------------------------------------
+  var scatterPoints = [];
+  var scatterFocus = -1;
+  function renderScatterLegend() {
+    var current = scenario(), host = $("#scatter-legend");
+    host.textContent = "";
+    [["recommend", data.tiers.recommend], ["watch", data.tiers.watch], ["keep", data.tiers.keep]].forEach(function (pair) {
+      host.appendChild(h("span", { class: "legend-item" },
+        h("span", { class: "swatch " + pair[0] }), pair[1] + " (" + current.counts[pair[0]] + ")"));
+    });
+    host.appendChild(h("span", { class: "legend-item" }, h("span", { class: "swatch diamond" }), "Guardrail flag (labeled)"));
+  }
+  function drawScatter() {
+    var host = $("#scatter-plot");
+    host.textContent = "";
+    var width = Math.max(300, host.clientWidth);
+    var height = width < 520 ? 320 : (width < 640 ? 400 : 600);
+    var margin = { top: 26, right: 18, bottom: 46, left: 54 };
+    var plotW = width - margin.left - margin.right, plotH = height - margin.top - margin.bottom;
+    var axis = data.scatter;
+    var lx0 = Math.log(axis.xMin), lx1 = Math.log(axis.xMax);
+    function px(share) { return margin.left + (Math.log(share) - lx0) / (lx1 - lx0) * plotW; }
+    function py(rate) { return margin.top + (axis.yMax - rate) / (axis.yMax - axis.yMin) * plotH; }
+
+    var svg = s("svg", { width: width, height: height, viewBox: "0 0 " + width + " " + height, role: "img",
+      "aria-label": "Device models by share of active devices and crash-free sessions" });
+    axis.yTicks.forEach(function (tick) {
+      svg.appendChild(s("line", { class: "grid-line", x1: margin.left, x2: width - margin.right, y1: py(tick.value), y2: py(tick.value) }));
+      svg.appendChild(s("text", { class: "tick-label", x: margin.left - 8, y: py(tick.value) + 4, "text-anchor": "end" }, tick.label));
+    });
+    svg.appendChild(s("line", { class: "axis-line", x1: margin.left, x2: width - margin.right, y1: margin.top + plotH, y2: margin.top + plotH }));
+    axis.xTicks.forEach(function (tick) {
+      svg.appendChild(s("text", { class: "tick-label", x: px(tick.value), y: margin.top + plotH + 18, "text-anchor": "middle" }, tick.label));
+    });
+    svg.appendChild(s("text", { class: "axis-title", x: margin.left + plotW / 2, y: height - 6, "text-anchor": "middle" }, "Share of active devices (log scale)"));
+    svg.appendChild(s("text", { class: "axis-title", x: margin.left - 44, y: margin.top - 12 }, "Crash-free sessions"));
+
+    var gx = px(data.guardrailShare);
+    svg.appendChild(s("line", { class: "ref-line", x1: gx, x2: gx, y1: margin.top - 6, y2: margin.top + plotH }));
+    svg.appendChild(s("text", { class: "ref-label", x: gx + 6, y: margin.top - 10 }, "Reach guardrail " + data.guardrailText));
+
+    var rows = scenario().rows.slice().sort(function (a, b) {
+      return TIER_ORDER.indexOf(a.tier) - TIER_ORDER.indexOf(b.tier);
+    });
+    scatterPoints = [];
+    rows.forEach(function (row) {
+      var model = data.models[row.id];
+      var point = { row: row, model: model, x: px(model.share), y: py(model.crashFree) };
+      scatterPoints.push(point);
+      if (row.flags.length) {
+        svg.appendChild(s("rect", { class: "dot " + row.tier, x: point.x - 5, y: point.y - 5, width: 10, height: 10,
+          transform: "rotate(45 " + point.x + " " + point.y + ")" }));
+      } else {
+        svg.appendChild(s("circle", { class: "dot " + row.tier, cx: point.x, cy: point.y, r: 5 }));
+      }
+    });
+
+    // Direct labels for the flagged models only. Everything else is in the tooltip and the table.
+    host.appendChild(svg);
+    var placed = [];
+    function overlaps(box) {
+      if (box.x < margin.left || box.x + box.w > width - 2 || box.y < margin.top - 14 || box.y + box.h > margin.top + plotH) { return true; }
+      for (var i = 0; i < placed.length; i++) {
+        var other = placed[i];
+        if (box.x < other.x + other.w && box.x + box.w > other.x && box.y < other.y + other.h && box.y + box.h > other.y) { return true; }
+      }
+      for (var j = 0; j < scatterPoints.length; j++) {
+        var p = scatterPoints[j];
+        if (p.x > box.x - 6 && p.x < box.x + box.w + 6 && p.y > box.y - 6 && p.y < box.y + box.h + 6) { return true; }
+      }
+      return false;
+    }
+    scatterPoints.filter(function (p) { return p.row.flags.length; }).forEach(function (p) {
+      // On a narrow plot the label is the model name only. The flag is in the tooltip and the lists below.
+      var text = width < 520 ? p.model.name : p.model.name + ": " + p.row.flags.join(", ");
+      var label = s("text", { class: "dot-label", x: p.x, y: p.y }, text);
+      svg.appendChild(label);
+      var w = label.getComputedTextLength(), hgt = 14;
+      var options = [
+        { x: p.x - w / 2, y: p.y - 12 - hgt, anchor: "middle", tx: p.x, ty: p.y - 14 },
+        { x: p.x + 10, y: p.y - hgt / 2, anchor: "start", tx: p.x + 10, ty: p.y + 4 },
+        { x: p.x - 10 - w, y: p.y - hgt / 2, anchor: "end", tx: p.x - 10, ty: p.y + 4 },
+        { x: p.x - 6, y: p.y - 12 - hgt, anchor: "start", tx: p.x - 6, ty: p.y - 14 },
+        { x: p.x + 6 - w, y: p.y - 12 - hgt, anchor: "end", tx: p.x + 6, ty: p.y - 14 },
+        { x: p.x - w / 2, y: p.y + 10, anchor: "middle", tx: p.x, ty: p.y + 22 },
+        { x: p.x - 6, y: p.y + 10, anchor: "start", tx: p.x - 6, ty: p.y + 22 },
+        { x: p.x + 6 - w, y: p.y + 10, anchor: "end", tx: p.x + 6, ty: p.y + 22 },
+        { x: p.x - 6, y: p.y - 28 - hgt, anchor: "start", tx: p.x - 6, ty: p.y - 30 },
+        { x: p.x + 6 - w, y: p.y - 28 - hgt, anchor: "end", tx: p.x + 6, ty: p.y - 30 }
+      ];
+      var chosen = null;
+      for (var i = 0; i < options.length; i++) {
+        if (!overlaps({ x: options[i].x, y: options[i].y, w: w, h: hgt })) { chosen = options[i]; break; }
+      }
+      // A label with no free spot is dropped, never overlapped or clipped.
+      if (!chosen) { svg.removeChild(label); return; }
+      label.setAttribute("x", chosen.tx);
+      label.setAttribute("y", chosen.ty);
+      label.setAttribute("text-anchor", chosen.anchor);
+      // A plate in the surface color sits behind the text, so the guardrail line and
+      // the gridlines pass behind a label instead of showing between its letters.
+      svg.insertBefore(s("rect", { class: "label-plate", x: chosen.x - 3, y: chosen.y - 1, width: w + 6, height: hgt + 3 }), label);
+      placed.push({ x: chosen.x, y: chosen.y, w: w, h: hgt });
+    });
+
+    var ring = s("circle", { class: "hover-ring", r: 9, cx: 0, cy: 0, visibility: "hidden" });
+    svg.appendChild(ring);
+    function pointTip(point) {
+      var rows = [
+        { value: point.model.t.crashFree, label: "crash-free sessions" },
+        { value: point.model.t.share, label: "of active devices (" + point.model.t.active + ")" },
+        { value: point.row.scoreText, label: "score, " + data.tiers[point.row.tier] }
+      ];
+      if (point.row.flags.length) { rows.push({ label: point.row.flags.join(", ") }); }
+      return rows;
+    }
+    function focusPoint(point, clientX, clientY) {
+      ring.setAttribute("cx", point.x);
+      ring.setAttribute("cy", point.y);
+      ring.setAttribute("visibility", "visible");
+      showTip(point.model.name + ", " + point.model.detail, pointTip(point), clientX, clientY);
+    }
+    function clearPoint() { ring.setAttribute("visibility", "hidden"); hideTip(); }
+    svg.addEventListener("pointermove", function (event) {
+      var rect = svg.getBoundingClientRect();
+      var mx = event.clientX - rect.left, my = event.clientY - rect.top;
+      var best = null, bestDistance = 28 * 28;
+      scatterPoints.forEach(function (p) {
+        var d = (p.x - mx) * (p.x - mx) + (p.y - my) * (p.y - my);
+        if (d < bestDistance) { best = p; bestDistance = d; }
+      });
+      if (best) { focusPoint(best, event.clientX, event.clientY); } else { clearPoint(); }
+    });
+    svg.addEventListener("pointerleave", clearPoint);
+
+    var ordered = scatterPoints.slice().sort(function (a, b) { return a.x - b.x; });
+    host.onkeydown = function (event) {
+      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") {
+        if (event.key === "Escape") { scatterFocus = -1; clearPoint(); }
+        return;
+      }
+      event.preventDefault();
+      scatterFocus += event.key === "ArrowRight" ? 1 : -1;
+      if (scatterFocus < 0) { scatterFocus = ordered.length - 1; }
+      if (scatterFocus >= ordered.length) { scatterFocus = 0; }
+      var point = ordered[scatterFocus], rect = svg.getBoundingClientRect();
+      focusPoint(point, rect.left + point.x, rect.top + point.y);
+    };
+    host.onblur = function () { scatterFocus = -1; clearPoint(); };
+  }
+  function renderScatterTable() {
+    var host = $("#scatter-table");
+    host.textContent = "";
+    var table = h("table", {}, h("thead", {}, h("tr", {},
+      h("th", { text: "Model" }), h("th", { class: "num", text: "Share of active devices" }),
+      h("th", { class: "num", text: "Crash-free sessions" }), h("th", { class: "num", text: "Score" }),
+      h("th", { text: "Outcome" }))));
+    var body = h("tbody");
+    scenario().rows.forEach(function (row) {
+      var model = data.models[row.id];
+      var outcome = data.tiers[row.tier] + (row.flags.length ? " (" + row.flags.join(", ") + ")" : "");
+      body.appendChild(h("tr", {}, h("td", { text: model.name }), h("td", { class: "num", text: model.t.share }),
+        h("td", { class: "num", text: model.t.crashFree }), h("td", { class: "num", text: row.scoreText }),
+        h("td", { text: outcome })));
+    });
+    table.appendChild(body);
+    host.appendChild(table);
+  }
+
+  // ---- ranking table -------------------------------------------------------------------------
+  function heatClass(value) { return "heat heat-" + (value <= 0 ? 0 : Math.min(5, Math.ceil(value / 20))); }
+  function renderRanking() {
+    var current = scenario(), host = $("#eos-table");
+    host.textContent = "";
+    var head = h("tr", {},
+      h("th", { text: "Model" }),
+      h("th", { class: "num", text: "Active devices" }),
+      h("th", { class: "num", text: "26-week trend" }),
+      h("th", { class: "num", text: "Crash-free" }),
+      h("th", { class: "num", text: "Startup p95" }),
+      h("th", { class: "num", text: "Hours per 1K" }),
+      h("th", { text: "Score" }),
+      h("th", { text: "Outcome" }));
+    data.factors.forEach(function (factor, i) {
+      head.appendChild(h("th", { class: "factor", scope: "col", title: factor.label, "aria-label": factor.label + ", weight " + current.weights[i] },
+        factor.short, h("span", { class: "weight", text: current.weights[i] })));
+    });
+    var body = h("tbody");
+    var rows = current.rows.filter(function (row) { return state.showAll || row.tier !== "keep" || row.flags.length; });
+    var columnCount = 8 + data.factors.length;
+    rows.forEach(function (row) {
+      var model = data.models[row.id];
+      var meter = h("div", { class: "meter" },
+        h("div", { class: "meter-fill", style: "width:" + Math.min(100, row.score) + "%" }),
+        h("span", { class: "meter-tick", style: "left:" + data.recommendThreshold + "%" }));
+      var outcome = h("div", { class: "outcome" },
+        h("span", { class: "tier" }, h("span", { class: "swatch " + row.tier }), data.tiers[row.tier]));
+      row.flags.forEach(function (flag) { outcome.appendChild(h("span", {}, h("span", { class: "chip", text: flag }))); });
+      if (row.tier === "recommend" && model.holds) { outcome.appendChild(h("span", { class: "holds", text: model.holds })); }
+      var line = h("tr", {},
+        h("td", { class: "model" }, h("div", { class: "model-name", text: model.name }), h("div", { class: "model-sub", text: model.sub })),
+        h("td", { class: "num" }, model.t.active, h("span", { class: "cell-sub", text: model.t.share + " of fleet" })),
+        h("td", { class: "num", text: model.t.trend }),
+        h("td", { class: "num", text: model.t.crashFree }),
+        h("td", { class: "num", text: model.t.p95 }),
+        h("td", { class: "num", text: model.t.cost }),
+        h("td", {}, h("div", { class: "score", role: "img", "aria-label": "Score " + row.scoreText + " of 100" },
+          h("span", { class: "score-number", text: row.scoreText }), meter)),
+        h("td", {}, outcome));
+      data.factors.forEach(function (factor, i) {
+        var cell = h("td", { class: heatClass(model.f[i]) }, h("span", { text: String(model.f[i]) }));
+        cell.addEventListener("pointermove", function (event) {
+          showTip(model.name + ", " + factor.label, [
+            { value: row.points[i], label: "points of the score" },
+            { value: String(model.f[i]), label: "factor strength, weight " + current.weights[i] },
+            { label: model.facts[i] }
+          ], event.clientX, event.clientY);
+        });
+        cell.addEventListener("pointerleave", hideTip);
+        line.appendChild(cell);
+      });
+      body.appendChild(line);
+      body.appendChild(h("tr", { class: "reason" },
+        h("td", { colspan: String(columnCount) }, h("div", { class: "reason-text", text: row.reason }))));
+    });
+    host.appendChild(h("table", { class: "eos" }, h("thead", {}, head), body));
+    var button = $("#show-all");
+    button.textContent = state.showAll ? "Show candidates only" : "Show all " + current.rows.length + " models";
+    button.setAttribute("aria-pressed", String(state.showAll));
+  }
+
+  // ---- bar tables (fleet health) ----------------------------------------------------------------
+  function barTable(host, spec) {
+    host.textContent = "";
+    var maxima = spec.columns.map(function (column, c) {
+      var top = column.ref ? column.ref.value : 0;
+      spec.rows.forEach(function (row) { top = Math.max(top, row.values[c]); });
+      return top;
+    });
+    var head = h("tr", {}, h("th", { text: spec.rowLabel }));
+    spec.columns.forEach(function (column) {
+      var th = h("th", {}, column.label);
+      if (column.ref) { th.appendChild(h("span", { class: "fleet" }, h("span", { class: "key-dash" }), column.ref.label)); }
+      head.appendChild(th);
+    });
+    var body = h("tbody");
+    spec.rows.forEach(function (row) {
+      var line = h("tr", {}, h("td", { class: "name" }, row.name, row.note ? h("small", { text: row.note }) : null));
+      spec.columns.forEach(function (column, c) {
+        var share = maxima[c] > 0 ? row.values[c] / maxima[c] * 100 : 0;
+        var track = h("div", { class: "track", tabindex: "0", "aria-label": row.name + ", " + column.label + " " + row.texts[c] },
+          h("div", { class: "bar" + (row.muted ? " muted" : ""), style: "width:" + share.toFixed(2) + "%" }));
+        if (column.ref) { track.appendChild(h("span", { class: "bar-ref", style: "left:" + (column.ref.value / maxima[c] * 100).toFixed(2) + "%" })); }
+        track.appendChild(h("span", { class: "bar-value", style: "left:" + share.toFixed(2) + "%", text: row.texts[c] }));
+        function tipRows() {
+          var rows = [{ value: row.texts[c], label: column.label.toLowerCase() }];
+          if (column.ref) { rows.push({ value: column.ref.text, label: column.ref.name }); }
+          if (row.detail) { rows.push({ label: row.detail }); }
+          return rows;
+        }
+        track.addEventListener("pointermove", function (event) { showTip(row.name, tipRows(), event.clientX, event.clientY); });
+        track.addEventListener("pointerleave", hideTip);
+        track.addEventListener("focus", function () {
+          var rect = track.getBoundingClientRect();
+          showTip(row.name, tipRows(), rect.left + rect.width / 2, rect.top + rect.height / 2);
+        });
+        track.addEventListener("blur", hideTip);
+        line.appendChild(h("td", { class: "bar-cell" }, track));
+      });
+      body.appendChild(line);
+    });
+    host.appendChild(h("table", { class: "bars" + (spec.columns.length > 1 ? " wide" : "") }, h("thead", {}, head), body));
+  }
+
+  // ---- fix-first drill-down ------------------------------------------------------------------------
+  function renderFixFirst() {
+    var host = $("#fix-first");
+    host.textContent = "";
+    if (!data.fixFirst.length) {
+      host.appendChild(h("figure", { class: "card" }, h("h2", { text: "Fix first" }),
+        h("p", { class: "card-sub", text: "No model has a crash problem concentrated in one firmware version." })));
+      return;
+    }
+    data.fixFirst.forEach(function (item, index) {
+      var card = h("figure", { class: "card" + (index ? " stacked" : "") });
+      var toggle = h("button", { class: "ghost", type: "button", "aria-pressed": "false", text: "Table" });
+      card.appendChild(h("div", { class: "card-head" },
+        h("div", {}, h("h2", { text: "Fix first: " + item.name }), h("p", { class: "card-sub", text: item.summary })), toggle));
+      var bars = h("div", { class: "scroll" });
+      card.appendChild(bars);
+      card.appendChild(h("h3", { text: "Crash rate by week" }));
+      var plot = h("div", { class: "plot", tabindex: "0", "aria-label": "Weekly crash rate for " + item.name + ". Use the left and right arrow keys to step through weeks." });
+      var tableView = h("div", { class: "table-view scroll", hidden: "" });
+      card.appendChild(plot);
+      card.appendChild(tableView);
+      card.appendChild(h("p", { class: "callout", text: item.note }));
+      host.appendChild(card);
+
+      barTable(bars, { rowLabel: "Firmware", columns: [{ label: "Crash rate", ref: item.rest }], rows: item.firmware });
+      drawWeekly(plot, item);
+      lineHosts.push({ plot: plot, item: item });
+
+      var table = h("table", {}, h("thead", {}, h("tr", {}, h("th", { text: "Week of" }),
+        h("th", { class: "num", text: "Crash rate" }), h("th", { class: "num", text: "Sessions on " + item.version }),
+        h("th", { class: "num", text: "Sampled sessions" }))));
+      var body = h("tbody");
+      item.weekly.forEach(function (week) {
+        body.appendChild(h("tr", {}, h("td", { text: week.label }), h("td", { class: "num", text: week.rateText }),
+          h("td", { class: "num", text: week.share }), h("td", { class: "num", text: week.sessions })));
+      });
+      table.appendChild(body);
+      tableView.appendChild(table);
+      toggle.addEventListener("click", function () {
+        var showTable = tableView.hidden;
+        tableView.hidden = !showTable;
+        plot.hidden = showTable;
+        toggle.setAttribute("aria-pressed", String(showTable));
+        toggle.textContent = showTable ? "Chart" : "Table";
+        if (!showTable) { drawWeekly(plot, item); }
+      });
+    });
+  }
+  var lineHosts = [];
+  function drawWeekly(host, item) {
+    host.textContent = "";
+    var width = Math.max(280, host.clientWidth), height = 220;
+    var margin = { top: 22, right: 48, bottom: 30, left: 44 };
+    var plotW = width - margin.left - margin.right, plotH = height - margin.top - margin.bottom;
+    var weeks = item.weekly, count = weeks.length;
+    function px(i) { return margin.left + (count > 1 ? i / (count - 1) : 0.5) * plotW; }
+    function py(rate) { return margin.top + (1 - rate / item.yMax) * plotH; }
+    var svg = s("svg", { width: width, height: height, viewBox: "0 0 " + width + " " + height, role: "img",
+      "aria-label": "Weekly crash rate for " + item.name });
+    item.yTicks.forEach(function (tick) {
+      svg.appendChild(s("line", { class: tick.value === 0 ? "axis-line" : "grid-line", x1: margin.left, x2: width - margin.right, y1: py(tick.value), y2: py(tick.value) }));
+      svg.appendChild(s("text", { class: "tick-label", x: margin.left - 8, y: py(tick.value) + 4, "text-anchor": "end" }, tick.label));
+    });
+    var step = width < 440 ? 8 : 4;
+    weeks.forEach(function (week, i) {
+      if (i % step === 0) { svg.appendChild(s("text", { class: "tick-label", x: px(i), y: height - 8, "text-anchor": "middle" }, week.label)); }
+    });
+    var first = item.firstWeekIndex;
+    if (first >= 0) {
+      svg.appendChild(s("line", { class: "ref-line", x1: px(first), x2: px(first), y1: margin.top - 6, y2: margin.top + plotH }));
+      var anchorEnd = px(first) > width * 0.6;
+      svg.appendChild(s("text", { class: "ref-label", x: px(first) + (anchorEnd ? -6 : 6), y: margin.top - 8, "text-anchor": anchorEnd ? "end" : "start" },
+        "Firmware " + item.version + " first seen"));
+    }
+    var path = weeks.map(function (week, i) { return (i ? "L" : "M") + px(i).toFixed(1) + " " + py(week.rate).toFixed(1); }).join(" ");
+    svg.appendChild(s("path", { class: "line-path", d: path }));
+    var last = count - 1;
+    svg.appendChild(s("circle", { class: "line-dot", cx: px(last), cy: py(weeks[last].rate), r: 4 }));
+    svg.appendChild(s("text", { class: "dot-label", x: px(last) + 8, y: py(weeks[last].rate) + 4 }, weeks[last].rateText));
+    var cross = s("line", { class: "crosshair", x1: 0, x2: 0, y1: margin.top, y2: margin.top + plotH, visibility: "hidden" });
+    var marker = s("circle", { class: "line-dot", cx: 0, cy: 0, r: 4, visibility: "hidden" });
+    svg.appendChild(cross);
+    svg.appendChild(marker);
+    host.appendChild(svg);
+
+    var focus = -1;
+    function show(i, clientX, clientY) {
+      var week = weeks[i];
+      cross.setAttribute("x1", px(i)); cross.setAttribute("x2", px(i));
+      marker.setAttribute("cx", px(i)); marker.setAttribute("cy", py(week.rate));
+      cross.setAttribute("visibility", "visible"); marker.setAttribute("visibility", "visible");
+      showTip("Week of " + week.label, [
+        { key: true, value: week.rateText, label: "crash rate" },
+        { value: week.share, label: "of sessions on firmware " + item.version },
+        { value: week.sessions, label: "sampled sessions" }
+      ], clientX, clientY);
+    }
+    function clear() {
+      cross.setAttribute("visibility", "hidden"); marker.setAttribute("visibility", "hidden");
+      hideTip();
+    }
+    svg.addEventListener("pointermove", function (event) {
+      var rect = svg.getBoundingClientRect();
+      var ratio = (event.clientX - rect.left - margin.left) / plotW;
+      var i = Math.max(0, Math.min(count - 1, Math.round(ratio * (count - 1))));
+      show(i, event.clientX, event.clientY);
+    });
+    svg.addEventListener("pointerleave", clear);
+    host.onkeydown = function (event) {
+      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") {
+        if (event.key === "Escape") { focus = -1; clear(); }
+        return;
+      }
+      event.preventDefault();
+      focus += event.key === "ArrowRight" ? 1 : -1;
+      if (focus < 0) { focus = count - 1; }
+      if (focus >= count) { focus = 0; }
+      var rect = svg.getBoundingClientRect();
+      show(focus, rect.left + px(focus), rect.top + py(weeks[focus].rate));
+    };
+    host.onblur = function () { focus = -1; clear(); };
+  }
+
+  // ---- wiring -------------------------------------------------------------------------------------------
+  function renderScenario() {
+    renderScenarioButtons();
+    renderScenarioNote();
+    renderImpact();
+    renderScatterLegend();
+    drawScatter();
+    renderScatterTable();
+    renderRanking();
+  }
+
+  document.querySelectorAll(".table-toggle").forEach(function (toggle) {
+    toggle.addEventListener("click", function () {
+      var plot = $("#" + toggle.dataset.target + "-plot"), table = $("#" + toggle.dataset.target + "-table");
+      var showTable = table.hidden;
+      table.hidden = !showTable;
+      plot.hidden = showTable;
+      toggle.setAttribute("aria-pressed", String(showTable));
+      toggle.textContent = showTable ? "Chart" : "Table";
+      if (!showTable) { drawScatter(); }
+    });
+  });
+  $("#show-all").addEventListener("click", function () { state.showAll = !state.showAll; renderRanking(); });
+
+  renderScenario();
+  barTable($("#os-bars"), data.groups.os);
+  barTable($("#vendor-bars"), data.groups.vendor);
+  barTable($("#family-bars"), data.groups.family);
+  renderFixFirst();
+
+  var resizeTimer = null;
+  window.addEventListener("resize", function () {
+    window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(function () {
+      hideTip();
+      if (!$("#scatter-plot").hidden) { drawScatter(); }
+      lineHosts.forEach(function (entry) { if (!entry.plot.hidden) { drawWeekly(entry.plot, entry.item); } });
+    }, 120);
+  });
+})();
+</script>
+</body>
+</html>

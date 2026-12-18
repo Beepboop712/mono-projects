@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fleet health and end-of-support review (synthetic data)</title>
+<style>
+/* Color roles. Light values first, dark values below. Charts only reference roles. */
+:root {
+  color-scheme: light;
+  --page: #f9f9f9;
+  --surface: #ffffff;
+  --text: #191919;
+  --text-2: #666666;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --border: rgba(11, 11, 11, 0.10);
+  --series: #257de0;
+  --muted-mark: #a8a8a8;
+  --tier-recommend: #0f4a96;
+  --tier-watch: #338ced;
+  --tier-keep: #a8a8a8;
+  --heat-1: #cce3fd; --heat-ink-1: #191919;
+  --heat-2: #9dc8f7; --heat-ink-2: #191919;
+  --heat-3: #6aabf1; --heat-ink-3: #191919;
+  --heat-4: #2370cd; --heat-ink-4: #ffffff;
+  --heat-5: #0f4a96; --heat-ink-5: #ffffff;
+  --meter-track: #cce3fd;
+  --chip: #f0f0f0;
+  --shadow: 0 6px 24px rgba(11, 11, 11, 0.12);
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --page: #0b0b0b;
+    --surface: #191919;
+    --text: #efefef;
+    --text-2: #9c9c9c;
+    --grid: #303030;
+    --axis: #474747;
+    --border: rgba(255, 255, 255, 0.10);
+    --series: #338ced;
+    --muted-mark: #777777;
+    --tier-recommend: #9dc8f7;
+    --tier-watch: #2370cd;
+    --tier-keep: #777777;
+    --heat-1: #0e3d7e; --heat-ink-1: #ffffff;
+    --heat-2: #1757ac; --heat-ink-2: #ffffff;
+    --heat-3: #2370cd; --heat-ink-3: #ffffff;
+    --heat-4: #6aabf1; --heat-ink-4: #0b0b0b;
+    --heat-5: #b6d5f8; --heat-ink-5: #0b0b0b;
+    --meter-track: #0e3d7e;
+    --chip: #262626;
+    --shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0b0b0b;
+  --surface: #191919;
+  --text: #efefef;
+  --text-2: #9c9c9c;
+  --grid: #303030;
+  --axis: #474747;
+  --border: rgba(255, 255, 255, 0.10);
+  --series: #338ced;
+  --muted-mark: #777777;
+  --tier-recommend: #9dc8f7;
+  --tier-watch: #2370cd;
+  --tier-keep: #777777;
+  --heat-1: #0e3d7e; --heat-ink-1: #ffffff;
+  --heat-2: #1757ac; --heat-ink-2: #ffffff;
+  --heat-3: #2370cd; --heat-ink-3: #ffffff;
+  --heat-4: #6aabf1; --heat-ink-4: #0b0b0b;
+  --heat-5: #b6d5f8; --heat-ink-5: #0b0b0b;
+  --meter-track: #0e3d7e;
+  --chip: #262626;
+  --shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font: 14px/1.45 system-ui, sans-serif;
+}
+.page { max-width: 1280px; margin: 0 auto; padding: 28px 32px 56px; }
+h1 { font-size: 26px; line-height: 1.2; margin: 6px 0 4px; font-weight: 650; }
+h2 { font-size: 16px; margin: 0; font-weight: 650; }
+h3 { font-size: 13px; margin: 20px 0 8px; font-weight: 650; }
+p { margin: 0; }
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--series); outline-offset: 2px; }
+
+.masthead { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.eyebrow { color: var(--text-2); font-size: 13px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.badge {
+  display: inline-block; padding: 2px 8px; border-radius: 999px; font-weight: 650; font-size: 12px;
+  color: var(--text); background: var(--chip); border: 1px solid var(--border);
+}
+.sub { color: var(--text-2); }
+.ghost {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px;
+  cursor: pointer; font-size: 12px; color: var(--text-2); white-space: nowrap;
+}
+.ghost:hover { color: var(--text); }
+
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 22px 0 8px; }
+.tile { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.tile-label { color: var(--text-2); font-size: 12px; }
+.tile-value { font-size: 26px; font-weight: 650; line-height: 1.25; margin-top: 2px; }
+.tile-note { color: var(--text-2); font-size: 12px; }
+
+.section-title { margin: 36px 0 2px; font-size: 18px; }
+.section-sub { color: var(--text-2); margin-bottom: 12px; }
+
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 12px 0 14px; }
+.filters-label { font-weight: 650; }
+.segmented { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); padding: 2px; gap: 2px; }
+.segmented button { border: 0; background: transparent; padding: 6px 12px; border-radius: 6px; cursor: pointer; color: var(--text-2); }
+.segmented button:hover { color: var(--text); }
+.segmented button[aria-pressed="true"] { background: var(--text); color: var(--surface); }
+.filters-note { color: var(--text-2); font-size: 13px; flex: 1 1 320px; }
+
+.grid { display: grid; gap: 16px; margin-bottom: 16px; }
+.grid.wide-narrow { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); }
+.grid.halves { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px 20px; margin: 0; min-width: 0; }
+.card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+.card-sub { color: var(--text-2); font-size: 13px; margin-top: 2px; }
+.card + .card.stacked { margin-top: 16px; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--text-2); font-size: 12px; margin-bottom: 6px; }
+.legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.swatch.diamond { border-radius: 1px; transform: rotate(45deg); width: 8px; height: 8px; background: var(--text-2); }
+.swatch.recommend { background: var(--tier-recommend); }
+.swatch.watch { background: var(--tier-watch); }
+.swatch.keep { background: var(--tier-keep); }
+.key-dash { display: inline-block; width: 16px; border-top: 1.5px dashed var(--text-2); }
+
+.plot { position: relative; width: 100%; }
+.plot:focus-visible { outline-offset: 4px; }
+.plot svg { display: block; overflow: visible; }
+.grid-line { stroke: var(--grid); stroke-width: 1; }
+.axis-line { stroke: var(--axis); stroke-width: 1; }
+.tick-label { fill: var(--text-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.axis-title { fill: var(--text-2); font-size: 12px; }
+.ref-line { stroke: var(--text-2); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.ref-label { fill: var(--text-2); font-size: 12px; }
+.dot { stroke: var(--surface); stroke-width: 2; }
+.dot.recommend { fill: var(--tier-recommend); }
+.dot.watch { fill: var(--tier-watch); }
+.dot.keep { fill: var(--tier-keep); }
+.dot-label { fill: var(--text); font-size: 12px; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+.label-plate { fill: var(--surface); }
+.hover-ring { fill: none; stroke: var(--text); stroke-width: 1.5; }
+.line-path { fill: none; stroke: var(--series); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.line-dot { fill: var(--series); stroke: var(--surface); stroke-width: 2; }
+.crosshair { stroke: var(--axis); stroke-width: 1; }
+
+.hero { display: flex; align-items: baseline; gap: 12px; margin: 4px 0 14px; }
+.hero-number { font-size: 56px; font-weight: 650; line-height: 1; }
+.hero-label { color: var(--text-2); max-width: 220px; }
+.stats { margin: 0; display: grid; gap: 0; }
+.stats div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--grid); }
+.stats dt { color: var(--text-2); }
+.stats dd { margin: 0; font-weight: 650; text-align: right; }
+.stats dd span { display: block; color: var(--text-2); font-weight: 400; font-size: 12px; }
+.guards { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.guards li { font-size: 13px; }
+.guards .who { font-weight: 650; margin-right: 6px; }
+.guards p { color: var(--text-2); margin-top: 2px; }
+.chip { display: inline-block; padding: 1px 7px; border-radius: 999px; background: var(--chip); border: 1px solid var(--border); font-size: 12px; white-space: nowrap; }
+
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 7px 8px; vertical-align: middle; }
+thead th { color: var(--text-2); font-weight: 500; font-size: 12px; border-bottom: 1px solid var(--axis); vertical-align: bottom; }
+tbody td { border-top: 1px solid var(--grid); }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+thead th.num { text-align: right; white-space: normal; }
+
+table.eos { min-width: 1100px; }
+table.eos th, table.eos td { padding-left: 6px; padding-right: 6px; }
+table.eos td.model { white-space: nowrap; }
+table.eos th:first-child, table.eos td.model { position: sticky; left: 0; background: var(--surface); z-index: 1; }
+table.eos .model-name { font-weight: 650; }
+table.eos .model-sub, table.eos .cell-sub { color: var(--text-2); font-size: 12px; }
+table.eos .cell-sub { display: block; }
+table.eos tr.reason td { border-top: 0; padding-top: 0; padding-bottom: 12px; color: var(--text-2); font-size: 13px; }
+/* The reason stays inside the visible width when the table scrolls sideways on a narrow screen. */
+table.eos .reason-text { position: sticky; left: 6px; max-width: min(1100px, calc(100vw - 88px)); }
+table.eos th.factor { text-align: center; width: 56px; min-width: 56px; padding-left: 2px; padding-right: 2px; line-height: 1.25; font-size: 11px; }
+table.eos th.factor .weight { display: block; color: var(--text); font-weight: 650; font-variant-numeric: tabular-nums; }
+table.eos td.heat { text-align: center; padding: 3px 2px; width: 56px; font-variant-numeric: tabular-nums; }
+table.eos td.heat span { display: block; border-radius: 4px; padding: 5px 0; }
+.heat-0 span { color: var(--text-2); }
+.heat-1 span { background: var(--heat-1); color: var(--heat-ink-1); }
+.heat-2 span { background: var(--heat-2); color: var(--heat-ink-2); }
+.heat-3 span { background: var(--heat-3); color: var(--heat-ink-3); }
+.heat-4 span { background: var(--heat-4); color: var(--heat-ink-4); }
+.heat-5 span { background: var(--heat-5); color: var(--heat-ink-5); }
+.score { display: flex; align-items: center; gap: 8px; min-width: 100px; }
+.score-number { font-weight: 650; font-variant-numeric: tabular-nums; width: 36px; text-align: right; }
+.meter { position: relative; flex: 1; height: 8px; border-radius: 999px; background: var(--meter-track); }
+.meter-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; background: var(--series); }
+.meter-tick { position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 1.5px dashed var(--text-2); }
+.outcome { display: flex; flex-direction: column; gap: 3px; min-width: 158px; }
+.tier { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; white-space: nowrap; }
+.holds { color: var(--text-2); font-size: 12px; }
+.table-foot { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin-top: 12px; color: var(--text-2); font-size: 12px; }
+.heat-scale { display: inline-flex; align-items: center; gap: 4px; }
+.heat-scale i { display: inline-block; width: 18px; height: 10px; border-radius: 2px; }
+
+table.bars.wide { min-width: 540px; }
+table.bars td.name { white-space: nowrap; }
+table.bars td.name small { color: var(--text-2); display: block; font-size: 12px; }
+table.bars th .fleet { display: flex; align-items: center; gap: 6px; font-size: 12px; margin-top: 2px; }
+table.bars td.bar-cell { padding-top: 0; padding-bottom: 0; }
+.track { position: relative; height: 34px; margin-right: 52px; }
+.bar { position: absolute; left: 0; top: 12px; height: 10px; background: var(--series); border-radius: 0 4px 4px 0; }
+.bar.muted { background: var(--muted-mark); }
+.bar-ref { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1.5px dashed var(--text-2); }
+.bar-value { position: absolute; top: 8px; margin-left: 4px; padding: 0 3px; background: var(--surface); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.hot .bar, .track:hover .bar { filter: brightness(1.15); }
+
+.table-view table { font-size: 12px; }
+.table-view { max-height: 360px; overflow: auto; }
+.note-list { margin: 8px 0 0; padding-left: 18px; color: var(--text-2); display: grid; gap: 6px; }
+.note-list strong { color: var(--text); font-weight: 650; }
+.callout { color: var(--text-2); font-size: 13px; margin-top: 10px; }
+.callout strong { color: var(--text); }
+footer { color: var(--text-2); font-size: 12px; margin-top: 28px; }
+
+#tooltip {
+  position: fixed; z-index: 10; pointer-events: none; max-width: 300px;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: var(--shadow); padding: 9px 11px; font-size: 12px;
+}
+#tooltip .tip-title { color: var(--text-2); margin-bottom: 4px; }
+#tooltip .tip-row { display: flex; gap: 6px; align-items: baseline; }
+#tooltip .tip-row strong { font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#tooltip .tip-row span { color: var(--text-2); }
+#tooltip .tip-key { display: inline-block; width: 12px; border-top: 2px solid var(--series); align-self: center; }
+
+/* Marks drawn as backgrounds must survive printing and forced-colors mode. */
+.bar, .meter, .meter-fill, .swatch, .heat-scale i, table.eos td.heat span, .badge, .chip {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+@media (forced-colors: active) {
+  .bar, .meter, .meter-fill, .swatch, .heat-scale i, table.eos td.heat span { forced-color-adjust: none; }
+}
+
+@media (max-width: 900px) {
+  .page { padding: 20px 16px 40px; }
+  .grid.wide-narrow, .grid.halves { grid-template-columns: minmax(0, 1fr); }
+  h1 { font-size: 22px; }
+  .hero-number { font-size: 48px; }
+  .masthead { flex-direction: column; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="masthead">
+  <div>
+    <p class="eyebrow"><span class="badge">Synthetic data</span> Generated telemetry, seed {{SEED}}. Devices, makers, operating systems and chipsets are fictional.</p>
+    <h1>Fleet health and end-of-support review</h1>
+    <p class="sub">{{WEEKS}} weeks, {{WINDOW}}. Review date {{AS_OF}}. {{SAMPLED}} sampled sessions across {{MODELS}} device models.</p>
+  </div>
+  <button class="ghost" id="theme-toggle" type="button">Theme: auto</button>
+</header>
+
+<section class="kpis" aria-label="Fleet headline figures">
+{{KPI_TILES}}
+</section>
+
+<h2 class="section-title">End-of-support review</h2>
+<p class="section-sub">Six factors make a 0 to 100 score. A model is recommended at {{RECOMMEND_T}} or above and watched at {{WATCH_T}} or above. Three guardrails can override the score.</p>
+
+<section class="filters" aria-label="Weighting">
+  <span class="filters-label" id="weighting-label">Weighting</span>
+  <div class="segmented" role="group" aria-labelledby="weighting-label" id="scenario-buttons"></div>
+  <p class="filters-note" id="scenario-note"></p>
+</section>
+
+<div class="grid wide-narrow">
+  <figure class="card" id="scatter-card">
+    <div class="card-head">
+      <div>
+        <h2>Reach versus reliability</h2>
+        <p class="card-sub">One dot per device model. Bottom left is small and unreliable. Bottom right is unreliable but widely used.</p>
+      </div>
+      <button class="ghost table-toggle" type="button" aria-pressed="false" data-target="scatter">Table</button>
+    </div>
+    <div class="legend" id="scatter-legend"></div>
+    <div class="plot" id="scatter-plot" tabindex="0" aria-label="Scatter chart of device models by share of active devices and crash-free sessions. Use the left and right arrow keys to step through models."></div>
+    <div class="table-view scroll" id="scatter-table" hidden></div>
+  </figure>
+
+  <section class="card" id="impact-card" aria-live="polite">
+    <h2>If the list is approved</h2>
+    <p class="card-sub" id="impact-sub"></p>
+    <div class="hero"><span class="hero-number" id="hero-number"></span><span class="hero-label">device models recommended for end of support</span></div>
+    <dl class="stats" id="impact-stats"></dl>
+    <h3>Where a guardrail overrode the score</h3>
+    <ul class="guards" id="guard-list"></ul>
+  </section>
+</div>
+
+<section class="card" id="eos-card">
+  <div class="card-head">
+    <div>
+      <h2>Ranking and reasons</h2>
+      <p class="card-sub">Factor columns run from 0 to 100, where 100 is the strongest case for ending support. The header shows each factor's weight under the selected weighting.</p>
+    </div>
+  </div>
+  <div class="scroll" id="eos-table"></div>
+  <div class="table-foot">
+    <span class="heat-scale" aria-hidden="true">Factor strength: low
+      <i style="background: var(--heat-1)"></i><i style="background: var(--heat-2)"></i><i style="background: var(--heat-3)"></i><i style="background: var(--heat-4)"></i><i style="background: var(--heat-5)"></i>
+      high</span>
+    <span class="legend-item"><span class="key-dash"></span> Recommend threshold ({{RECOMMEND_T}})</span>
+    <button class="ghost" id="show-all" type="button" aria-pressed="false"></button>
+  </div>
+</section>
+
+<h2 class="section-title">Fleet health</h2>
+<p class="section-sub">These figures do not depend on the weighting. Every rate is weighted by session volume. The dashed line marks the fleet-wide figure.</p>
+
+<div class="grid halves">
+  <figure class="card">
+    <div class="card-head"><div><h2>By operating system family</h2><p class="card-sub">Crash rate, playback failure rate and startup time.</p></div></div>
+    <div class="scroll" id="os-bars"></div>
+  </figure>
+  <figure class="card">
+    <div class="card-head"><div><h2>By chipset vendor</h2><p class="card-sub">Crash rate, playback failure rate and startup time.</p></div></div>
+    <div class="scroll" id="vendor-bars"></div>
+  </figure>
+</div>
+
+<div class="grid halves">
+  <figure class="card">
+    <div class="card-head"><div><h2>Playback failure rate by chipset family</h2><p class="card-sub">Ranked, highest first.</p></div></div>
+    <div class="scroll" id="family-bars"></div>
+  </figure>
+  <div id="fix-first"></div>
+</div>
+
+<section class="card">
+  <h2>How to read this</h2>
+  <ul class="note-list">
+    <li><strong>Score.</strong> Low reach, declining use, reliability gap, support cost, security exposure and capability drag are each scaled to 0 to 100 and combined with the weights shown above. Scoring happens once, in Python. This page only switches between the four precomputed results.</li>
+    <li><strong>Guardrails.</strong> A model with {{GUARDRAIL}} or more of active devices or viewing hours is never recommended. A model under an active partner commitment is never recommended before the commitment ends. A model whose crashes sit in one firmware version is scored without that firmware and marked Fix first.</li>
+    <li><strong>Robust and sensitive.</strong> A recommendation that holds under all four weightings is robust. One that holds under some of them is a judgment call about what matters most.</li>
+    <li><strong>Limits.</strong> The data is synthetic, with patterns planted so the method can be tested. Session metrics come from a sample. Support hours are estimates. The score sees no revenue, regional or contract detail beyond a support-through date.</li>
+  </ul>
+  <p class="callout">Definitions and thresholds: <a href="methodology.md">methodology.md</a>. The written recommendation: <a href="decision-memo.md">decision-memo.md</a>.</p>
+</section>
+
+<footer>Synthetic data, seed {{SEED}}. Portfolio project. Not affiliated with any streaming service or device maker.</footer>
+</div>
+
+<div id="tooltip" role="status" hidden></div>
+<script type="application/json" id="payload">{{PAYLOAD}}</script>
+<script>
+(function () {
+  "use strict";
+
+  var data = JSON.parse(document.getElementById("payload").textContent);
+  var state = { scenario: data.defaultScenario, showAll: false };
+  var TIER_ORDER = ["keep", "watch", "recommend"];
+
+  function $(selector) { return document.querySelector(selector); }
+
+  // SVG elements need a namespace. Read it from a parsed <svg> so no URL is hard-coded.
+  var SVG_NS = (function () {
+    var holder = document.createElement("div");
+    holder.innerHTML = "<svg></svg>";
+    return holder.firstChild.namespaceURI;
+  })();
+
+  // All data strings enter the page through textContent, never through innerHTML.
+  function h(tag, attrs) {
+    var node = document.createElement(tag);
+    var key;
+    for (key in attrs || {}) {
+      if (key === "text") { node.textContent = attrs[key]; }
+      else if (attrs[key] !== null && attrs[key] !== undefined) { node.setAttribute(key, attrs[key]); }
+    }
+    for (var i = 2; i < arguments.length; i++) {
+      var kid = arguments[i];
+      if (kid === null || kid === undefined) { continue; }
+      node.appendChild(typeof kid === "string" ? document.createTextNode(kid) : kid);
+    }
+    return node;
+  }
+  function s(tag, attrs, text) {
+    var node = document.createElementNS(SVG_NS, tag);
+    for (var key in attrs || {}) { node.setAttribute(key, attrs[key]); }
+    if (text !== undefined) { node.textContent = text; }
+    return node;
+  }
+  function scenario() {
+    for (var i = 0; i < data.scenarios.length; i++) {
+      if (data.scenarios[i].id === state.scenario) { return data.scenarios[i]; }
+    }
+    return data.scenarios[0];
+  }
+
+  // ---- tooltip --------------------------------------------------------------
+  var tip = $("#tooltip");
+  function showTip(title, rows, x, y) {
+    tip.textContent = "";
+    if (title) { tip.appendChild(h("div", { class: "tip-title", text: title })); }
+    rows.forEach(function (row) {
+      var line = h("div", { class: "tip-row" });
+      if (row.key) { line.appendChild(h("i", { class: "tip-key" })); }
+      if (row.value) { line.appendChild(h("strong", { text: row.value })); }
+      if (row.label) { line.appendChild(h("span", { text: row.label })); }
+      tip.appendChild(line);
+    });
+    tip.hidden = false;
+    var box = tip.getBoundingClientRect();
+    var left = x + 14, top = y + 14;
+    if (left + box.width > window.innerWidth - 8) { left = x - box.width - 14; }
+    if (top + box.height > window.innerHeight - 8) { top = y - box.height - 14; }
+    tip.style.left = Math.max(8, left) + "px";
+    tip.style.top = Math.max(8, top) + "px";
+  }
+  function hideTip() { tip.hidden = true; }
+  window.addEventListener("scroll", hideTip, { passive: true });
+  document.addEventListener("keydown", function (event) { if (event.key === "Escape") { hideTip(); } });
+
+  // ---- theme toggle -----------------------------------------------------------
+  (function () {
+    var button = $("#theme-toggle");
+    var modes = ["auto", "light", "dark"], index = 0;
+    function apply() {
+      if (modes[index] === "auto") { document.documentElement.removeAttribute("data-theme"); }
+      else { document.documentElement.setAttribute("data-theme", modes[index]); }
+      button.textContent = "Theme: " + modes[index];
+    }
+    // A link can pin the theme: index.html?theme=light or index.html?theme=dark
+    var preset = (window.location.search.match(/[?&]theme=(light|dark)/) || [])[1];
+    if (preset) { index = modes.indexOf(preset); apply(); }
+    button.addEventListener("click", function () { index = (index + 1) % modes.length; apply(); });
+  })();
+
+  // ---- scenario filter ----------------------------------------------------------
+  function renderScenarioButtons() {
+    var host = $("#scenario-buttons");
+    host.textContent = "";
+    data.scenarios.forEach(function (item) {
+      var button = h("button", { type: "button", "aria-pressed": String(item.id === state.scenario), text: item.name });
+      button.addEventListener("click", function () { state.scenario = item.id; renderScenario(); });
+      host.appendChild(button);
+    });
+  }
+  function renderScenarioNote() {
+    var current = scenario();
+    var parts = data.factors.map(function (factor, i) { return factor.label + " " + current.weights[i]; });
+    $("#scenario-note").textContent = current.intent + " Weights: " + parts.join(", ") + ".";
+  }
+
+  // ---- impact card ------------------------------------------------------------------
+  function renderImpact() {
+    var current = scenario(), impact = current.impact;
+    $("#impact-sub").textContent = current.name + " weighting";
+    $("#hero-number").textContent = impact.models;
+    var stats = $("#impact-stats");
+    stats.textContent = "";
+    impact.stats.forEach(function (item) {
+      var dd = h("dd", { text: item.value });
+      if (item.note) { dd.appendChild(h("span", { text: item.note })); }
+      stats.appendChild(h("div", {}, h("dt", { text: item.label }), dd));
+    });
+    var list = $("#guard-list");
+    list.textContent = "";
+    if (!current.guards.length) {
+      list.appendChild(h("li", {}, h("p", { text: "No guardrail changed an outcome under this weighting." })));
+    }
+    current.guards.forEach(function (guard) {
+      var item = h("li", {}, h("span", { class: "who", text: guard.name }));
+      guard.flags.forEach(function (flag) { item.appendChild(h("span", { class: "chip", text: flag })); item.appendChild(document.createTextNode(" ")); });
+      item.appendChild(h("p", { text: guard.text }));
+      list.appendChild(item);
+    });
+  }
+
+  // ---- scatter ---------------------------------------------------------------------------
+  var scatterPoints = [];
+  var scatterFocus = -1;
+  function renderScatterLegend() {
+    var current = scenario(), host = $("#scatter-legend");
+    host.textContent = "";
+    [["recommend", data.tiers.recommend], ["watch", data.tiers.watch], ["keep", data.tiers.keep]].forEach(function (pair) {
+      host.appendChild(h("span", { class: "legend-item" },
+        h("span", { class: "swatch " + pair[0] }), pair[1] + " (" + current.counts[pair[0]] + ")"));
+    });
+    host.appendChild(h("span", { class: "legend-item" }, h("span", { class: "swatch diamond" }), "Guardrail flag (labeled)"));
+  }
+  function drawScatter() {
+    var host = $("#scatter-plot");
+    host.textContent = "";
+    var width = Math.max(300, host.clientWidth);
+    var height = width < 520 ? 320 : (width < 640 ? 400 : 600);
+    var margin = { top: 26, right: 18, bottom: 46, left: 54 };
+    var plotW = width - margin.left - margin.right, plotH = height - margin.top - margin.bottom;
+    var axis = data.scatter;
+    var lx0 = Math.log(axis.xMin), lx1 = Math.log(axis.xMax);
+    function px(share) { return margin.left + (Math.log(share) - lx0) / (lx1 - lx0) * plotW; }
+    function py(rate) { return margin.top + (axis.yMax - rate) / (axis.yMax - axis.yMin) * plotH; }
+
+    var svg = s("svg", { width: width, height: height, viewBox: "0 0 " + width + " " + height, role: "img",
+      "aria-label": "Device models by share of active devices and crash-free sessions" });
+    axis.yTicks.forEach(function (tick) {
+      svg.appendChild(s("line", { class: "grid-line", x1: margin.left, x2: width - margin.right, y1: py(tick.value), y2: py(tick.value) }));
+      svg.appendChild(s("text", { class: "tick-label", x: margin.left - 8, y: py(tick.value) + 4, "text-anchor": "end" }, tick.label));
+    });
+    svg.appendChild(s("line", { class: "axis-line", x1: margin.left, x2: width - margin.right, y1: margin.top + plotH, y2: margin.top + plotH }));
+    axis.xTicks.forEach(function (tick) {
+      svg.appendChild(s("text", { class: "tick-label", x: px(tick.value), y: margin.top + plotH + 18, "text-anchor": "middle" }, tick.label));
+    });
+    svg.appendChild(s("text", { class: "axis-title", x: margin.left + plotW / 2, y: height - 6, "text-anchor": "middle" }, "Share of active devices (log scale)"));
+    svg.appendChild(s("text", { class: "axis-title", x: margin.left - 44, y: margin.top - 12 }, "Crash-free sessions"));
+
+    var gx = px(data.guardrailShare);
+    svg.appendChild(s("line", { class: "ref-line", x1: gx, x2: gx, y1: margin.top - 6, y2: margin.top + plotH }));
+    svg.appendChild(s("text", { class: "ref-label", x: gx + 6, y: margin.top - 10 }, "Reach guardrail " + data.guardrailText));
+
+    var rows = scenario().rows.slice().sort(function (a, b) {
+      return TIER_ORDER.indexOf(a.tier) - TIER_ORDER.indexOf(b.tier);
+    });
+    scatterPoints = [];
+    rows.forEach(function (row) {
+      var model = data.models[row.id];
+      var point = { row: row, model: model, x: px(model.share), y: py(model.crashFree) };
+      scatterPoints.push(point);
+      if (row.flags.length) {
+        svg.appendChild(s("rect", { class: "dot " + row.tier, x: point.x - 5, y: point.y - 5, width: 10, height: 10,
+          transform: "rotate(45 " + point.x + " " + point.y + ")" }));
+      } else {
+        svg.appendChild(s("circle", { class: "dot " + row.tier, cx: point.x, cy: point.y, r: 5 }));
+      }
+    });
+
+    // Direct labels for the flagged models only. Everything else is in the tooltip and the table.
+    host.appendChild(svg);
+    var placed = [];
+    function overlaps(box) {
+      if (box.x < margin.left || box.x + box.w > width - 2 || box.y < margin.top - 14 || box.y + box.h > margin.top + plotH) { return true; }
+      for (var i = 0; i < placed.length; i++) {
+        var other = placed[i];
+        if (box.x < other.x + other.w && box.x + box.w > other.x && box.y < other.y + other.h && box.y + box.h > other.y) { return true; }
+      }
+      for (var j = 0; j < scatterPoints.length; j++) {
+        var p = scatterPoints[j];
+        if (p.x > box.x - 6 && p.x < box.x + box.w + 6 && p.y > box.y - 6 && p.y < box.y + box.h + 6) { return true; }
+      }
+      return false;
+    }
+    scatterPoints.filter(function (p) { return p.row.flags.length; }).forEach(function (p) {
+      // On a narrow plot the label is the model name only. The flag is in the tooltip and the lists below.
+      var text = width < 520 ? p.model.name : p.model.name + ": " + p.row.flags.join(", ");
+      var label = s("text", { class: "dot-label", x: p.x, y: p.y }, text);
+      svg.appendChild(label);
+      var w = label.getComputedTextLength(), hgt = 14;
+      var options = [
+        { x: p.x - w / 2, y: p.y - 12 - hgt, anchor: "middle", tx: p.x, ty: p.y - 14 },
+        { x: p.x + 10, y: p.y - hgt / 2, anchor: "start", tx: p.x + 10, ty: p.y + 4 },
+        { x: p.x - 10 - w, y: p.y - hgt / 2, anchor: "end", tx: p.x - 10, ty: p.y + 4 },
+        { x: p.x - 6, y: p.y - 12 - hgt, anchor: "start", tx: p.x - 6, ty: p.y - 14 },
+        { x: p.x + 6 - w, y: p.y - 12 - hgt, anchor: "end", tx: p.x + 6, ty: p.y - 14 },
+        { x: p.x - w / 2, y: p.y + 10, anchor: "middle", tx: p.x, ty: p.y + 22 },
+        { x: p.x - 6, y: p.y + 10, anchor: "start", tx: p.x - 6, ty: p.y + 22 },
+        { x: p.x + 6 - w, y: p.y + 10, anchor: "end", tx: p.x + 6, ty: p.y + 22 },
+        { x: p.x - 6, y: p.y - 28 - hgt, anchor: "start", tx: p.x - 6, ty: p.y - 30 },
+        { x: p.x + 6 - w, y: p.y - 28 - hgt, anchor: "end", tx: p.x + 6, ty: p.y - 30 }
+      ];
+      var chosen = null;
+      for (var i = 0; i < options.length; i++) {
+        if (!overlaps({ x: options[i].x, y: options[i].y, w: w, h: hgt })) { chosen = options[i]; break; }
+      }
+      // A label with no free spot is dropped, never overlapped or clipped.
+      if (!chosen) { svg.removeChild(label); return; }
+      label.setAttribute("x", chosen.tx);
+      label.setAttribute("y", chosen.ty);
+      label.setAttribute("text-anchor", chosen.anchor);
+      // A plate in the surface color sits behind the text, so the guardrail line and
+      // the gridlines pass behind a label instead of showing between its letters.
+      svg.insertBefore(s("rect", { class: "label-plate", x: chosen.x - 3, y: chosen.y - 1, width: w + 6, height: hgt + 3 }), label);
+      placed.push({ x: chosen.x, y: chosen.y, w: w, h: hgt });
+    });
+
+    var ring = s("circle", { class: "hover-ring", r: 9, cx: 0, cy: 0, visibility: "hidden" });
+    svg.appendChild(ring);
+    function pointTip(point) {
+      var rows = [
+        { value: point.model.t.crashFree, label: "crash-free sessions" },
+        { value: point.model.t.share, label: "of active devices (" + point.model.t.active + ")" },
+        { value: point.row.scoreText, label: "score, " + data.tiers[point.row.tier] }
+      ];
+      if (point.row.flags.length) { rows.push({ label: point.row.flags.join(", ") }); }
+      return rows;
+    }
+    function focusPoint(point, clientX, clientY) {
+      ring.setAttribute("cx", point.x);
+      ring.setAttribute("cy", point.y);
+      ring.setAttribute("visibility", "visible");
+      showTip(point.model.name + ", " + point.model.detail, pointTip(point), clientX, clientY);
+    }
+    function clearPoint() { ring.setAttribute("visibility", "hidden"); hideTip(); }
+    svg.addEventListener("pointermove", function (event) {
+      var rect = svg.getBoundingClientRect();
+      var mx = event.clientX - rect.left, my = event.clientY - rect.top;
+      var best = null, bestDistance = 28 * 28;
+      scatterPoints.forEach(function (p) {
+        var d = (p.x - mx) * (p.x - mx) + (p.y - my) * (p.y - my);
+        if (d < bestDistance) { best = p; bestDistance = d; }
+      });
+      if (best) { focusPoint(best, event.clientX, event.clientY); } else { clearPoint(); }
+    });
+    svg.addEventListener("pointerleave", clearPoint);
+
+    var ordered = scatterPoints.slice().sort(function (a, b) { return a.x - b.x; });
+    host.onkeydown = function (event) {
+      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") {
+        if (event.key === "Escape") { scatterFocus = -1; clearPoint(); }
+        return;
+      }
+      event.preventDefault();
+      scatterFocus += event.key === "ArrowRight" ? 1 : -1;
+      if (scatterFocus < 0) { scatterFocus = ordered.length - 1; }
+      if (scatterFocus >= ordered.length) { scatterFocus = 0; }
+      var point = ordered[scatterFocus], rect = svg.getBoundingClientRect();
+      focusPoint(point, rect.left + point.x, rect.top + point.y);
+    };
+    host.onblur = function () { scatterFocus = -1; clearPoint(); };
+  }
+  function renderScatterTable() {
+    var host = $("#scatter-table");
+    host.textContent = "";
+    var table = h("table", {}, h("thead", {}, h("tr", {},
+      h("th", { text: "Model" }), h("th", { class: "num", text: "Share of active devices" }),
+      h("th", { class: "num", text: "Crash-free sessions" }), h("th", { class: "num", text: "Score" }),
+      h("th", { text: "Outcome" }))));
+    var body = h("tbody");
+    scenario().rows.forEach(function (row) {
+      var model = data.models[row.id];
+      var outcome = data.tiers[row.tier] + (row.flags.length ? " (" + row.flags.join(", ") + ")" : "");
+      body.appendChild(h("tr", {}, h("td", { text: model.name }), h("td", { class: "num", text: model.t.share }),
+        h("td", { class: "num", text: model.t.crashFree }), h("td", { class: "num", text: row.scoreText }),
+        h("td", { text: outcome })));
+    });
+    table.appendChild(body);
+    host.appendChild(table);
+  }
+
+  // ---- ranking table -------------------------------------------------------------------------
+  function heatClass(value) { return "heat heat-" + (value <= 0 ? 0 : Math.min(5, Math.ceil(value / 20))); }
+  function renderRanking() {
+    var current = scenario(), host = $("#eos-table");
+    host.textContent = "";
+    var head = h("tr", {},
+      h("th", { text: "Model" }),
+      h("th", { class: "num", text: "Active devices" }),
+      h("th", { class: "num", text: "26-week trend" }),
+      h("th", { class: "num", text: "Crash-free" }),
+      h("th", { class: "num", text: "Startup p95" }),
+      h("th", { class: "num", text: "Hours per 1K" }),
+      h("th", { text: "Score" }),
+      h("th", { text: "Outcome" }));
+    data.factors.forEach(function (factor, i) {
+      head.appendChild(h("th", { class: "factor", scope: "col", title: factor.label, "aria-label": factor.label + ", weight " + current.weights[i] },
+        factor.short, h("span", { class: "weight", text: current.weights[i] })));
+    });
+    var body = h("tbody");
+    var rows = current.rows.filter(function (row) { return state.showAll || row.tier !== "keep" || row.flags.length; });
+    var columnCount = 8 + data.factors.length;
+    rows.forEach(function (row) {
+      var model = data.models[row.id];
+      var meter = h("div", { class: "meter" },
+        h("div", { class: "meter-fill", style: "width:" + Math.min(100, row.score) + "%" }),
+        h("span", { class: "meter-tick", style: "left:" + data.recommendThreshold + "%" }));
+      var outcome = h("div", { class: "outcome" },
+        h("span", { class: "tier" }, h("span", { class: "swatch " + row.tier }), data.tiers[row.tier]));
+      row.flags.forEach(function (flag) { outcome.appendChild(h("span", {}, h("span", { class: "chip", text: flag }))); });
+      if (row.tier === "recommend" && model.holds) { outcome.appendChild(h("span", { class: "holds", text: model.holds })); }
+      var line = h("tr", {},
+        h("td", { class: "model" }, h("div", { class: "model-name", text: model.name }), h("div", { class: "model-sub", text: model.sub })),
+        h("td", { class: "num" }, model.t.active, h("span", { class: "cell-sub", text: model.t.share + " of fleet" })),
+        h("td", { class: "num", text: model.t.trend }),
+        h("td", { class: "num", text: model.t.crashFree }),
+        h("td", { class: "num", text: model.t.p95 }),
+        h("td", { class: "num", text: model.t.cost }),
+        h("td", {}, h("div", { class: "score", role: "img", "aria-label": "Score " + row.scoreText + " of 100" },
+          h("span", { class: "score-number", text: row.scoreText }), meter)),
+        h("td", {}, outcome));
+      data.factors.forEach(function (factor, i) {
+        var cell = h("td", { class: heatClass(model.f[i]) }, h("span", { text: String(model.f[i]) }));
+        cell.addEventListener("pointermove", function (event) {
+          showTip(model.name + ", " + factor.label, [
+            { value: row.points[i], label: "points of the score" },
+            { value: String(model.f[i]), label: "factor strength, weight " + current.weights[i] },
+            { label: model.facts[i] }
+          ], event.clientX, event.clientY);
+        });
+        cell.addEventListener("pointerleave", hideTip);
+        line.appendChild(cell);
+      });
+      body.appendChild(line);
+      body.appendChild(h("tr", { class: "reason" },
+        h("td", { colspan: String(columnCount) }, h("div", { class: "reason-text", text: row.reason }))));
+    });
+    host.appendChild(h("table", { class: "eos" }, h("thead", {}, head), body));
+    var button = $("#show-all");
+    button.textContent = state.showAll ? "Show candidates only" : "Show all " + current.rows.length + " models";
+    button.setAttribute("aria-pressed", String(state.showAll));
+  }
+
+  // ---- bar tables (fleet health) ----------------------------------------------------------------
+  function barTable(host, spec) {
+    host.textContent = "";
+    var maxima = spec.columns.map(function (column, c) {
+      var top = column.ref ? column.ref.value : 0;
+      spec.rows.forEach(function (row) { top = Math.max(top, row.values[c]); });
+      return top;
+    });
+    var head = h("tr", {}, h("th", { text: spec.rowLabel }));
+    spec.columns.forEach(function (column) {
+      var th = h("th", {}, column.label);
+      if (column.ref) { th.appendChild(h("span", { class: "fleet" }, h("span", { class: "key-dash" }), column.ref.label)); }
+      head.appendChild(th);
+    });
+    var body = h("tbody");
+    spec.rows.forEach(function (row) {
+      var line = h("tr", {}, h("td", { class: "name" }, row.name, row.note ? h("small", { text: row.note }) : null));
+      spec.columns.forEach(function (column, c) {
+        var share = maxima[c] > 0 ? row.values[c] / maxima[c] * 100 : 0;
+        var track = h("div", { class: "track", tabindex: "0", "aria-label": row.name + ", " + column.label + " " + row.texts[c] },
+          h("div", { class: "bar" + (row.muted ? " muted" : ""), style: "width:" + share.toFixed(2) + "%" }));
+        if (column.ref) { track.appendChild(h("span", { class: "bar-ref", style: "left:" + (column.ref.value / maxima[c] * 100).toFixed(2) + "%" })); }
+        track.appendChild(h("span", { class: "bar-value", style: "left:" + share.toFixed(2) + "%", text: row.texts[c] }));
+        function tipRows() {
+          var rows = [{ value: row.texts[c], label: column.label.toLowerCase() }];
+          if (column.ref) { rows.push({ value: column.ref.text, label: column.ref.name }); }
+          if (row.detail) { rows.push({ label: row.detail }); }
+          return rows;
+        }
+        track.addEventListener("pointermove", function (event) { showTip(row.name, tipRows(), event.clientX, event.clientY); });
+        track.addEventListener("pointerleave", hideTip);
+        track.addEventListener("focus", function () {
+          var rect = track.getBoundingClientRect();
+          showTip(row.name, tipRows(), rect.left + rect.width / 2, rect.top + rect.height / 2);
+        });
+        track.addEventListener("blur", hideTip);
+        line.appendChild(h("td", { class: "bar-cell" }, track));
+      });
+      body.appendChild(line);
+    });
+    host.appendChild(h("table", { class: "bars" + (spec.columns.length > 1 ? " wide" : "") }, h("thead", {}, head), body));
+  }
+
+  // ---- fix-first drill-down ------------------------------------------------------------------------
+  function renderFixFirst() {
+    var host = $("#fix-first");
+    host.textContent = "";
+    if (!data.fixFirst.length) {
+      host.appendChild(h("figure", { class: "card" }, h("h2", { text: "Fix first" }),
+        h("p", { class: "card-sub", text: "No model has a crash problem concentrated in one firmware version." })));
+      return;
+    }
+    data.fixFirst.forEach(function (item, index) {
+      var card = h("figure", { class: "card" + (index ? " stacked" : "") });
+      var toggle = h("button", { class: "ghost", type: "button", "aria-pressed": "false", text: "Table" });
+      card.appendChild(h("div", { class: "card-head" },
+        h("div", {}, h("h2", { text: "Fix first: " + item.name }), h("p", { class: "card-sub", text: item.summary })), toggle));
+      var bars = h("div", { class: "scroll" });
+      card.appendChild(bars);
+      card.appendChild(h("h3", { text: "Crash rate by week" }));
+      var plot = h("div", { class: "plot", tabindex: "0", "aria-label": "Weekly crash rate for " + item.name + ". Use the left and right arrow keys to step through weeks." });
+      var tableView = h("div", { class: "table-view scroll", hidden: "" });
+      card.appendChild(plot);
+      card.appendChild(tableView);
+      card.appendChild(h("p", { class: "callout", text: item.note }));
+      host.appendChild(card);
+
+      barTable(bars, { rowLabel: "Firmware", columns: [{ label: "Crash rate", ref: item.rest }], rows: item.firmware });
+      drawWeekly(plot, item);
+      lineHosts.push({ plot: plot, item: item });
+
+      var table = h("table", {}, h("thead", {}, h("tr", {}, h("th", { text: "Week of" }),
+        h("th", { class: "num", text: "Crash rate" }), h("th", { class: "num", text: "Sessions on " + item.version }),
+        h("th", { class: "num", text: "Sampled sessions" }))));
+      var body = h("tbody");
+      item.weekly.forEach(function (week) {
+        body.appendChild(h("tr", {}, h("td", { text: week.label }), h("td", { class: "num", text: week.rateText }),
+          h("td", { class: "num", text: week.share }), h("td", { class: "num", text: week.sessions })));
+      });
+      table.appendChild(body);
+      tableView.appendChild(table);
+      toggle.addEventListener("click", function () {
+        var showTable = tableView.hidden;
+        tableView.hidden = !showTable;
+        plot.hidden = showTable;
+        toggle.setAttribute("aria-pressed", String(showTable));
+        toggle.textContent = showTable ? "Chart" : "Table";
+        if (!showTable) { drawWeekly(plot, item); }
+      });
+    });
+  }
+  var lineHosts = [];
+  function drawWeekly(host, item) {
+    host.textContent = "";
+    var width = Math.max(280, host.clientWidth), height = 220;
+    var margin = { top: 22, right: 48, bottom: 30, left: 44 };
+    var plotW = width - margin.left - margin.right, plotH = height - margin.top - margin.bottom;
+    var weeks = item.weekly, count = weeks.length;
+    function px(i) { return margin.left + (count > 1 ? i / (count - 1) : 0.5) * plotW; }
+    function py(rate) { return margin.top + (1 - rate / item.yMax) * plotH; }
+    var svg = s("svg", { width: width, height: height, viewBox: "0 0 " + width + " " + height, role: "img",
+      "aria-label": "Weekly crash rate for " + item.name });
+    item.yTicks.forEach(function (tick) {
+      svg.appendChild(s("line", { class: tick.value === 0 ? "axis-line" : "grid-line", x1: margin.left, x2: width - margin.right, y1: py(tick.value), y2: py(tick.value) }));
+      svg.appendChild(s("text", { class: "tick-label", x: margin.left - 8, y: py(tick.value) + 4, "text-anchor": "end" }, tick.label));
+    });
+    var step = width < 440 ? 8 : 4;
+    weeks.forEach(function (week, i) {
+      if (i % step === 0) { svg.appendChild(s("text", { class: "tick-label", x: px(i), y: height - 8, "text-anchor": "middle" }, week.label)); }
+    });
+    var first = item.firstWeekIndex;
+    if (first >= 0) {
+      svg.appendChild(s("line", { class: "ref-line", x1: px(first), x2: px(first), y1: margin.top - 6, y2: margin.top + plotH }));
+      var anchorEnd = px(first) > width * 0.6;
+      svg.appendChild(s("text", { class: "ref-label", x: px(first) + (anchorEnd ? -6 : 6), y: margin.top - 8, "text-anchor": anchorEnd ? "end" : "start" },
+        "Firmware " + item.version + " first seen"));
+    }
+    var path = weeks.map(function (week, i) { return (i ? "L" : "M") + px(i).toFixed(1) + " " + py(week.rate).toFixed(1); }).join(" ");
+    svg.appendChild(s("path", { class: "line-path", d: path }));
+    var last = count - 1;
+    svg.appendChild(s("circle", { class: "line-dot", cx: px(last), cy: py(weeks[last].rate), r: 4 }));
+    svg.appendChild(s("text", { class: "dot-label", x: px(last) + 8, y: py(weeks[last].rate) + 4 }, weeks[last].rateText));
+    var cross = s("line", { class: "crosshair", x1: 0, x2: 0, y1: margin.top, y2: margin.top + plotH, visibility: "hidden" });
+    var marker = s("circle", { class: "line-dot", cx: 0, cy: 0, r: 4, visibility: "hidden" });
+    svg.appendChild(cross);
+    svg.appendChild(marker);
+    host.appendChild(svg);
+
+    var focus = -1;
+    function show(i, clientX, clientY) {
+      var week = weeks[i];
+      cross.setAttribute("x1", px(i)); cross.setAttribute("x2", px(i));
+      marker.setAttribute("cx", px(i)); marker.setAttribute("cy", py(week.rate));
+      cross.setAttribute("visibility", "visible"); marker.setAttribute("visibility", "visible");
+      showTip("Week of " + week.label, [
+        { key: true, value: week.rateText, label: "crash rate" },
+        { value: week.share, label: "of sessions on firmware " + item.version },
+        { value: week.sessions, label: "sampled sessions" }
+      ], clientX, clientY);
+    }
+    function clear() {
+      cross.setAttribute("visibility", "hidden"); marker.setAttribute("visibility", "hidden");
+      hideTip();
+    }
+    svg.addEventListener("pointermove", function (event) {
+      var rect = svg.getBoundingClientRect();
+      var ratio = (event.clientX - rect.left - margin.left) / plotW;
+      var i = Math.max(0, Math.min(count - 1, Math.round(ratio * (count - 1))));
+      show(i, event.clientX, event.clientY);
+    });
+    svg.addEventListener("pointerleave", clear);
+    host.onkeydown = function (event) {
+      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") {
+        if (event.key === "Escape") { focus = -1; clear(); }
+        return;
+      }
+      event.preventDefault();
+      focus += event.key === "ArrowRight" ? 1 : -1;
+      if (focus < 0) { focus = count - 1; }
+      if (focus >= count) { focus = 0; }
+      var rect = svg.getBoundingClientRect();
+      show(focus, rect.left + px(focus), rect.top + py(weeks[focus].rate));
+    };
+    host.onblur = function () { focus = -1; clear(); };
+  }
+
+  // ---- wiring -------------------------------------------------------------------------------------------
+  function renderScenario() {
+    renderScenarioButtons();
+    renderScenarioNote();
+    renderImpact();
+    renderScatterLegend();
+    drawScatter();
+    renderScatterTable();
+    renderRanking();
+  }
+
+  document.querySelectorAll(".table-toggle").forEach(function (toggle) {
+    toggle.addEventListener("click", function () {
+      var plot = $("#" + toggle.dataset.target + "-plot"), table = $("#" + toggle.dataset.target + "-table");
+      var showTable = table.hidden;
+      table.hidden = !showTable;
+      plot.hidden = showTable;
+      toggle.setAttribute("aria-pressed", String(showTable));
+      toggle.textContent = showTable ? "Chart" : "Table";
+      if (!showTable) { drawScatter(); }
+    });
+  });
+  $("#show-all").addEventListener("click", function () { state.showAll = !state.showAll; renderRanking(); });
+
+  renderScenario();
+  barTable($("#os-bars"), data.groups.os);
+  barTable($("#vendor-bars"), data.groups.vendor);
+  barTable($("#family-bars"), data.groups.family);
+  renderFixFirst();
+
+  var resizeTimer = null;
+  window.addEventListener("resize", function () {
+    window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(function () {
+      hideTip();
+      if (!$("#scatter-plot").hidden) { drawScatter(); }
+      lineHosts.forEach(function (entry) { if (!entry.plot.hidden) { drawWeekly(entry.plot, entry.item); } });
+    }, 120);
+  });
+})();
+</script>
+</body>
+</html>
