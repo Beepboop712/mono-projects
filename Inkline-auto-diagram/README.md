@@ -1,24 +1,29 @@
-# Inkline
+# Inkline Auto-Diagram
 
-Turn text into editable diagrams. Accounts, documents synced across devices, offline editing, public share links, PNG and SVG export.
+Turn text into editable diagrams, synced across devices. Built with Node, Express, SQLite, and a plain JavaScript SVG rendering engine.
 
-**Visuals:** process, cycle, timeline, hierarchy, mind map, comparison, funnel, pyramid, cards, stats, 2 x 2. Five styles, five palettes.
+## Features
 
-## Stack
+- 11 visual types: process, cycle, timeline, hierarchy, mind map, comparison, funnel, pyramid, cards, stats, and 2 x 2
+- Five styles and five palettes, with PNG and SVG export
+- Accounts and documents synced across devices
+- Offline editing: edits queue in localStorage and sync when you are back online
+- Public share links that never expose the source text
+- Optional "Visualize with Claude" layouts, with a built-in browser layout engine as the fallback
 
-| Part       | Choice                                                                                         | Why                                                                                                   |
-| ---------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Server     | Node 22, Express 5                                                                             | Small, one process, no build step                                                                     |
-| Database   | SQLite via built-in `node:sqlite`                                                              | Zero dependencies, one file, fits a single instance. Uses an experimental Node API (prints a warning) |
-| Auth       | scrypt password hashes, JWT in an HttpOnly SameSite cookie, `X-Requested-With` check on writes | No tokens in JavaScript, basic CSRF protection                                                        |
-| Validation | Zod                                                                                            | One schema per request                                                                                |
-| Security   | Helmet with a strict CSP (no inline script), rate limits                                       |                                                                                                       |
-| Client     | Plain JavaScript, SVG rendering engine shared with the share page                              | No framework needed for this UI                                                                       |
-| Offline    | Service worker caches the shell, edits queue in localStorage and sync later                    |                                                                                                       |
-| Claude     | Optional server proxy, `ANTHROPIC_API_KEY`                                                     | Without it the browser's built-in layout engine is used                                               |
-| Tests      | `node:test` for the API, Playwright and axe for the browser                                    |                                                                                                       |
+## Tech Stack
 
-## Run locally
+- **Server:** Node 22, Express 5
+- **Database:** SQLite via built-in `node:sqlite` (experimental API, prints a warning)
+- **Auth:** scrypt password hashes, JWT in an HttpOnly SameSite cookie, `X-Requested-With` check on writes
+- **Validation:** Zod, one schema per request
+- **Security:** Helmet with a strict CSP (no inline script) and rate limits
+- **Client:** plain JavaScript, with an SVG rendering engine shared by the editor and the share page
+- **Offline:** service worker for the app shell
+- **AI:** optional server proxy to Claude via `ANTHROPIC_API_KEY`
+- **Tooling:** ESLint, Prettier, `node:test`, Playwright, axe
+
+## Getting Started
 
 ```bash
 npm install
@@ -28,7 +33,7 @@ npm run dev            # http://localhost:3000
 
 Without `JWT_SECRET` a temporary secret is generated and sessions end on restart.
 
-## Test
+### Quality checks
 
 ```bash
 npm run lint
@@ -37,7 +42,7 @@ npx playwright install chromium   # first time only
 npm run test:e2e
 ```
 
-## Configuration
+### Configuration
 
 | Variable            | Purpose                                            |
 | ------------------- | -------------------------------------------------- |
@@ -48,20 +53,23 @@ npm run test:e2e
 | `PORT`              | Default 3000                                       |
 | `RATE_LIMIT_MAX`    | Sign in attempts per 15 minutes per IP, default 30 |
 
-## Deploy
+## Project Structure
 
-**Render (blueprint):** push this repo to GitHub, then in Render choose New, Blueprint, and select the repo. `render.yaml` sets up a Docker web service, a 1 GB disk at `/data` and a generated `JWT_SECRET`. Add `ANTHROPIC_API_KEY` in the dashboard if you want Claude.
-
-**Any Docker host:**
-
-```bash
-docker build -t inkline .
-docker run -p 3000:3000 -v inkline-data:/data -e JWT_SECRET=$(openssl rand -hex 32) inkline
 ```
-
-Serve it over HTTPS. In production the session cookie is `Secure` and the server expects one reverse proxy in front (`trust proxy` is 1).
-
-Run a single instance: SQLite on one disk does not scale across several servers.
+server.js              # entry point
+src/
+├─ app.js              # Express app, security and routing
+├─ auth.js             # registration, login, sessions
+├─ db.js               # SQLite access
+├─ generate.js         # Claude proxy
+└─ routes/docs.js      # document, share and public routes
+public/
+├─ index.html, app.js  # editor
+├─ engine.js           # SVG rendering engine
+├─ share.html, share.js# public share page
+└─ sw.js               # service worker
+tests/                 # API tests and Playwright end-to-end tests
+```
 
 ## API
 
@@ -77,9 +85,26 @@ Run a single instance: SQLite on one disk does not scale across several servers.
 | `GET /api/public/:token`                         | Public visual (never includes source text)                                             |
 | `GET /api/generate/status`, `POST /api/generate` | Claude proxy                                                                           |
 
-## Known limits
+## Deployment
 
-- Exported PNG and SVG use fallback fonts if Google Fonts are not installed locally.
-- Conflicts are resolved by keeping the newer server copy and saving your version as "(conflict copy)". There is no merge.
-- No email verification or password reset yet.
-- The Dockerfile was not built in the development environment because no Docker daemon was available there.
+**Render (blueprint):** push this folder to a GitHub repo, then in Render choose New, Blueprint, and select the repo. `render.yaml` sets up a Docker web service, a 1 GB disk at `/data`, and a generated `JWT_SECRET`. Add `ANTHROPIC_API_KEY` in the dashboard if you want Claude.
+
+**Any Docker host:**
+
+```bash
+docker build -t inkline .
+docker run -p 3000:3000 -v inkline-data:/data -e JWT_SECRET=$(openssl rand -hex 32) inkline
+```
+
+Serve it over HTTPS and run a single instance, because SQLite on one disk does not scale across servers.
+
+## Known Limits
+
+- Exported PNG and SVG use fallback fonts if Google Fonts are not installed locally
+- Conflicts keep the newer server copy and save your version as "(conflict copy)", with no merge
+- No email verification or password reset yet
+- The Dockerfile has not been built in the development environment
+
+## License
+
+No license has been chosen yet.

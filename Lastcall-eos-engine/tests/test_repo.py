@@ -47,7 +47,7 @@ def test_readme_is_labeled_and_quotes_the_real_run(pipeline_run):
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "All data is synthetic" in readme
     assert "Not affiliated with any streaming service or device maker." in readme
-    assert "## How this was built" in readme
+    assert "## How This Was Built" in readme
     results = pipeline_run["results"]
     default, fleet = default_scenario(results), results["fleet"]
     impact = default["impact"]

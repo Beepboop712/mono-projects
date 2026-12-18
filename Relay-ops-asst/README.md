@@ -1,77 +1,96 @@
-# Relay
+# Relay Ops Assistant
 
-Relay is a personal, approval-first operations teammate. You assign work in a chat-style Inbox; Relay runs the Claude Agent SDK against the MCP connectors on your Claude account (Gmail, Google Calendar, Google Drive, Slack, Atlassian, Zoom, Figma, and anything else you add), files results as reviewable Pages, remembers durable facts, and stops for your approval before anything irreversible.
+A personal, approval-first operations teammate that runs locally. You assign work in a chat-style Inbox, and Relay uses your claude.ai connectors to do it, then stops for your approval before anything irreversible. Built with Next.js, SQLite, and the Claude Agent SDK.
 
-Everything runs locally: Next.js 15, SQLite, and the Agent SDK. There is no hosted service, no API key, and no data leaves your machine except through the tools you already connected to Claude.
+## Features
 
-## Requirements
+- Chat-style Inbox for assigning tasks, with each task tracked as a work item and timeline
+- Uses the connectors on your Claude account: Gmail, Google Calendar, Google Drive, Slack, Atlassian, Zoom, Figma, and more
+- Approval-first policy engine: reads run, irreversible writes (send, reply, delete, invite, transition) always ask
+- Approving runs exactly the proposed tool call, once. Request changes re-runs the task with your note
+- Results filed as reviewable Pages, and durable facts saved as memory
+- Scheduled monitors with standing approvals for their own destination
+- No hosted service and no API key: data leaves your machine only through the tools you connected
 
-- Node 20+ and the `claude` CLI signed in with your claude.ai account (`claude auth status` should show `authMethod: claude.ai`). Connectors from claude.ai are only available under that login, not an API key.
-- Connectors set up as described on the Integrations page inside the app (or below).
+## Tech Stack
 
-## Run it
+- **Framework:** Next.js 15 (App Router), React 19, TypeScript
+- **Agent:** Claude Agent SDK and MCP SDK
+- **Database:** SQLite (better-sqlite3) with Drizzle ORM
+- **UI:** Tailwind CSS 4, shadcn/ui, Base UI, Recharts, Sonner
+- **State and forms:** Zustand, React Hook Form, Zod
+- **Tooling:** ESLint, tsx regression scripts
+
+## Getting Started
+
+Requires Node 20+ and the `claude` CLI signed in with your claude.ai account (`claude auth status` should show `authMethod: claude.ai`). Connectors load only under that login, not under an API key.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open http://localhost:3000. The database is created at `data/relay.db` on first request. Go to **Integrations → Sync connectors** to discover what your login exposes.
+Open http://localhost:3000. The database is created at `data/relay.db` on first request. Go to **Integrations, then Sync connectors** to discover what your login exposes.
 
-## Connect your tools
+### Connect your tools
 
-Anthropic-hosted connectors (Gmail, Google Calendar, Google Drive) are connected at https://claude.ai/customize/connectors using the same account the CLI uses, then appear automatically. If they still show “needs sign-in”, try `claude mcp login "claude.ai Gmail"`.
-
-Official remote MCP servers for the others are added once at user scope:
+Gmail, Google Calendar, and Google Drive are connected at https://claude.ai/customize/connectors and appear automatically. Other servers are added once at user scope:
 
 ```bash
 claude mcp add --transport http --scope user slack https://mcp.slack.com/mcp
 claude mcp login slack
-
-claude mcp add --transport http --scope user atlassian https://mcp.atlassian.com/v2/mcp
-claude mcp login atlassian
-
-claude mcp add --transport http --scope user zoom https://mcp.zoom.us/mcp/zoom/streamable
-claude mcp login zoom
-
-claude mcp add --transport http --scope user figma https://mcp.figma.com/mcp
-claude mcp login figma
 ```
 
-Slack requires your workspace admin to approve the Slack MCP app. Relay reads user-scoped servers from `~/.claude.json` and reuses the tokens the CLI stored.
+The same pattern works for Atlassian (`https://mcp.atlassian.com/v2/mcp`), Zoom (`https://mcp.zoom.us/mcp/zoom/streamable`), and Figma (`https://mcp.figma.com/mcp`). Slack requires your workspace admin to approve the Slack MCP app.
 
-## How approvals work
+### Quality checks
 
-Every tool call the agent attempts passes through the policy engine in `src/lib/engine/policy.ts`:
+```bash
+npm run check           # typecheck, lint, policy and scheduler regressions
+npm run build           # production build
+```
 
-1. **Explicit rules** (Settings → Rules) match the tool name and optionally the destination. Most specific wins.
-2. **Standing approvals**: an approved monitor may write to its own destination without asking.
-3. **Tier defaults**: reads run; irreversible writes (send, reply, delete, invite, transition) always ask; reversible writes run under the tiered policy or ask under “all writes”.
+Copy `.env.example` to `.env.local` to change the model or database path. Do not set `ANTHROPIC_API_KEY`, because it stops Claude from loading your connectors.
 
-Gated calls become Approvals on the work item. Approving executes exactly the proposed tool call, once, through a locked-down executor run. Request changes re-runs the task with your note. Patterns you approve repeatedly are offered as allow rules.
+## Project Structure
 
-## Layout
+```
+src/
+├─ app/
+│  ├─ (app)/           # inbox, work, pages, spaces, activity, integrations, settings
+│  └─ welcome/         # first-run page
+├─ components/         # ui, shell, inbox, work, pages, spaces, settings, relay
+└─ lib/
+   ├─ engine/
+   │  ├─ live.ts       # Agent SDK runner, approval gate, connector discovery
+   │  ├─ policy.ts     # tool classification and decisions
+   │  ├─ monitors.ts   # scheduled monitor runs
+   │  ├─ health.ts, retention.ts
+   ├─ db/              # Drizzle schema, SQLite bootstrap, seed
+   ├─ actions.ts       # server actions
+   ├─ queries.ts       # reads
+   └─ scheduler.ts     # monitor scheduler
+scripts/               # policy and scheduler regression checks
+```
 
-- `src/lib/engine/live.ts` — Agent SDK runner, `canUseTool` policy gate, in-process `create_page` / `save_memory` tools, connector discovery, approved-call executor.
-- `src/lib/engine/policy.ts` — tool classification and decision logic.
-- `src/lib/engine/monitors.ts` and `src/lib/scheduler.ts` — scheduled monitor runs (started from `src/instrumentation.ts`).
-- `src/lib/actions.ts` — server actions; `src/lib/queries.ts` — reads.
-- `src/lib/db` — Drizzle schema, SQLite bootstrap (recreated on schema version change), minimal seed.
+## Approval Logic
+
+Every tool call the agent attempts passes through `src/lib/engine/policy.ts`:
+
+- **Explicit rules** (Settings, then Rules) match the tool name and optionally the destination. The most specific rule wins.
+- **Standing approvals** let an approved monitor write to its own destination without asking.
+- **Tier defaults:** reads run. Irreversible writes always ask. Reversible writes run under the tiered policy or ask under "all writes".
+- Tool names with an unrecognized verb always ask.
+- Patterns you approve repeatedly are offered as allow rules.
 
 ## Notes
 
-- Model and effort are set in Settings → Engine (defaults: `claude-opus-5`, `high`). Costs per run are shown on each work item.
-- Relay never gets Bash, filesystem, or code tools; only connectors, web search, and its own Pages and memory tools.
-- `data/` is git-ignored. Delete `data/relay.db` to start over, or use Settings → Reset workspace.
+- Model and effort are set in Settings, then Engine (defaults: `claude-opus-5`, `high`). Cost per run is shown on each work item.
+- Relay never gets shell, filesystem, or code tools. It has only connectors, web search, and its own Pages and memory tools.
+- `data/` is git-ignored. Delete `data/relay.db` to start over, or use Settings, then Reset workspace.
+- If Relay cannot reach Claude, run `claude` in a terminal and choose your claude.ai account.
+- See [CHANGELOG.md](CHANGELOG.md) for the improvement log.
 
-## Checks
+## License
 
-```bash
-npm run check
-```
-
-Runs the type check, lint, the policy classifier regression (`scripts/policy-check.ts`, representative connector tool names and standing-approval semantics) and the scheduler regression (`scripts/scheduler-check.ts`). Each is also available as `npm run typecheck`, `check:policy`, `check:scheduler`. See `CHANGELOG.md` for the improvement log.
-
-## When Relay says it can't reach Claude
-
-Relay checks the `claude` CLI login before every run and on Home and Integrations. Fix is always the same: open a terminal, run `claude`, choose your claude.ai account. An API key login is not enough, because connectors only load under the claude.ai login.
+No license has been chosen yet.

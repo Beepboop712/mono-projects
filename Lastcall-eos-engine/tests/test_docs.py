@@ -68,14 +68,13 @@ def test_every_doc_carries_the_synthetic_notice():
 def test_readme_sections_are_in_the_agreed_order():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     headings = [
-        "# Fleet Health and End-of-Support Engine", "Portfolio project. All data is synthetic",
-        "## Who it is for and the problem", "## Success metrics", "## Sample results", "## Quick start",
-        "## How it works", "```mermaid", "## Decisions and trade-offs", "## What was cut and why", "## Roadmap",
-        "## How this was built", "## License",
+        "# Lastcall EOS Engine", "Portfolio project. All data is synthetic",
+        "## Features", "## Tech Stack", "## Getting Started", "## Project Structure", "## Scoring Logic",
+        "## Sample Results", "## Documentation", "## Deployment", "## How This Was Built", "## License",
     ]
     positions = [readme.index(heading) for heading in headings]
     assert positions == sorted(positions)
-    built = readme[readme.index("## How this was built"):readme.index("## License")]
+    built = readme[readme.index("## How This Was Built"):readme.index("## License")]
     assert ("Built with AI assistance (Claude Code). The code, tests and docs were produced in a pairing session "
             "and run end to end before publishing. The decisions in `docs/decision-log.md` are the ones made "
             "during that build.") in built
