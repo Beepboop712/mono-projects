@@ -12,8 +12,6 @@ Portfolio project. All data is synthetic and all device, OEM, OS and chipset nam
 
 ![Dashboard for the seed 7 run: reach versus reliability, the impact of the list, and the three cases where a guardrail overrode the score](docs/dashboard.png)
 
-Screenshot of `docs/index.html` from the seed 7 run.
-
 ## Who it is for and the problem
 
 A streaming app runs on a long tail of smart TVs, set-top boxes, streaming sticks and consoles. Old models
