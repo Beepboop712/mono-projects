@@ -1,0 +1,6 @@
+node_modules
+data/*.db*
+test-results
+.env
+*.zip
+*.tar.gz

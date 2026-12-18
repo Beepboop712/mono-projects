@@ -1,0 +1,2 @@
+#!/bin/sh
+npm run lint --silent && npm run test:api --silent
