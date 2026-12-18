@@ -1,0 +1,27 @@
+name: Relay ops assistant
+
+on:
+  push:
+    branches: [main]
+    paths: ["Relay-ops-asst/**", ".github/workflows/relay.yml"]
+  pull_request:
+    paths: ["Relay-ops-asst/**", ".github/workflows/relay.yml"]
+
+defaults:
+  run:
+    working-directory: Relay-ops-asst
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Relay-ops-asst/package-lock.json
+      - run: npm ci
+      # typecheck, lint, policy, scheduler and fact-confidence regressions
+      - run: npm run check
+      - run: npm run build

@@ -1,0 +1,42 @@
+name: Lastcall EOS engine
+
+on:
+  push:
+    branches: [main]
+    paths: ["Lastcall-eos-engine/**", ".github/workflows/lastcall.yml"]
+  pull_request:
+    paths: ["Lastcall-eos-engine/**", ".github/workflows/lastcall.yml"]
+
+defaults:
+  run:
+    working-directory: Lastcall-eos-engine
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+
+      - name: Tests
+        run: python -m pytest -q
+
+      - name: Run the pipeline
+        run: python -m fleet_eos run --seed 7
+
+      - name: Committed dashboard and memo match a fresh run
+        run: git diff --exit-code -- docs/index.html docs/decision-memo.md
+
+      - name: Keep the outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: dashboard-and-memo
+          path: |
+            Lastcall-eos-engine/docs/index.html
+            Lastcall-eos-engine/docs/decision-memo.md

@@ -1,0 +1,18 @@
+# Greenlight-device-cert-check
+Greenlight-device-cert-check/node_modules/
+Greenlight-device-cert-check/reports/
+
+# Lastcall-eos-engine
+Lastcall-eos-engine/.venv/
+Lastcall-eos-engine/out/
+Lastcall-eos-engine/**/__pycache__/
+Lastcall-eos-engine/*.pyc
+Lastcall-eos-engine/.pytest_cache/
+Lastcall-eos-engine/*.egg-info/
+Lastcall-eos-engine/build/
+Lastcall-eos-engine/dist/
+
+# Inkline-auto-diagram and Relay-ops-asst keep their own .gitignore files
+
+.DS_Store
+*.log

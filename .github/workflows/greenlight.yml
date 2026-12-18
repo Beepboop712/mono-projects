@@ -1,0 +1,67 @@
+name: Greenlight device cert check
+
+on:
+  push:
+    branches: [main]
+    paths: ["Greenlight-device-cert-check/**", ".github/workflows/greenlight.yml"]
+  pull_request:
+    paths: ["Greenlight-device-cert-check/**", ".github/workflows/greenlight.yml"]
+
+defaults:
+  run:
+    working-directory: Greenlight-device-cert-check
+
+jobs:
+  unit:
+    name: Unit tests (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 22 is the oldest version package.json claims to support. 24 is what the kit was developed on.
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: Greenlight-device-cert-check/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: Spec matches the catalog
+        run: node tools/build-spec.mjs --check
+
+  browsers:
+    name: Suite in ${{ matrix.browser }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Greenlight-device-cert-check/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+
+      # Checks that the kit itself works end to end. It does not assert a verdict.
+      - name: The suite runs to completion
+        run: npm run test:e2e
+        env:
+          CERTKIT_E2E_BROWSERS: ${{ matrix.browser }}
+
+      # Publishes a scorecard for this engine. --report-only keeps the job green:
+      # an automation build of a browser is not expected to be certifiable.
+      - name: Scorecard against the HD baseline
+        run: node bin/certkit.mjs run --browser ${{ matrix.browser }} --profile hd-baseline --report-only --out reports
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scorecards-${{ matrix.browser }}
+          path: Greenlight-device-cert-check/reports/
