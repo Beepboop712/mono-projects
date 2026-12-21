@@ -91,9 +91,13 @@ served from the root of its own address:
 - How anything sounds. Only that the sound engine starts.
 - Safari. The preview is Chromium.
 
-Seen while checking, in the game itself and left as they are:
+Seen while checking, in the game itself and left as it is:
 
-- At 768 by 1024 the objective box at the top is squeezed between its two neighbours and overlaps both.
-- At 375 by 812 a long prompt, such as "Weigh the pods at Mango Balance", runs under the Use button.
-- On a 1024 by 768 screen a first-time player's title card is a little taller than the screen, so it scrolls.
 - A phone held sideways is not laid out for: panels overlap there with or without this build.
+
+Three other things seen then have since been fixed in the game, and checked at these sizes in the desktop
+preview only:
+
+- At 768 by 1024 the objective at the top now takes a row of its own under the other two boxes.
+- At 375 by 812 a prompt now stands to the left of the Use button, not under it.
+- On a 1024 by 768 screen a first-time player's title card now fits without scrolling.
