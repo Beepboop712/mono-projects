@@ -115,7 +115,7 @@ To put it on a tablet, open the address above, then use Add to Home Screen (Shar
 ## Known Limits
 
 - It is a prototype. Nothing has been tried on a real tablet or in Safari yet, and the sound has only been checked to start, not listened to.
-- Three layouts need work: at 768 by 1024 the objective box at the top overlaps its two neighbours, at 375 by 812 a long prompt runs under the Use button, and on a 1024 by 768 screen a first-time player's title card is slightly taller than the screen and scrolls. A phone held sideways is not laid out for.
+- Layouts have been checked at 1024 by 768, 768 by 1024 and 375 by 812, in a desktop preview only. A phone held sideways is not laid out for.
 - The game was first made to run inside claude.ai, where saved games are kept with the signed-in account. `hatchling/index.html` still carries two elements and one tag that only mean something there. Outside claude.ai, saved games stay in the browser on one device and do not follow the player to another.
 - The local fonts cover Latin letters. A name typed in another script is shown in the device's own font.
 
