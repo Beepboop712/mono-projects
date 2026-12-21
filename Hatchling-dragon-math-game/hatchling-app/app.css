@@ -1,0 +1,43 @@
+/* The Hatchling as a web app on a tablet or phone. tools/build_app.py adds this sheet after game.css.
+   On a screen with no notch and no home bar every length below is 0, so the game is laid out exactly as before. */
+
+/* How far the screen's edges are taken up by a notch, a status bar or a home bar. */
+:root { --sat: 0px; --sar: 0px; --sab: 0px; --sal: 0px; }
+@supports (top: env(safe-area-inset-top)) {
+  :root {
+    --sat: env(safe-area-inset-top, 0px); --sar: env(safe-area-inset-right, 0px);
+    --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px);
+  }
+}
+
+/* No pinch zoom, no double-tap zoom, no text that resizes itself, no pulling the page down to reload it.
+   Lists and sheets still scroll. The second touch-action is for browsers that know it; the first for older ones. */
+html {
+  touch-action: manipulation; touch-action: pan-x pan-y;
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overscroll-behavior: none;
+}
+/* No menu or magnifier on a long press. The one text field keeps its own. */
+body { -webkit-touch-callout: none; }
+input { -webkit-touch-callout: default; }
+
+/* Safe areas. The 3D view still fills the whole screen; what is pinned to an edge moves in from that edge.
+   A margin moves a pinned box inwards whatever its own distance from the edge is, so nothing here repeats a number from game.css. */
+#hud { margin: var(--sat) var(--sar) 0 var(--sal); }
+.map { margin-left: var(--sal); }                    /* its top follows the HUD by itself */
+.prompt { margin-bottom: var(--sab); }
+.say { margin-top: var(--sat); margin-bottom: var(--sab); }
+body.in-shop .say { margin-left: var(--sal); margin-right: var(--sar); }
+.bench, .talk { margin-bottom: var(--sab); max-width: calc(100% - 2 * max(var(--sal), var(--sar)) - 20px); }
+.shop { margin: var(--sat) var(--sar) var(--sab) var(--sal); }
+.stick { margin-left: var(--sal); margin-bottom: var(--sab); }
+.tbtn { margin-right: var(--sar); margin-bottom: var(--sab); }
+/* The title screen and the sheets cover the screen. A clear border keeps their cards off the edges. */
+.title, .sheet { border: 0 solid transparent; border-width: var(--sat) var(--sar) var(--sab) var(--sal); }
+
+/* A few words on the title card: is the game kept on this device for playing offline?
+   Where the card is wide they share its first row with the line above the name, so the card is no taller. */
+.app-note { font-weight: 700; font-size: 12px; line-height: 1.2; color: var(--dim); }
+@media (min-width: 701px) {
+  .title-card > .eyebrow, .title-card > .app-note { grid-row: 1; grid-column: 1; }
+  .title-card > .app-note { justify-self: end; align-self: center; text-align: right; }
+}

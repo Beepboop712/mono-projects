@@ -1,0 +1,477 @@
+/* The ground of the five isles.
+   Meadow Isle and Cinder Isle are each a ring of land around a lagoon, cut into five sectors by channels,
+   with an Elder's spire standing in the middle. Meadow Isle's channels are sea water;
+   Cinder Isle's are dammed at the shore and hold lava.
+   Lantern Wood is whole: a rolling forest floor with a hill at its heart, where its Elder sleeps.
+   Saffron Sands is whole as well: dunes round a stepped table of rock. So is Jade Jungle: rough green ground under tall trees.
+   All five are laid out alike in their own frame, with five places for dens on a ring path and a spur
+   from the beach to the middle. Every isle but Meadow Isle is turned a quarter turn,
+   so that the black road arrives where its own path begins. The isles stand in a row from west to east:
+   Jade Jungle, Saffron Sands, Lantern Wood, Meadow Isle, Cinder Isle.
+   The ground is one height function sampled on a grid, so collision is a lookup.
+   Nothing here needs a browser until buildMeshes is called. */
+(function (root) {
+  'use strict';
+  var H = root.H, clamp = H.clamp, lerp = H.lerp, smooth = H.smooth;
+  var DEG = Math.PI / 180;
+
+  var W = H.W = {
+    CELL: 1.5, X0: -1065, Z0: -165, NX: 1020, NZ: 220,  // the sampled grid: 1530 m by 330 m
+    RIM_H: 14,                               // height of the lagoon rim and of the spire
+    DECK_H: 8.6,                             // height of the five den bridges
+    DECK_R: 70,                              // their distance from the isle's centre
+    BRIDGE_L: 18.2,                          // long enough to rest on level ground at both ends
+    CHANNEL_DEG: [126, 198, 270, 342, 54],   // in the isle's own frame: channel i is crossed by den i + 1
+    START: { x: 0, z: 99 },                  // in the isle's own frame: where its path meets the beach
+    SPLIT_X: 150,                            // west of this line is Meadow Isle, east of it Cinder Isle
+    SPLIT_W: -150,                           // and west of this one is Lantern Wood
+    SPLIT_S: -450,                           // and west of this one, Saffron Sands
+    SPLIT_J: -750,                           // and west of this one, Jade Jungle
+    LAVA_Y: 0.3, LAVA_R: 100.5,              // the lava lake of Cinder Isle
+    /* The black roads. isle: where a road leads. from: the isle it sets out from. */
+    ROAD: { ax: 100.5, az: 0, bx: 199.5, bz: 0, y: 1.5, halfW: 2.4, isle: 1, from: 0 },      // east, to Cinder Isle
+    ROAD2: { ax: -199.5, az: 0, bx: -100.5, bz: 0, y: 1.5, halfW: 2.4, isle: 2, from: 0 },   // west, to Lantern Wood
+    ROAD3: { ax: -499.5, az: 0, bx: -400.5, bz: 0, y: 1.5, halfW: 2.4, isle: 3, from: 2 },   // and on from Lantern Wood's far shore to Saffron Sands
+    ROAD4: { ax: -799.5, az: 0, bx: -700.5, bz: 0, y: 1.5, halfW: 2.4, isle: 4, from: 3 },   // and on again from the far shore of Saffron Sands to Jade Jungle
+    GREAT: { x: 0, z: 27 },                  // in a whole isle's own frame: the terrace of its Great Ring, Great Court or Great Balance, below the hilltop
+    GREEN: { x: -24, z: 82, r0: 9, r1: 19, rise: [1.5, 2, 0, -1.2, -1.5] }   // in every isle's own frame: its village green, level out to r0 and eased into the land by r1
+  };
+  W.ROADS = [W.ROAD, W.ROAD2, W.ROAD3, W.ROAD4];        // the road to isle k is ROADS[k - 1]
+  W.polar = function (deg, r) { return { x: Math.cos(deg * DEG) * r, z: Math.sin(deg * DEG) * r }; };
+
+  var CH = W.CH = W.CHANNEL_DEG.map(function (d) { return { deg: d, cx: Math.cos(d * DEG), cz: Math.sin(d * DEG) }; });
+
+  /* c and s are the cosine and sine of the isle's turn. */
+  var ISLES = W.ISLES = [
+    { id: 0, name: 'Meadow Isle', cx: 0, cz: 0, c: 1, s: 0, lava: false },
+    { id: 1, name: 'Cinder Isle', cx: 300, cz: 0, c: 0, s: 1, lava: true },
+    { id: 2, name: 'Lantern Wood', cx: -300, cz: 0, c: 0, s: -1, lava: false, wood: true, whole: true },
+    { id: 3, name: 'Saffron Sands', cx: -600, cz: 0, c: 0, s: -1, lava: false, sand: true, whole: true },
+    { id: 4, name: 'Jade Jungle', cx: -900, cz: 0, c: 0, s: -1, lava: false, jungle: true, whole: true }
+  ];
+  W.isleOf = function (x) { return x < W.SPLIT_J ? 4 : (x < W.SPLIT_S ? 3 : (x < W.SPLIT_W ? 2 : (x < W.SPLIT_X ? 0 : 1))); };
+  /* The line between two isles that is nearest to x. */
+  W.splitNear = function (x) {
+    return [W.SPLIT_J, W.SPLIT_S, W.SPLIT_W, W.SPLIT_X].reduce(function (best, s) { return Math.abs(x - s) < Math.abs(x - best) ? s : best; });
+  };
+  /* World coordinates to an isle's own frame, and back. */
+  W.toLocal = function (i, x, z, out) {
+    var I = ISLES[i], dx = x - I.cx, dz = z - I.cz;
+    out = out || {};
+    out.x = I.c * dx + I.s * dz; out.z = -I.s * dx + I.c * dz;
+    return out;
+  };
+  W.toWorld = function (i, lx, lz, out) {
+    var I = ISLES[i];
+    out = out || {};
+    out.x = I.cx + I.c * lx - I.s * lz; out.z = I.cz + I.s * lx + I.c * lz;
+    return out;
+  };
+  W.polarOn = function (i, deg, r) { return W.toWorld(i, Math.cos(deg * DEG) * r, Math.sin(deg * DEG) * r); };
+  /* Distance to the nearer isle's centre. */
+  W.isleDist = function (x, z) { var I = ISLES[W.isleOf(x)]; return Math.hypot(x - I.cx, z - I.cz); };
+  W.lavaAt = function (x, z) { var I = ISLES[W.isleOf(x)]; return I.lava && Math.hypot(x - I.cx, z - I.cz) < W.LAVA_R; };
+
+  /* Landmarks of Meadow Isle. Lookout Rock has an exactly flat top so the glide sign beside it tells the truth. */
+  var LOOKOUT = W.LOOKOUT = Object.assign(W.polar(234, 84), { r: 12, h: 14, flat: 0.3, top: 19.6 });
+  var CRAG = W.CRAG = Object.assign(W.polar(18, 57), { r: 9, h: 26, flat: 0.2 });
+  var STACK = W.STACK = Object.assign(W.polar(234, 146), { r: 7.5, top: 3.6 });
+  /* Landmark of Cinder Isle: a tall smoking cone. Kept twice: in the isle's frame, and in the world. */
+  var CHIMNEY_L = Object.assign(W.polar(162, 58), { r: 10, h: 24, flat: 0.16 });
+  W.CHIMNEY = Object.assign(W.polarOn(1, 162, 58), { r: 10, h: 24 });
+
+  function bridgePads() { return CH.map(function (c) { return { x: c.cx * W.DECK_R, z: c.cz * W.DECK_R, r0: 15, r1: 21, h: W.DECK_H }; }); }
+
+  ISLES[0].hills = [
+    LOOKOUT, CRAG,
+    Object.assign(W.polar(152, 86), { r: 14, h: 3.4, flat: 0.3 }),
+    Object.assign(W.polar(304, 86), { r: 13, h: 3.0, flat: 0.3 }),
+    Object.assign(W.polar(97, 60), { r: 12, h: 2.2, flat: 0.4 })
+  ];
+  /* Flat pads: the approach to each den bridge, and the top of Lookout Rock. */
+  ISLES[0].pads = bridgePads().concat([{ x: LOOKOUT.x, z: LOOKOUT.z, r0: 2.6, r1: 4.4, h: LOOKOUT.top }]);
+  ISLES[0].stack = STACK;
+  ISLES[0].clear = [LOOKOUT, CRAG];
+  ISLES[0].noise = function (x, z) {
+    return Math.sin(x * 0.11 + 1.3) * Math.cos(z * 0.13 - 0.7) * 1.1 +
+           Math.sin((x + z) * 0.071 + 0.4) * 0.8 +
+           Math.sin(x * 0.23 - 2.0) * Math.sin(z * 0.19 + 2.0) * 0.45;
+  };
+
+  ISLES[1].hills = [
+    CHIMNEY_L,
+    Object.assign(W.polar(22, 86), { r: 13, h: 4.2, flat: 0.25 }),
+    Object.assign(W.polar(300, 85), { r: 12, h: 3.6, flat: 0.3 }),
+    Object.assign(W.polar(236, 86), { r: 14, h: 5.0, flat: 0.25 }),
+    Object.assign(W.polar(80, 62), { r: 11, h: 2.0, flat: 0.4 })
+  ];
+  ISLES[1].pads = bridgePads();
+  ISLES[1].stack = null;
+  ISLES[1].clear = [CHIMNEY_L];
+  ISLES[1].noise = function (x, z) {          // rougher, broken ground
+    return Math.sin(x * 0.15 + 0.6) * Math.cos(z * 0.14 + 1.9) * 1.2 +
+           Math.sin((x - z) * 0.08 + 2.2) * 0.85 +
+           Math.sin(x * 0.27 + 1.0) * Math.sin(z * 0.25 - 0.4) * 0.5;
+  };
+
+  /* Lantern Wood: knolls among the trees, a level glade for each lantern ring, and a terrace for the Great Ring. */
+  ISLES[2].hills = [
+    Object.assign(W.polar(150, 88), { r: 15, h: 5.0, flat: 0.25 }),
+    Object.assign(W.polar(232, 46), { r: 12, h: 3.6, flat: 0.3 }),
+    Object.assign(W.polar(304, 88), { r: 14, h: 6.0, flat: 0.2 }),
+    Object.assign(W.polar(22, 90), { r: 13, h: 4.2, flat: 0.3 })
+  ];
+  ISLES[2].pads = CH.map(function (c) { return { x: c.cx * W.DECK_R, z: c.cz * W.DECK_R, r0: 10.5, r1: 17, h: 6.4 }; })
+    .concat([{ x: W.GREAT.x, z: W.GREAT.z, r0: 9.5, r1: 19.5, h: 10 }]);
+  ISLES[2].stack = null;
+  ISLES[2].clear = [];
+  ISLES[2].noise = function (x, z) {          // long, soft swells
+    return Math.sin(x * 0.09 + 0.8) * Math.cos(z * 0.1 - 1.1) * 1.1 +
+           Math.sin((x - z) * 0.06 + 1.7) * 0.8 +
+           Math.sin(x * 0.21 + 0.3) * Math.sin(z * 0.17 - 1.2) * 0.4;
+  };
+
+  ISLES[2].shape = { shelf: 6.2, shelfR: 78, heart: 42, steps: 0, land: [104, 88] };
+
+  /* Saffron Sands: dunes, a few buttes of red rock, a level court for each den, and a terrace for the Great Court. */
+  var NEEDLE_L = Object.assign(W.polar(306, 84), { r: 10, h: 13, flat: 0.55 });
+  W.NEEDLE = Object.assign(W.polarOn(3, 306, 84), { r: 10, h: 13 });
+  ISLES[3].hills = [
+    NEEDLE_L,
+    Object.assign(W.polar(160, 86), { r: 12, h: 5.5, flat: 0.5 }),
+    Object.assign(W.polar(232, 47), { r: 9, h: 4.0, flat: 0.5 }),
+    Object.assign(W.polar(22, 88), { r: 11, h: 4.5, flat: 0.45 })
+  ];
+  ISLES[3].pads = CH.map(function (c) { return { x: c.cx * W.DECK_R, z: c.cz * W.DECK_R, r0: 10.5, r1: 17, h: 6.4 }; })
+    .concat([{ x: W.GREAT.x, z: W.GREAT.z, r0: 9.5, r1: 19.5, h: 10 }]);
+  ISLES[3].stack = null;
+  ISLES[3].clear = [];
+  ISLES[3].noise = function (x, z) {          // dunes: long ridges that lean, gentle on one side and steeper on the other
+    var a = x * 0.13 + Math.sin(z * 0.045 + 0.6) * 1.3 + 0.4;
+    return Math.sin(a + 0.45 * Math.sin(a)) * 1.9 +
+           Math.sin(z * 0.13 + x * 0.04 - 1.0) * 0.55 +
+           Math.sin(x * 0.31 + 1.2) * Math.sin(z * 0.27 - 0.5) * 0.22;
+  };
+  ISLES[3].shape = { shelf: 5.6, shelfR: 80, heart: 40, steps: 3, land: [100, 80] };      // land: where the dunes die away towards the beach
+
+  /* Jade Jungle: rough ground under the trees, one tall rock the parrots keep, a level floor for each balance,
+     and a terrace for the Great Balance. */
+  var PARROT_L = Object.assign(W.polar(234, 85), { r: 11, h: 15, flat: 0.5 });
+  W.PARROT = Object.assign(W.polarOn(4, 234, 85), { r: 11, h: 15 });
+  ISLES[4].hills = [
+    PARROT_L,
+    Object.assign(W.polar(158, 88), { r: 13, h: 5.0, flat: 0.35 }),
+    Object.assign(W.polar(306, 87), { r: 13, h: 6.0, flat: 0.3 }),
+    Object.assign(W.polar(20, 89), { r: 12, h: 4.5, flat: 0.35 }),
+    Object.assign(W.polar(128, 44), { r: 10, h: 3.4, flat: 0.4 })
+  ];
+  ISLES[4].pads = CH.map(function (c) { return { x: c.cx * W.DECK_R, z: c.cz * W.DECK_R, r0: 10.5, r1: 17, h: 6.4 }; })
+    .concat([{ x: W.GREAT.x, z: W.GREAT.z, r0: 9.5, r1: 19.5, h: 10 }]);
+  ISLES[4].stack = null;
+  ISLES[4].clear = [];
+  ISLES[4].noise = function (x, z) {          // lumpy ground: roots, hollows and old river banks
+    return Math.sin(x * 0.12 + 2.1) * Math.cos(z * 0.11 + 0.4) * 1.2 +
+           Math.sin((x + z) * 0.07 - 0.9) * 0.8 +
+           Math.sin(x * 0.26 - 0.7) * Math.sin(z * 0.23 + 1.6) * 0.45;
+  };
+  ISLES[4].shape = { shelf: 6.0, shelfR: 78, heart: 44, steps: 0, land: [100, 84] };
+
+  /* Height of a whole isle, in its own frame. No lagoon and no channels: the land rises to a hill at its heart.
+     Lantern Wood's is Heart Hill. The hill of Saffron Sands is cut into three broad steps, with the path as a ramp up them. */
+  function wholeHeight(I, x, z) {
+    var r = Math.hypot(x, z), h, i, d, hills = I.hills, pads = I.pads, S = I.shape, t, k, f;
+    if (r >= 108) h = -5 * smooth(108, 126, r);              // sea bed
+    else if (r >= 96) h = 2.6 * smooth(108, 96, r);          // beach
+    else h = lerp(2.6, S.shelf, smooth(96, S.shelfR, r));    // a low shelf under the trees, or under the dunes
+    var land = smooth(S.land[0], S.land[1], r);
+    if (land > 0) h += land * I.noise(x, z);
+    for (i = 0; i < hills.length; i++) {
+      d = Math.hypot(x - hills[i].x, z - hills[i].z);
+      if (d < hills[i].r) h += hills[i].h * (1 - smooth(hills[i].r * hills[i].flat, hills[i].r, d));
+    }
+    if (r < S.heart) {                                       // the hill, with a level top for the Elder
+      t = smooth(S.heart, 11, r);
+      if (S.steps) {
+        k = t * S.steps; f = Math.floor(k);
+        t = lerp((f + smooth(0.78, 1, k - f)) / S.steps, t, z > 0 ? smooth(6.5, 3.5, Math.abs(x)) : 0);      // level treads and short steep risers, but an even slope where the path climbs
+      }
+      h = lerp(h, W.RIM_H, t);
+    }
+    for (i = 0; i < pads.length; i++) {
+      d = Math.hypot(x - pads[i].x, z - pads[i].z);
+      if (d < pads[i].r1) h = lerp(h, pads[i].h, smooth(pads[i].r1, pads[i].r0, d));
+    }
+    return h;
+  }
+
+  /* Height of Meadow Isle or Cinder Isle, in its own frame. */
+  function isleHeight(I, x, z) {
+    var r = Math.hypot(x, z), h, i, d, k, hills = I.hills, pads = I.pads;
+    if (r >= 108) h = -5 * smooth(108, 126, r);              // sea bed
+    else if (r >= 96) h = 2.6 * smooth(108, 96, r);          // beach
+    else h = lerp(2.6, W.RIM_H, smooth(96, 46, r));          // slope up to the rim
+    var land = smooth(104, 90, r) * smooth(40, 50, r);
+    if (land > 0) h += land * I.noise(x, z);
+    for (i = 0; i < hills.length; i++) {
+      d = Math.hypot(x - hills[i].x, z - hills[i].z);
+      if (d < hills[i].r) h += hills[i].h * (1 - smooth(hills[i].r * hills[i].flat, hills[i].r, d));
+    }
+    for (i = 0; i < pads.length; i++) {
+      d = Math.hypot(x - pads[i].x, z - pads[i].z);
+      if (d < pads[i].r1) h = lerp(h, pads[i].h, smooth(pads[i].r1, pads[i].r0, d));
+    }
+    for (i = 0; i < CH.length; i++) {                         // channels, from the lagoon outwards
+      var along = x * CH[i].cx + z * CH[i].cz;
+      if (along <= 22) continue;
+      var perp = Math.abs(x * CH[i].cz - z * CH[i].cx);
+      if (perp >= 7.2) continue;
+      k = smooth(7.2, 4.2, perp) * smooth(22, 28, along);
+      if (I.lava) k *= smooth(101, 96, along);                // a dam of cooled rock keeps the lava from the sea
+      if (h > -3.5) h = lerp(h, -3.5, k);
+    }
+    if (r < 37) h = lerp(h, -3.5, smooth(36.5, 31.5, r));     // lagoon
+    if (r < 12.5) h = lerp(h, W.RIM_H, smooth(12, 8.2, r));   // the Elder's spire
+    if (I.stack) {
+      d = Math.hypot(x - I.stack.x, z - I.stack.z);
+      if (d < I.stack.r) h = lerp(h, I.stack.top, smooth(I.stack.r, I.stack.r * 0.5, d));
+    }
+    return h;
+  }
+
+  /* Water falls from Parrot Rock into a pool beside the ring path. The pool lies in a level hollow a little below the ground round it. */
+  var POOL_L = W.polar(242, 78.5);
+  W.POOL = Object.assign(W.polarOn(4, 242, 78.5), { r: 3.3 });
+  ISLES[4].pads.push({ x: POOL_L.x, z: POOL_L.z, r0: 3.8, r1: 8, h: Math.round((wholeHeight(ISLES[4], POOL_L.x, POOL_L.z) - 0.35) * 10) / 10 });
+  W.POOL.h = ISLES[4].pads[ISLES[4].pads.length - 1].h;
+
+  W.heightFn = function (x, z) {
+    var I = ISLES[W.isleOf(x)], dx = x - I.cx, dz = z - I.cz;
+    return (I.whole ? wholeHeight : isleHeight)(I, I.c * dx + I.s * dz, -I.s * dx + I.c * dz);
+  };
+
+  /* Sample the height function once. */
+  var NX = W.NX, NZ = W.NZ, NXV = NX + 1, NZV = NZ + 1, X0 = W.X0, Z0 = W.Z0, CELL = W.CELL;
+  var hs = W.heights = new Float32Array(NXV * NZV);
+  (function () {
+    for (var iz = 0; iz < NZV; iz++) for (var ix = 0; ix < NXV; ix++) {
+      hs[iz * NXV + ix] = W.heightFn(X0 + ix * CELL, Z0 + iz * CELL);
+    }
+  })();
+
+  /* A height read from a grid of samples, matching the triangles of the mesh exactly. */
+  function sample(arr, x, z) {
+    var fx = (x - X0) / CELL, fz = (z - Z0) / CELL;
+    if (fx < 0 || fz < 0 || fx >= NX || fz >= NZ) return -5;
+    var ix = fx | 0, iz = fz | 0, tx = fx - ix, tz = fz - iz, i = iz * NXV + ix;
+    var h00 = arr[i], h10 = arr[i + 1], h01 = arr[i + NXV], h11 = arr[i + NXV + 1];
+    if (tx + tz <= 1) return h00 + (h10 - h00) * tx + (h01 - h00) * tz;
+    return h11 + (h01 - h11) * (1 - tx) + (h10 - h11) * (1 - tz);
+  }
+
+  /* Each isle's village stands on a green that is levelled after the rest of the ground is made.
+     The ground as it was before is kept as well (heights0), so that the trees and stones of the older isles
+     can be set out exactly as they always have been, and then cleared from the green. */
+  var hs0 = W.heights0 = new Float32Array(hs);
+  W.GREENS = ISLES.map(function (I) {
+    var c = W.toWorld(I.id, W.GREEN.x, W.GREEN.z), g = { isle: I.id, x: c.x, z: c.z, r0: W.GREEN.r0, r1: W.GREEN.r1, h: 0 };
+    g.h = Math.round((sample(hs0, c.x, c.z) + W.GREEN.rise[I.id]) * 10) / 10;      // a little above the middle of the place as it was: on a hillside that makes the gentlest banks
+    var ix0 = Math.max(0, Math.floor((c.x - g.r1 - X0) / CELL)), ix1 = Math.min(NX, Math.ceil((c.x + g.r1 - X0) / CELL));
+    var iz0 = Math.max(0, Math.floor((c.z - g.r1 - Z0) / CELL)), iz1 = Math.min(NZ, Math.ceil((c.z + g.r1 - Z0) / CELL)), ix, iz, d, k;
+    for (iz = iz0; iz <= iz1; iz++) for (ix = ix0; ix <= ix1; ix++) {
+      d = Math.hypot(X0 + ix * CELL - c.x, Z0 + iz * CELL - c.z);
+      if (d < g.r1) { k = iz * NXV + ix; hs[k] = lerp(hs[k], g.h, smooth(g.r1, g.r0, d)); }
+    }
+    return g;
+  });
+  /* Is this spot on its isle's green, or within margin metres of where the levelling ends? */
+  W.onGreen = function (x, z, margin) {
+    var g = W.GREENS[W.isleOf(x)];
+    return Math.hypot(x - g.x, z - g.z) < g.r1 + (margin || 0);
+  };
+  /* A short lane runs from each isle's beach path to its green. */
+  W.onLane = function (x, z) {
+    W.toLocal(W.isleOf(x), x, z, L);
+    return L.x < -1.2 && L.x > W.GREEN.x + W.GREEN.r0 - 1 && Math.abs(L.z - 83 + Math.sin(L.x * 0.4) * 0.5) < 1.3;
+  };
+
+  W.groundAt = function (x, z) { return sample(hs, x, z); };
+  W.groundAt0 = function (x, z) { return sample(hs0, x, z); };        // the ground before the greens were levelled
+
+  var gradOut = { gx: 0, gz: 0, mag: 0 }, gradOut0 = { gx: 0, gz: 0, mag: 0 };
+  function grad(arr, out, x, z) {
+    var e = 0.75;
+    out.gx = (sample(arr, x + e, z) - sample(arr, x - e, z)) / (2 * e);
+    out.gz = (sample(arr, x, z + e) - sample(arr, x, z - e)) / (2 * e);
+    out.mag = Math.hypot(out.gx, out.gz);
+    return out;
+  }
+  W.gradAt = function (x, z) { return grad(hs, gradOut, x, z); };
+  W.gradAt0 = function (x, z) { return grad(hs0, gradOut0, x, z); };
+
+  var L = { x: 0, z: 0 };
+
+  /* Which of an isle's five sectors a point is in. Sector 0 is where its path begins. */
+  W.sectorOf = function (x, z) {
+    W.toLocal(W.isleOf(x), x, z, L);
+    var a = Math.atan2(L.z, L.x) / DEG;
+    if (a < 0) a += 360;
+    if (a >= 54 && a < 126) return 0;
+    if (a >= 126 && a < 198) return 1;
+    if (a >= 198 && a < 270) return 2;
+    if (a >= 270 && a < 342) return 3;
+    return 4;
+  };
+
+  /* A path rings each isle past every bridge, with a spur from the beach to the rim. */
+  function pathCore(lx, lz) {
+    var r = Math.hypot(lx, lz);
+    if (Math.abs(r - W.DECK_R + Math.sin(Math.atan2(lz, lx) * 23) * 0.5) < 1.5) return true;
+    return Math.abs(lx + Math.sin(lz * 0.3) * 0.5) < 1.4 && lz > 40 && lz < 97;
+  }
+  /* On a whole isle the spur goes on past the ring path, across the Great Ring or the Great Court, and up to the hilltop. */
+  function pathWood(lx, lz) {
+    var r = Math.hypot(lx, lz);
+    if (Math.abs(r - W.DECK_R + Math.sin(Math.atan2(lz, lx) * 23) * 0.5) < 1.5) return true;
+    return Math.abs(lx + Math.sin(lz * 0.3) * 0.5) < 1.4 && lz > 11 && lz < 97;
+  }
+  /* Lantern Wood has one more spur, laid when Saffron Sands was found: from its far ring down to the beach where the third road begins.
+     Saffron Sands has the same, laid when Jade Jungle was found. It is given in the isle's own frame. */
+  W.onFarSpur = function (lx, lz) { return Math.abs(lx + Math.sin(lz * 0.3) * 0.5) < 1.4 && lz < -78.4 && lz > -101; };
+  /* On Meadow Isle two more spurs run from the ring to the black roads: one east, one west. */
+  W.onEastSpur = function (x, z) { return x > 70.5 && x < 101 && Math.abs(z + Math.sin(x * 0.3) * 0.5) < 1.4; };
+  W.onWestSpur = function (x, z) { return x < -70.5 && x > -101 && Math.abs(z + Math.sin(x * 0.3) * 0.5) < 1.4; };
+  W.onPath = function (x, z) {
+    var i = W.isleOf(x);
+    W.toLocal(i, x, z, L);
+    if (ISLES[i].whole) return pathWood(L.x, L.z) || ((i === 2 || i === 3) && W.onFarSpur(L.x, L.z));
+    return pathCore(L.x, L.z) || (i === 0 && (W.onEastSpur(x, z) || W.onWestSpur(x, z)));
+  };
+  W.onPath0 = function (x, z) { return pathCore(x, z); };       // Meadow Isle's paths as first laid out
+  W.onPathWood0 = function (x, z) { W.toLocal(2, x, z, L); return pathWood(L.x, L.z); };      // and Lantern Wood's
+  W.onPathSand0 = function (x, z) { W.toLocal(3, x, z, L); return pathWood(L.x, L.z); };      // and those of Saffron Sands
+
+  W.inChannel = function (x, z, margin) {
+    if (ISLES[W.isleOf(x)].whole) return false;               // Lantern Wood, Saffron Sands and Jade Jungle have none
+    W.toLocal(W.isleOf(x), x, z, L);
+    for (var i = 0; i < CH.length; i++) {
+      if (L.x * CH[i].cx + L.z * CH[i].cz > 20 && Math.abs(L.x * CH[i].cz - L.z * CH[i].cx) < margin) return true;
+    }
+    return false;
+  };
+
+  /* True where trees and rocks must not grow. */
+  W.keepClear = function (x, z) {
+    var I = ISLES[W.isleOf(x)], i;
+    W.toLocal(I.id, x, z, L);
+    var lx = L.x, lz = L.z, r = Math.hypot(lx, lz);
+    if (I.whole) {
+      if ((I.sand || I.jungle) && (Math.hypot(lx - W.GREEN.x, lz - W.GREEN.z) < W.GREEN.r1 + 0.5 || (lx < 0 && lx > W.GREEN.x && Math.abs(lz - 83) < 3))) return true;      // the village green and its lane (on the older isles these were cleared afterwards)
+      if (r < 13 || r > 104) return true;                                       // the Elder's hilltop, and the sea
+      if (Math.abs(r - W.DECK_R) < 3.4) return true;                            // the ring path
+      if (Math.abs(lx) < 3.4 && lz > 10) return true;                           // the spur from the beach to the hilltop
+      if (Math.hypot(lx - W.START.x, lz - W.START.z) < 10) return true;
+      if (Math.hypot(lx - W.GREAT.x, lz - W.GREAT.z) < 13.5) return true;       // the Great Ring
+      if (Math.abs(lx) < 10 && lz > W.GREAT.z && lz < W.GREAT.z + 27) return true;      // and the open ground it is watched from
+      for (i = 0; i < CH.length; i++) {                                         // the five lantern rings, each open towards the sea
+        var along = lx * CH[i].cx + lz * CH[i].cz, across = Math.abs(lx * CH[i].cz - lz * CH[i].cx);
+        if (Math.hypot(lx - CH[i].cx * W.DECK_R, lz - CH[i].cz * W.DECK_R) < 13.5) return true;
+        if (along > W.DECK_R && along < W.DECK_R + 27 && across < 10) return true;      // (the same for the tile courts of Saffron Sands and the balances of Jade Jungle)
+      }
+      return false;
+    }
+    if (r < 39.5 || r > 104) return true;
+    if (Math.abs(r - W.DECK_R) < 3.6) return true;
+    if (Math.abs(lx) < 3.6 && lz > 36) return true;
+    if (Math.hypot(lx - W.START.x, lz - W.START.z) < 10) return true;
+    if (Math.hypot(lx - 2.8, lz - 40.2) < 7) return true;
+    for (i = 0; i < CH.length; i++) {
+      if (Math.hypot(lx - CH[i].cx * W.DECK_R, lz - CH[i].cz * W.DECK_R) < 23) return true;
+      if (lx * CH[i].cx + lz * CH[i].cz > 20 && Math.abs(lx * CH[i].cz - lz * CH[i].cx) < 9.5) return true;
+    }
+    for (i = 0; i < I.clear.length; i++) {
+      if (Math.hypot(lx - I.clear[i].x, lz - I.clear[i].z) < I.clear[i].r + 1.5) return true;
+    }
+    return false;
+  };
+
+  /* Build the visible ground: one mesh for each isle, so the far ones can be skipped when they are out of view.
+     Colours come from height, slope and sector. */
+  W.buildMeshes = function (THREE, tile) {
+    var total = NXV * NZV, pos = new Float32Array(total * 3), col = new Float32Array(total * 3), nrm = new Float32Array(total * 3), uv = new Float32Array(total * 2);
+    var rnd = H.rng(7), c = new THREE.Color(), white = new THREE.Color(0xffffff);
+    var C = function (hex) { return new THREE.Color(hex); };
+    var seabed = C(0x86b9aa), deep = C(0x10314f), foam = C(0xe8f3ee);
+    var PAL = [
+      {
+        sand: C(0xdcc790), sandWet: C(0xbba97c), rock: C(0x8d838a), rockDark: C(0x5f5866), path: C(0xb99c70), spire: C(0x627884), rim: C(0x62aa62), rimMix: 0.55,
+        ground: [C(0x73b657), C(0x41864a), C(0x8f9e59), C(0x80c25e), C(0xb9a14d)]
+      },
+      {
+        sand: C(0x5e5662), sandWet: C(0x453f4a), rock: C(0x5c545e), rockDark: C(0x38323c), path: C(0xb0a6a4), spire: C(0x4c3440), rim: C(0x6a4238), rimMix: 0.5,
+        ground: [C(0x7d7783), C(0x8c5c4c), C(0x4f4763), C(0xa59b59), C(0x625d5b)]
+      },
+      {
+        sand: C(0xcbbf96), sandWet: C(0xa79f7e), rock: C(0x6b7868), rockDark: C(0x485446), path: C(0x8c7c5c), spire: C(0x66785e), rim: C(0x3c7350), rimMix: 0.35,
+        ground: [C(0x5a9450), C(0x2f6c45), C(0x2a5c4b), C(0x3f725f), C(0x4c7f3f)]
+      },
+      {
+        sand: C(0xe8d2a0), sandWet: C(0xc4ad82), rock: C(0xb5694a), rockDark: C(0x7d4636), path: C(0xe6d6b4), spire: C(0xc98a5e), rim: C(0xc9814e), rimMix: 0.6,
+        ground: [C(0xe0b266), C(0xd99a5b), C(0xcf8f6a), C(0xe6c27a), C(0xd4a055)]
+      },
+      {
+        sand: C(0xd9cfa0), sandWet: C(0xb3aa84), rock: C(0x66756a), rockDark: C(0x45524a), path: C(0xa8875e), spire: C(0x5f7a66), rim: C(0x2f7a4a), rimMix: 0.4,
+        ground: [C(0x4aa04a), C(0x2f8a52), C(0x278060), C(0x55aa3f), C(0x35905a)]
+      }
+    ];
+    var glow = C(0xff8a2a), scorch = C(0x2c2228);
+    var k = 0, ix, iz, x, z, h, r, slope, gx, gz, m, isle, I, P;
+    for (iz = 0; iz < NZV; iz++) for (ix = 0; ix < NXV; ix++) {
+      x = X0 + ix * CELL; z = Z0 + iz * CELL; h = hs[iz * NXV + ix];
+      isle = W.isleOf(x); I = ISLES[isle]; P = PAL[isle];
+      r = Math.hypot(x - I.cx, z - I.cz);
+      gx = (hs[iz * NXV + Math.min(NX, ix + 1)] - hs[iz * NXV + Math.max(0, ix - 1)]) / (2 * CELL);
+      gz = (hs[Math.min(NZ, iz + 1) * NXV + ix] - hs[Math.max(0, iz - 1) * NXV + ix]) / (2 * CELL);
+      slope = Math.hypot(gx, gz);
+      var basin = I.lava && r < W.LAVA_R;
+      if (basin && h < 2.4 && (r < 40 || W.inChannel(x, z, 8.5))) {
+        c.copy(glow).lerp(scorch, Math.pow(clamp((h - W.LAVA_Y) / 2.1, 0, 1), 0.7));      // rock heated by the lava beside it
+      } else if (h < -0.3) c.copy(seabed).lerp(deep, clamp((-h - 0.3) / 3, 0, 1));
+      else if (h < 0.9 || (r > 94 && h < 2.9 && slope < 0.6)) c.copy(h < 0.5 ? P.sandWet : P.sand);
+      else {
+        if (r < 9.5) c.copy(P.spire);
+        else {
+          c.copy(P.ground[W.sectorOf(x, z)]);
+          if (r < 47) c.lerp(P.rim, P.rimMix);
+          c.lerp(white, clamp((h - 12) / 50, 0, 0.22));
+          if (W.onGreen(x, z, -W.GREEN.r1 + W.GREEN.r0 + 1.5)) c.lerp(P.path, 0.4 * smooth(W.GREEN.r0 + 1.5, W.GREEN.r0 - 2, Math.hypot(x - W.GREENS[isle].x, z - W.GREENS[isle].z)));      // trodden ground
+          if (r < 110 && slope < 0.5 && (W.onPath(x, z) || W.onLane(x, z))) c.copy(P.path);
+        }
+        if (slope > 0.75) c.lerp(slope > 1.5 ? P.rockDark : P.rock, clamp((slope - 0.75) / 0.45, 0, 1));
+      }
+      if (!basin && h > -0.5 && h < 0.16) c.lerp(foam, clamp(1 - Math.abs(h + 0.14) / 0.32, 0, 1) * 0.85);      // foam along the shore
+      c.offsetHSL(0, 0, (rnd() - 0.5) * 0.03);
+      pos[k] = x; pos[k + 1] = h; pos[k + 2] = z;
+      col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b;
+      m = 1 / Math.sqrt(gx * gx + 1 + gz * gz);
+      nrm[k] = -gx * m; nrm[k + 1] = m; nrm[k + 2] = -gz * m;
+      uv[(k / 3) * 2] = x / 3.2; uv[(k / 3) * 2 + 1] = z / 3.2;  // the ground texture repeats every 3.2 m
+      k += 3;
+    }
+    /* Cells of open sea bed are left out: a plain floor lies under the whole sea. */
+    var lists = ISLES.map(function () { return []; });
+    for (iz = 0; iz < NZ; iz++) for (ix = 0; ix < NX; ix++) {
+      var a = iz * NXV + ix, b = a + NXV, cc = b + 1, d = a + 1;
+      if (hs[a] <= -4.99 && hs[b] <= -4.99 && hs[cc] <= -4.99 && hs[d] <= -4.99) continue;
+      lists[W.isleOf(X0 + (ix + 0.5) * CELL)].push(a, b, d, b, cc, d);
+    }
+    var aPos = new THREE.BufferAttribute(pos, 3), aCol = new THREE.BufferAttribute(col, 3), aNrm = new THREE.BufferAttribute(nrm, 3), aUv = new THREE.BufferAttribute(uv, 2);
+    var mat = new THREE.MeshLambertMaterial({ vertexColors: true, map: tile || null });       // lit at the corners and blended across, as on 64-bit hardware
+    return lists.map(function (list, i) {
+      var geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', aPos); geo.setAttribute('color', aCol); geo.setAttribute('normal', aNrm); geo.setAttribute('uv', aUv);
+      geo.setIndex(new THREE.BufferAttribute(new Uint32Array(list), 1));
+      geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(ISLES[i].cx, 5, ISLES[i].cz), 156);
+      return new THREE.Mesh(geo, mat);
+    });
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -1,0 +1,33 @@
+name: Hatchling dragon math game
+
+on:
+  push:
+    branches: [main]
+    paths: ["Hatchling-dragon-math-game/**", ".github/workflows/hatchling.yml"]
+  pull_request:
+    paths: ["Hatchling-dragon-math-game/**", ".github/workflows/hatchling.yml"]
+
+defaults:
+  run:
+    working-directory: Hatchling-dragon-math-game
+
+jobs:
+  check:
+    name: Checks (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 22 is what the other app workflows here use. 24 is what the game was developed on.
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      # the game has no packages to install: its checks are one plain script
+      # every den on the five isles can be solved, the land is walkable, the shop adds up, saved games behave
+      - run: node hatchling/test/check_logic.js
+      # the web app that is published must be exactly what the build makes from the game
+      - run: python3 hatchling/tools/build_app.py --out "$RUNNER_TEMP/hatchling-app"
+      - run: diff -r "$RUNNER_TEMP/hatchling-app" hatchling-app

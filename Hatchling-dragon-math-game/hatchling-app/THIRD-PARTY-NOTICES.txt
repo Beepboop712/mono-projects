@@ -1,0 +1,14 @@
+The Hatchling: other people's work that travels with this app
+
+Three.js r128 (vendor/three.min.js)
+  Copyright 2010-2021 three.js authors. MIT License: licenses/three.js-LICENSE.txt
+
+Baloo 2 (fonts/baloo-2-*.woff2)
+  Copyright 2019 The Baloo 2 Project Authors. SIL Open Font License 1.1: licenses/Baloo-2-OFL.txt
+
+Lilita One (fonts/lilita-one-*.woff2)
+  Copyright (c) 2011 Juan Montoreano, with Reserved Font Name "Lilita One". SIL Open Font License 1.1: licenses/Lilita-One-OFL.txt
+
+The font files are the ones Google Fonts serves, as packaged by the Fontsource project (versions 5.3.0).
+Nothing in them was changed, and they are not sold on their own.
+Everything else in this folder is the game itself.
