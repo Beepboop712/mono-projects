@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Hatchling</title>
+<meta name="claude:search" content="The Hatchling is a 3D open-world math adventure for children aged 8 to 12. The player explores five islands with a baby dragon, climbs, glides, mends bridges, lights lantern rings, lays tile courts and levels balances with breath powers that teach fractions, factors and primes, angles, ratios and percent, and equations, at a math level from 1 to 5. Villagers give directions and math facts. It has the low-polygon look of a 64-bit console game, with generated music, traders' stalls and a saved game for each child. Also described as an educational game, a fractions game or an algebra game.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700&amp;family=Lilita+One&amp;display=swap">
+<link rel="stylesheet" href="game.css">
+</head>
+<body>
+
+<canvas id="view" aria-label="A 3D view of the isles"></canvas>
+<div id="tags" aria-hidden="true"></div>
+<div id="fade" aria-hidden="true"></div>
+
+<header id="hud" hidden>
+  <div class="vitals">
+    <div class="who"><span id="hud-name">Ember</span><span class="alt"><span id="hud-alt">2</span> m up</span></div>
+    <div class="stamina" id="stam" role="meter" aria-label="Stamina" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="stam-fill"></i></div>
+  </div>
+  <p class="objective" id="objective"></p>
+  <div class="tally">
+    <ol class="scales" id="hud-scales" aria-label="Scales earned"></ol>
+    <span class="sparks"><b id="hud-sparks">0</b> sparks</span>
+    <button class="chip" id="btn-journal" type="button">Journal</button>
+    <button class="chip icon" id="btn-sound" type="button" aria-pressed="true" aria-label="Sound effects" title="Sound effects: on">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path class="dim" d="M3 9.5h4l5-4.5v14l-5-4.5H3z" fill="currentColor"/>
+        <path class="on" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        <path class="off" d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>
+    </button>
+    <button class="chip icon" id="btn-music" type="button" aria-pressed="true" aria-label="Music" title="Music: on">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <g class="dim">
+          <path d="M9 17.5V6l10-2.5v12" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+          <ellipse cx="6.5" cy="17.5" rx="2.8" ry="2.3" fill="currentColor"/>
+          <ellipse cx="16.5" cy="15.5" rx="2.8" ry="2.3" fill="currentColor"/>
+        </g>
+        <path class="off" d="M4 3.5l16 17" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<div id="guide" class="guide" hidden><i></i><span id="guide-dist"></span></div>
+<canvas id="map" class="map" width="72" height="72" aria-label="Map of the isle you are on" hidden></canvas>
+<p id="prompt" class="prompt" hidden></p>
+<div id="say" class="say" role="status" aria-live="polite" hidden><b id="say-who"></b><span id="say-text"></span></div>
+
+<section id="bench" class="bench" aria-label="Split and Fuse tools" hidden>
+  <div class="bench-head">
+    <h2 id="bench-title"></h2>
+    <span id="bench-step"></span>
+    <span id="bench-rune" class="rune"></span>
+  </div>
+  <p id="bench-tip" class="bench-tip"></p>
+  <div class="tools" id="bridge-tools">
+    <div class="cutset" id="cutset"><span id="cut-label">Split into</span><span id="cuts"></span></div>
+    <button class="tool" id="btn-fuse" type="button">Fuse</button>
+    <button class="tool" id="btn-break" type="button">Break apart</button>
+    <button class="tool go" id="btn-place" type="button">Place in the hole</button>
+  </div>
+  <div class="tools" id="ring-tools" hidden>
+    <div class="cutset" id="tileset"><span id="turn-label">Turn by</span><span id="tiles"></span><button class="tool ghost small" id="btn-undo" type="button">Take back</button></div>
+    <button class="tool go" id="btn-left" type="button">Turn left</button>
+    <button class="tool go" id="btn-right" type="button">Turn right</button>
+  </div>
+  <div class="tools" id="court-tools" hidden>
+    <div class="cutset" id="opset"><span id="op-label">Grow or shrink</span><span id="ops"></span><button class="tool ghost small" id="btn-unscale" type="button">Take back</button></div>
+    <button class="tool go" id="btn-lay" type="button">Lay the tiles</button>
+  </div>
+  <div class="tools" id="weigh-tools" hidden>
+    <div class="cutset" id="panset"><span id="pan-label">Both pans</span><span id="pan-ops"></span><button class="tool ghost small" id="btn-putback" type="button">Put back</button></div>
+    <div class="cutset" id="podset"><span id="pod-label">One pod weighs</span><b id="pod-sum" class="pod-sum" aria-live="polite">?</b><span id="pod-tiles"></span><button class="tool ghost small" id="btn-untile" type="button">Take back</button><button class="tool go" id="btn-weigh" type="button">Weigh it</button></div>
+  </div>
+  <div class="tools minor">
+    <button class="tool ghost" id="btn-all" type="button">Pick all</button>
+    <button class="tool ghost" id="btn-hint" type="button">Ask Ember</button>
+    <button class="tool ghost" id="btn-reset" type="button">Start again</button>
+    <button class="tool ghost" id="btn-leave" type="button">Leave</button>
+  </div>
+</section>
+
+<aside id="shop" class="shop" aria-labelledby="shop-h" hidden>
+  <header>
+    <h2 id="shop-h">The trader's stall</h2>
+    <span class="purse"><b id="shop-sparks">0</b> sparks</span>
+    <button class="chip" id="shop-close" type="button">Done</button>
+  </header>
+  <p id="shop-note" class="shop-note"></p>
+  <div id="shop-list" class="shop-list"></div>
+</aside>
+
+<aside id="talk" class="talk" aria-labelledby="talk-who" hidden>
+  <header>
+    <h2 id="talk-who"></h2>
+    <span id="talk-craft" class="talk-craft"></span>
+    <button class="chip" id="talk-close" type="button">Goodbye</button>
+  </header>
+  <p id="talk-text" class="talk-text" role="status" aria-live="polite"></p>
+  <div class="tools">
+    <button class="tool" id="talk-way" type="button">Which way?</button>
+    <button class="tool" id="talk-work" type="button">What is your work?</button>
+    <button class="tool go" id="talk-wonder" type="button">Tell me a wonder</button>
+  </div>
+</aside>
+
+<div id="touch" class="touch" hidden>
+  <div id="stick" class="stick"><i id="stick-knob"></i></div>
+  <button id="t-act" class="tbtn act" type="button">Use</button>
+  <button id="t-jump" class="tbtn jump" type="button">Jump</button>
+</div>
+
+<section id="title" class="title">
+  <div class="title-card">
+    <p class="eyebrow">Five isles, playable prototype</p>
+    <h1>The Hatchling</h1>
+    <p class="pitch">Raise a baby dragon whose breath does math. Mend bridges with fractions on Meadow Isle and wake the Elder in the lagoon. Then follow the black roads to four more isles, with crystals to forge, lanterns to light, tile courts to lay and sealed pods to weigh. Every isle has a village, and its people come home as you go.</p>
+    <form id="start-form" class="start" autocomplete="off">
+      <div class="nests" id="title-nests" hidden>
+        <span id="nest-pick-label">Who is playing?</span>
+        <div class="nest-row" id="nest-pick" role="radiogroup" aria-labelledby="nest-pick-label"></div>
+      </div>
+      <label for="dragon-name">Name your hatchling</label>
+      <div class="start-row">
+        <input id="dragon-name" name="dragon-name" type="text" maxlength="12" value="Ember" spellcheck="false">
+        <button id="btn-start" class="tool go big" type="submit">Hatch</button>
+      </div>
+      <p id="save-status" class="save-status" role="status"></p>
+      <div class="levels" id="title-levels">
+        <span id="level-pick-label">Math level</span>
+        <div class="lvl-row" id="level-pick" role="radiogroup" aria-labelledby="level-pick-label"></div>
+        <small id="level-pick-hint"></small>
+      </div>
+      <button id="btn-fresh" class="linkish" type="button" hidden>Start over with a new egg</button>
+      <button id="btn-back" class="linkish" type="button" hidden>Go back to my saved game</button>
+    </form>
+    <dl class="keys for-keys">
+      <div><dt>Move</dt><dd>W A S D</dd></div>
+      <div><dt>Look</dt><dd>Drag the view, or arrow keys</dd></div>
+      <div><dt>Jump</dt><dd>Space. Hold it in the air to glide, let go to drop</dd></div>
+      <div><dt>Use</dt><dd>E</dd></div>
+    </dl>
+    <dl class="keys for-touch">
+      <div><dt>Move</dt><dd>The thumb stick</dd></div>
+      <div><dt>Look</dt><dd>Drag the view</dd></div>
+      <div><dt>Jump</dt><dd>Hold it in the air to glide, let go to drop</dd></div>
+      <div><dt>Use</dt><dd>The Use button</dd></div>
+    </dl>
+    <p id="title-error" class="error" hidden></p>
+    <claude-share></claude-share>
+  </div>
+</section>
+
+<section id="journal" class="sheet" aria-labelledby="journal-h" hidden>
+  <div class="sheet-card">
+    <header><h2 id="journal-h">Dragon journal</h2><span class="sheet-acts"><button class="chip" id="btn-home" type="button" hidden>Fly to the nest</button><button class="chip" id="btn-outfit" type="button">Change outfit</button><button class="chip" id="journal-close" type="button">Close</button></span></header>
+    <p class="sheet-lede" id="journal-lede"></p>
+    <ol id="journal-list" class="skills"></ol>
+    <div class="wonders">
+      <h3>Wonders heard</h3>
+      <p id="wonder-lede" class="wonder-lede"></p>
+      <ol id="wonder-list"></ol>
+    </div>
+    <div class="grownups">
+      <h3>For grown-ups</h3>
+      <p>Meadow Isle teaches fractions as lengths, roughly US grades 3 to 5: equal parts, counting parts, equivalent fractions, fractions bigger than one, and adding unlike fractions.</p>
+      <p>Equal lengths count as equal, so a wrong cut can be mended. Fused back together, 8/40 joins fifths because it is 1/5, and 5/5 can be split again like a whole log. On Cinder Isle a chain can be cracked again into new equal rows.</p>
+      <p>Cinder Isle teaches how whole numbers are built, roughly US grades 3 to 6: multiplication as equal rows, division as fair shares, common factors, prime numbers and common multiples. A crack that would leave gems over is shown but never counted as a miss, so trying things out is safe.</p>
+      <p>Lantern Wood teaches the geometry of turning, roughly US grades 3 to 8: quarter turns and right angles, measuring a turn in degrees, angles on a straight line and round a point, the angles of a triangle, mirrors, and sharing a full turn equally. In every ring the child works out how far a beam must turn to land on a lantern. Adding up a turn is free; a beam that lands on nothing counts as a miss.</p>
+      <p>Saffron Sands teaches ratios and percent, roughly US grades 4 to 7: a ratio as a pattern that repeats, the same mix in bigger numbers, how many go with each one, percent as so many in every hundred, a percent of a number, and the missing number in a proportion. In every court the child grows or shrinks a pattern of sky tiles and sun tiles until it fits. Growing and shrinking are free, and a share that would not come out whole is refused without counting. Laying tiles that do not fit counts as a miss.</p>
+      <p>Jade Jungle teaches unknown numbers and equations, roughly US grades 4 to 8: a hidden number beside some stones, equal shares, two steps, unknowns on both sides, and brackets. Every balance is level, with pods of one unknown weight and stones that weigh 1 each. The child does the same thing to both pans until a pod stands alone, then names its weight. Lifting and sharing are free, and a change that cannot be made is refused without counting. Naming the wrong weight tips the balance and counts as a miss.</p>
+      <div class="levels">
+        <span id="level-set-label">Math level</span>
+        <div class="lvl-row" id="level-set" role="radiogroup" aria-labelledby="level-set-label"></div>
+        <small id="level-set-hint"></small>
+      </div>
+      <p>Level 1 is about an 8-year-old's math and level 5 about a 13-year-old's. The level is where the numbers start: they still move one level up after gold and one down after bronze. Dens already begun keep their numbers. On Meadow Isle and Cinder Isle, levels 4 and 5 mean bigger numbers and more steps. In Lantern Wood the levels bring new ideas as well: level 1 speaks only of quarter turns, degrees arrive at level 2, missing angles at level 3, equal and opposite angles at level 4, and angles named x at level 5. In Saffron Sands level 1 only grows a pattern or halves it and says nothing of percent, patterns that must shrink before they can grow arrive at level 2, and from level 4 the numbers stop being friendly. In Jade Jungle level 1 speaks only of pods and stones, and its pods weigh ten at most. From level 4 every balance is also written out as an equation with x.</p>
+      <p>Gold means every piece fitted first time with no hints. Silver means a miss or two, or one nudge. Bronze means the den was solved with dragon sight or a worked example.</p>
+      <p>Sparks are earned four ways: 1 for each of the 250 lying about the isles; 10, 6 or 3 at each den for a gold, silver or bronze scale; 2 for each wonder a villager tells; and 25 as the gift of each Elder woken. That is 795 in all, a little less than everything at the stalls costs, so there is always a choice to make.</p>
+      <p>The black roads rise when the first Elder wakes: one east to Cinder Isle, one west to Lantern Wood, a third from Lantern Wood's far shore to Saffron Sands, and a fourth from there to Jade Jungle. To look at any of those isles straight away, use these shortcuts. <button class="chip" id="btn-travel" type="button">Go to Cinder Isle</button> <button class="chip" id="btn-travel2" type="button">Go to Lantern Wood</button> <button class="chip" id="btn-travel3" type="button">Go to Saffron Sands</button> <button class="chip" id="btn-travel4" type="button">Go to Jade Jungle</button></p>
+      <p>Each isle has a village beside the path in: Evenfold, Twelvebell, Windrose, Longshadow and Levelbough. Five of its people each keep watch at a den and go home when it is finished, so the village fills as the child plays. A villager will tell the way to the next den in the isle's own math, describe a craft that uses the den's idea without giving any answer away, or tell a wonder: a true fact about numbers and shapes, or a legend that begins "They say". Wonders are kept above. Each village also has a landmark to look at: a green cut into halves, thirds, quarters, sixths and twelfths, two bells that ring every 3 and every 4 beats, a compass rose with eight points, three posts whose shadows are each twice as long as the post, and a bough that hangs level with 3 baskets at one end and 12 gourds at the other.</p>
+      <p>Sparks are spent at the traders' stalls, one where the path begins on each isle. Everything sold is for show or for fun: clothes, glider leaves, things for the dragon, familiars, and things for the nest. Nothing sold makes the math easier, there is no real money, and anything can be tried before it is bought.</p>
+      <p>The nest on Meadow Isle's beach, where the game begins, can be furnished: lanterns, a banner with the hatchling's name, a perch the dragon rests on, a shelf that shows every scale earned, a fire bowl, a weather vane, a rug and pots of orchids. Things bought for it stand there from then on, and Use at the nest sets them out or packs them away. From anywhere else, the Fly to the nest button at the top of this journal takes the child home, and the same button then flies them back to the spot they left.</p>
+      <p>The sound effects and the music are made by the game itself. Each has its own switch at the top of the screen: the speaker and the note.</p>
+      <p id="save-note"></p>
+      <p>A saved game that is no longer wanted can be removed here. That cannot be undone. <button class="chip" id="btn-remove" type="button">Remove this saved game</button>
+        <span id="remove-confirm" class="confirm" hidden>Remove <b id="remove-name"></b> for good? <button class="tool" id="remove-yes" type="button">Yes, remove</button> <button class="tool ghost" id="remove-no" type="button">Keep it</button></span></p>
+    </div>
+    <footer>
+      <button class="tool ghost" id="btn-wipe" type="button">Start over</button>
+      <span id="wipe-confirm" class="confirm" hidden>Start again with a new egg? <button class="tool" id="wipe-yes" type="button">Yes, new egg</button> <button class="tool ghost" id="wipe-no" type="button">Keep playing</button></span>
+      <claude-share></claude-share>
+    </footer>
+  </div>
+</section>
+
+<section id="dream" class="sheet" aria-labelledby="dream-h" hidden>
+  <div class="sheet-card dream-card">
+    <header><h2 id="dream-h">Ember remembers another bridge</h2><button class="chip" id="dream-close" type="button">Close</button></header>
+    <p id="dream-text" class="dream-text"></p>
+    <div id="dream-rows" class="dream-rows"></div>
+    <footer>
+      <button class="tool ghost" id="dream-prev" type="button">Back</button>
+      <span id="dream-step"></span>
+      <button class="tool go" id="dream-next" type="button">Next</button>
+    </footer>
+  </div>
+</section>
+
+<section id="finale" class="sheet" aria-labelledby="finale-h" hidden>
+  <div class="sheet-card">
+    <header><h2 id="finale-h">The Elder is awake</h2></header>
+    <p id="finale-text" class="sheet-lede"></p>
+    <ol id="finale-list" class="skills"></ol>
+    <footer><button class="tool go" id="finale-close" type="button">Keep exploring</button></footer>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/util.js"></script>
+<script src="js/frac.js"></script>
+<script src="js/ring.js"></script>
+<script src="js/ratio.js"></script>
+<script src="js/balance.js"></script>
+<script src="js/dens.js"></script>
+<script src="js/wood.js"></script>
+<script src="js/sand.js"></script>
+<script src="js/jungle.js"></script>
+<script src="js/terrain.js"></script>
+<script src="js/world.js"></script>
+<script src="js/actors.js"></script>
+<script src="js/puzzle.js"></script>
+<script src="js/beam.js"></script>
+<script src="js/court.js"></script>
+<script src="js/weigh.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/music.js"></script>
+<script src="js/shop.js"></script>
+<script src="js/nest.js"></script>
+<script src="js/folk.js"></script>
+<script src="js/cloud.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+.DS_Store
+# a throwaway copy of the web app, built to test it under a sub-folder
+hatchling/tools/preview-app/
