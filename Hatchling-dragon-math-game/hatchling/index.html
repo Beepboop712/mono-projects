@@ -158,6 +158,7 @@
   <div class="sheet-card">
     <header><h2 id="journal-h">Dragon journal</h2><span class="sheet-acts"><button class="chip" id="btn-home" type="button" hidden>Fly to the nest</button><button class="chip" id="btn-outfit" type="button">Change outfit</button><button class="chip" id="journal-close" type="button">Close</button></span></header>
     <p class="sheet-lede" id="journal-lede"></p>
+    <div id="ride-row" class="ride" hidden><span id="ride-who"></span><span id="ride-isles" class="ride-isles"></span><button class="chip quiet" type="button" data-again="1">See the Gathering again</button></div>
     <ol id="journal-list" class="skills"></ol>
     <div class="wonders">
       <h3>Wonders heard</h3>
@@ -184,6 +185,7 @@
       <p>Each isle has a village beside the path in: Evenfold, Twelvebell, Windrose, Longshadow and Levelbough. Five of its people each keep watch at a den and go home when it is finished, so the village fills as the child plays. A villager will tell the way to the next den in the isle's own math, describe a craft that uses the den's idea without giving any answer away, or tell a wonder: a true fact about numbers and shapes, or a legend that begins "They say". Wonders are kept above. Each village also has a landmark to look at: a green cut into halves, thirds, quarters, sixths and twelfths, two bells that ring every 3 and every 4 beats, a compass rose with eight points, three posts whose shadows are each twice as long as the post, and a bough that hangs level with 3 baskets at one end and 12 gourds at the other.</p>
       <p>Sparks are spent at the traders' stalls, one where the path begins on each isle. Everything sold is for show or for fun: clothes, glider leaves, things for the dragon, familiars, and things for the nest. Nothing sold makes the math easier, there is no real money, and anything can be tried before it is bought.</p>
       <p>The nest on Meadow Isle's beach, where the game begins, can be furnished: lanterns, a banner with the hatchling's name, a perch the dragon rests on, a shelf that shows every scale earned, a fire bowl, a weather vane, a rug and pots of orchids. Things bought for it stand there from then on, and Use at the nest sets them out or packs them away. From anywhere else, the Fly to the nest button at the top of this journal takes the child home, and the same button then flies them back to the spot they left.</p>
+      <p>When every Elder is awake, the Elders call the child home. At the nest they gather overhead, the hatchling's wings turn gold, and a closing card sums up the journey: problems solved, scales earned, wonders heard. After that the journal offers a ride on the dragon to any isle, and the Gathering can be watched again from there. The game goes on afterwards, and nothing that was earned is lost.</p>
       <p>The sound effects and the music are made by the game itself. Each has its own switch at the top of the screen: the speaker and the note.</p>
       <p id="save-note"></p>
       <p>A saved game that is no longer wanted can be removed here. That cannot be undone. <button class="chip" id="btn-remove" type="button">Remove this saved game</button>
@@ -240,6 +242,7 @@
 <script src="js/music.js"></script>
 <script src="js/shop.js"></script>
 <script src="js/nest.js"></script>
+<script src="js/ending.js"></script>
 <script src="js/folk.js"></script>
 <script src="js/cloud.js"></script>
 <script src="js/main.js"></script>

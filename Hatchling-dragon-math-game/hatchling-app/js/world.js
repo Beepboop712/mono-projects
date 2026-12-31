@@ -1999,6 +1999,7 @@
     { skin: 0xb07a3c, belly: 0xf2d9a0, dark: 0x6f4a2a, horn: 0xfff0d0, asleep: 0x9a6a2a, awake: 0xffe08a, aura: 0xffc85a, puff: 0xf2e0b8, light: 0xffd27a },
     { skin: 0x7a4a9a, belly: 0xf0c86a, dark: 0x4a2a66, horn: 0xfff0d0, asleep: 0x7a3f9a, awake: 0xffb0f0, aura: 0xe08af0, puff: 0xf0d8f8, light: 0xf0b8ff }
   ];
+  H.ELDER_LOOK = ELDER_LOOK;                    // the Gathering at the end of the game paints its flying Elders from these
   function buildElder(isle) {
     var I = W.ISLES[isle], look = ELDER_LOOK[isle], dx = -I.s, dz = I.c;      // the way to its causeway, or to its Great Ring
     var g = new THREE.Group();

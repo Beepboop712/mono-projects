@@ -484,6 +484,10 @@
     var st = H.state, n = H.scales(), all = H.DENS.filter(function (d) { return d.kind === 'den'; }).length, mins = Math.round(st.time / 60);
     $('journal-lede').textContent = st.name + ' has ' + n + ' of ' + all + ' scales and ' + H.sparkCount() + ' sparks to spend, after ' + mins + (mins === 1 ? ' minute' : ' minutes') + ' of play.';
     $('btn-outfit').hidden = H.mode !== 'play';
+    /* After the Gathering the dragon carries the child to any isle. */
+    $('ride-row').hidden = !(H.mode === 'play' && H.ending.seen(st));
+    $('ride-who').textContent = 'Ride ' + st.name + ' to';
+    $('ride-isles').innerHTML = H.ISLE_TEXT.map(function (t, i) { return '<button class="chip" type="button" data-isle="' + i + '">' + H.escapeHTML(t.name) + '</button>'; }).join('');
     var fly = H.mode === 'play' ? H.nest.flyLabel() : '';         // a way home to the nest, or back to where the child flew home from
     $('btn-home').hidden = !fly; $('btn-home').textContent = fly || 'Fly to the nest';
     $('journal-list').innerHTML = H.ISLE_TEXT.map(function (t, i) {
@@ -508,6 +512,17 @@
     $('journal').hidden = false;
   };
   ui.closeJournal = function () { $('journal').hidden = true; };
+  /* The card that closes the Gathering: what the child and the dragon did, isle by isle. w: ending.words(game). */
+  ui.openEnding = function (w, then) {
+    ui.afterFinale = then || null;
+    $('finale-h').textContent = w.title;
+    $('finale-text').textContent = w.card;
+    $('finale-list').innerHTML = w.rows.map(function (r) {
+      return '<li><i class="scale ' + (r.awake ? 'gold' : '') + '"></i><div><b>' + H.escapeHTML(r.name) + '</b><small>' + H.escapeHTML(r.line + ', with the ' + r.power + ' power') + '</small></div><div class="stat dots">' +
+        r.medals.map(function (m) { return '<i class="scale ' + (m || '') + '"></i>'; }).join('') + '</div></li>';
+    }).join('');
+    $('finale').hidden = false;
+  };
   ui.openFinale = function (isle) {
     var st = H.state, n = st.name, gift = 'The Elder\'s gift: ' + H.shop.EARN.elder + ' sparks. ';
     $('finale-h').textContent = ['The Elder is awake', 'The Forge Elder is awake', 'The Elder of the Wood is awake', 'The Elder of the Sands is awake', 'The Elder of the Jungle is awake'][isle];
@@ -649,7 +664,18 @@
     $('btn-wipe').addEventListener('click', function () { this.hidden = true; $('wipe-confirm').hidden = false; });
     $('wipe-no').addEventListener('click', function () { $('wipe-confirm').hidden = true; $('btn-wipe').hidden = false; });
     $('wipe-yes').addEventListener('click', function () { ui.closeJournal(); H.startOver(); });
-    $('finale-close').addEventListener('click', function () { $('finale').hidden = true; H.endFinale(); });
+    $('finale-close').addEventListener('click', function () {
+      var then = ui.afterFinale;                                  // the Gathering closes with the same sheet, and its own way back to the game
+      ui.afterFinale = null;
+      $('finale').hidden = true;
+      (then || H.endFinale)();
+    });
+    $('ride-row').addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('button') : null;
+      if (!b) return;
+      sfx.init(); ui.closeJournal();
+      if (b.hasAttribute('data-again')) H.ending.start(true); else H.ending.ride(+b.getAttribute('data-isle'));
+    });
     $('nest-pick').addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('button[data-nest]') : null;
       if (b) { sfx.init(); sfx.play('pick'); H.pickNest(b.getAttribute('data-nest')); }

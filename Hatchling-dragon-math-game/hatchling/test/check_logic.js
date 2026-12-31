@@ -3,7 +3,7 @@
 // and the heights of the isles are what the design assumes.
 const path = require('path');
 const dir = process.argv[2] || path.join(__dirname, '..');
-['util.js', 'frac.js', 'ring.js', 'ratio.js', 'balance.js', 'dens.js', 'wood.js', 'sand.js', 'jungle.js', 'terrain.js', 'music.js', 'shop.js', 'folk.js', 'cloud.js'].forEach(f => require(path.join(dir, 'js', f)));
+['util.js', 'frac.js', 'ring.js', 'ratio.js', 'balance.js', 'dens.js', 'wood.js', 'sand.js', 'jungle.js', 'terrain.js', 'music.js', 'shop.js', 'folk.js', 'cloud.js', 'ending.js'].forEach(f => require(path.join(dir, 'js', f)));
 const H = globalThis.H, F = H.F, W = H.W;
 let fails = 0;
 const ok = (cond, msg) => { if (!cond) { fails++; console.log('FAIL: ' + msg); } };
@@ -1032,6 +1032,33 @@ ok(lowest - 12 >= 40 && highest <= 84, 'the harp goes too low or too high');
   ok(way.x === -810.4 && way.z === 6.2 && way.f === 1.2 && Object.keys(way).length === 3 && plain.f === Math.PI, 'a good way back is kept, with a way to face');
   ok(W.isleOf(way.x) === 4 && W.isleOf(plain.x) === 1, 'a way back knows its isle');
 })();
+
+// ---------- the ending: when it is owed, what it says, and where a ride sets the child down ----------
+{
+  const E = H.ending, LONG = '\u2014', n = W.ISLES.length;
+  ok(E.isles() === n && n === 5, 'an Elder for each of the five isles');
+  ok(H.ISLE_TEXT.every(t => typeof t.did === 'string' && t.did.length > 3), 'every isle says what the child did with its breath, for the Elders\' words');
+  const none = { awake: [false, false, false, false, false] }, four = { awake: [true, true, true, true, false] }, five = { awake: [true, true, true, true, true] };
+  ok(!E.all(none) && !E.all(four) && E.all(five) && !E.all({}) && !E.all({ awake: [true, true] }), 'every Elder must be awake, however short an old save\'s list');
+  ok(!E.due(four) && E.due(five) && E.due(Object.assign({ ended: 0 }, five)) && !E.due(Object.assign({ ended: 5 }, five)), 'the Gathering is owed once, when the last Elder wakes');
+  ok(E.due(Object.assign({ ended: 4 }, five)) && E.seen({ ended: 4 }) && !E.seen({}) && !E.seen({ ended: 0 }), 'a game that saw an ending with fewer isles is owed the next one, and keeps its rides meanwhile');
+  ok(E.mend(undefined) === 0 && E.mend('5') === 0 && E.mend(-2) === 0 && E.mend(NaN) === 0 && E.mend(3.7) === 3 && E.mend(99) === n, 'a saved count of Elders is mended, not trusted');
+  // the card adds up from the saved game
+  const game = { name: 'Zuzu', time: 5400, awake: [true, true, true, true, true], sparks: [1, 2, 3], bonus: 20, dens: {}, folk: { wonders: ['a', 'b'] } };
+  H.DENS.forEach((d, i) => { game.dens[d.id] = { medal: d.kind === 'den' ? ['gold', 'silver', 'bronze'][i % 3] : 'gold', beatsDone: d.beats.length }; });
+  const t = E.tally(game), allBeats = H.DENS.reduce((a, d) => a + d.beats.length, 0);
+  ok(t.of === 25 && t.scales === 25 && t.gold + t.silver + t.bronze === 25 && t.problems === allBeats && t.wonders === 2 && t.wondersOf === H.folk.WONDERS && t.minutes === 90 && t.sparks === H.shop.earned(game), 'the tally counts scales, problems, wonders, sparks and minutes');
+  ok(E.tally({}).scales === 0 && E.tally({}).problems === 0 && E.tally({ dens: { den1: { beatsDone: 99, medal: 'platinum' } } }).problems === H.DENS[0].beats.length && E.tally({ dens: { den1: { medal: 'platinum' } } }).scales === 0, 'an empty or damaged game is counted, not trusted');
+  const w = E.words(game), said = [w.coming, w.praise, w.gift, w.after, w.title, w.card];
+  ok(said.every(x => typeof x === 'string' && x.length > 10 && x.indexOf(LONG) < 0 && !/undefined|NaN|  /.test(x)), 'the words of the Gathering read cleanly');
+  ok(w.praise === 'Five isles. Five breaths. One dragon. You cut and joined, forged, aimed, measured and weighed, and every answer was your own.', 'the Elders name what was done with each breath, in the order of the isles');
+  ok(w.gift.indexOf('Zuzu') === 0 && w.after.indexOf('Zuzu') > 0 && w.card.indexOf(allBeats + ' problems') > 0 && w.card.indexOf('25 of 25 scales') > 0 && w.card.indexOf('90 minutes') > 0, 'the card carries the hatchling\'s name and the real numbers');
+  ok(w.rows.length === n && w.rows.every((r, i) => r.name === W.ISLES[i].name && r.medals.length === 5 && r.awake && r.power && r.line), 'the card has a row for every isle');
+  ok(E.words({ name: 'Pip', awake: [], dens: {} }).card.indexOf('1 problems') < 0 && /0 problems/.test(E.words({ name: 'Pip', awake: [], dens: {} }).card), 'the card counts nothing without stumbling');
+  console.log('ending: the Elders say "' + w.praise + '"');
+  const page = require('fs').readFileSync(path.join(dir, 'index.html'), 'utf8');
+  ok(page.indexOf('js/ending.js') > page.indexOf('js/nest.js') && page.indexOf('js/ending.js') < page.indexOf('js/main.js'), 'the page loads the ending after the nest and before the game starts');
+}
 
 // ---------- the villages: who lives where, what they say, and the ways they point ----------
 {

@@ -280,5 +280,5 @@
   H.DENS.forEach(function (den) { if (den.isle == null) { den.isle = 4; den.power = 'balance'; } });
   H.densOn(4, 'den').forEach(function (den, i) { den.slot = i; });
 
-  H.ISLE_TEXT.push({ name: 'Jade Jungle', power: 'Balance', line: 'Unknown numbers, on a balance of pods and stones' });
+  H.ISLE_TEXT.push({ name: 'Jade Jungle', power: 'Balance', line: 'Unknown numbers, on a balance of pods and stones', did: 'weighed' });
 })(typeof window !== 'undefined' ? window : globalThis);

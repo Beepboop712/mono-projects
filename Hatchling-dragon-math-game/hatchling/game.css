@@ -213,6 +213,10 @@ body.touch.in-den .say { bottom: auto; }
 .ware-acts .tool { min-height: 36px; padding: 0 11px; font-size: 15px; white-space: nowrap; }
 .elsewhere { max-width: 92px; font-size: 13px; line-height: 1.15; text-align: right; color: var(--dim); }
 .sheet-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.ride { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; color: var(--dim); }
+.ride-isles { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip.quiet { background: linear-gradient(180deg, #7d6fd6, #4a3da6); }
+.skills .stat.dots { display: flex; gap: 4px; align-items: center; }
 .shop-fly { margin: 6px 0 2px; }
 body.in-shop .objective, body.in-shop .tally { display: none; }
 body.in-shop .say { left: 16px; transform: none; bottom: 22px; max-width: min(520px, calc(100% - 490px)); }

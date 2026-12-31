@@ -397,8 +397,8 @@
 
   /* What each isle teaches, for the journal. */
   H.ISLE_TEXT = [
-    { name: 'Meadow Isle', power: 'Split and Fuse', line: 'Fractions as lengths of a log' },
-    { name: 'Cinder Isle', power: 'Forge', line: 'Whole numbers as rows of crystal gems' }
+    { name: 'Meadow Isle', power: 'Split and Fuse', line: 'Fractions as lengths of a log', did: 'cut and joined' },
+    { name: 'Cinder Isle', power: 'Forge', line: 'Whole numbers as rows of crystal gems', did: 'forged' }
   ];
   H.densOn = function (isle, kind) {
     return H.DENS.filter(function (d) { return d.isle === isle && (!kind || d.kind === kind); });
