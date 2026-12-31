@@ -51,7 +51,7 @@
         else if (name === 'thunk') { T(130, 70, 0.16, 'sine', 0.4); N(0.08, 0.2, 700); }
         else if (name === 'good') [523, 659, 784, 1047].forEach(function (f, i) { T(f, f, 0.2, 'triangle', 0.15, 0.1 + i * 0.09); });
         else if (name === 'medal') [523, 659, 784, 1047, 1319, 1568].forEach(function (f, i) { T(f, f, 0.3, 'triangle', 0.15, i * 0.11); });
-        else if (name === 'no') T(190, 130, 0.22, 'sawtooth', 0.12);
+        else if (name === 'no') { T(392, 392, 0.09, 'triangle', 0.13); T(311, 311, 0.15, 'triangle', 0.12, 0.1); }      // two soft falling notes for "that does not fit"; the low buzz used before sounded rude to children
         else if (name === 'splash') N(0.45, 0.4, 1500);
         else if (name === 'sizzle') { N(0.55, 0.3, 5200); T(240, 90, 0.4, 'sawtooth', 0.05); }
         else if (name === 'coin') { T(988, 988, 0.08, 'triangle', 0.14); T(1319, 1319, 0.24, 'triangle', 0.14, 0.07); }

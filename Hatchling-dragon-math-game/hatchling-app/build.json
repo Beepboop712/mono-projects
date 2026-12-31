@@ -1,6 +1,6 @@
 {
   "app": "The Hatchling",
-  "build": "c2655d6811ad",
+  "build": "7263db267699",
   "made_by": "hatchling/tools/build_app.py",
   "files": [
     "README.md",
