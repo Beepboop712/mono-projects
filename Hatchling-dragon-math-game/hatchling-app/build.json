@@ -1,6 +1,6 @@
 {
   "app": "The Hatchling",
-  "build": "c2655d6811ad",
+  "build": "3a622c0ca2c0",
   "made_by": "hatchling/tools/build_app.py",
   "files": [
     "README.md",
@@ -38,6 +38,7 @@
     "js/nest.js",
     "js/puzzle.js",
     "js/ratio.js",
+    "js/replay.js",
     "js/ring.js",
     "js/sand.js",
     "js/shop.js",

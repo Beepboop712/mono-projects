@@ -20,6 +20,7 @@ The Hatchling is a 3D open-world math adventure for children aged 8 to 12. The p
 - **Villages**: 30 villagers who give the way to the next den in the isle's own math, describe a craft that uses the den's idea, or tell one of 60 wonders about numbers and shapes.
 - **Sparks to spend**: 44 things at the traders' stalls (clothes, glider leaves, things for the dragon, fire colours, familiars, things for the nest). Nothing sold makes the math easier and there is no real money.
 - **A nest to furnish**, a journal with notes for grown-ups, and up to four saved games on one device.
+- **Dens can be played again**: every problem is written at five levels of numbers, and a first visit shows one. A finished den can be replayed from its stone with another level's numbers, for a mark per level in the journal. Replays never change scales, sparks or the dragon.
 - **An ending**: when every Elder is awake the Elders gather over the nest, the hatchling's wings turn gold, a closing card sums up the journey, and the dragon then carries the child to any isle. The game goes on afterwards.
 - **Sound effects and music made by the game itself**: there are no audio files.
 - **Keyboard and mouse, or touch**: a thumb stick and two buttons appear on a touch screen.
@@ -27,7 +28,7 @@ The Hatchling is a 3D open-world math adventure for children aged 8 to 12. The p
 
 ## Tech Stack
 
-- Plain JavaScript, HTML and CSS: 24 scripts loaded in order, no bundler and no packages to install
+- Plain JavaScript, HTML and CSS: 25 scripts loaded in order, no bundler and no packages to install
 - Three.js r128 for the 3D view
 - Web Audio API for the sound effects and the generated music
 - A service worker and a web app manifest for installing and playing offline
@@ -76,13 +77,14 @@ Hatchling-dragon-math-game/
 ├── hatchling/                  # the game: the only source
 │   ├── index.html
 │   ├── game.css
-│   ├── js/                     # 24 scripts
+│   ├── js/                     # 25 scripts
 │   │   ├── frac.js, ring.js, ratio.js, balance.js     # the rules of the four kinds of den
 │   │   ├── dens.js, wood.js, sand.js, jungle.js       # the math route: every den and its five levels
 │   │   ├── terrain.js, world.js, actors.js            # the isles, what stands on them, the child and the dragon
 │   │   ├── puzzle.js, beam.js, court.js, weigh.js     # playing a den
 │   │   ├── ui.js, music.js, shop.js, nest.js, folk.js # panels, music, stalls, the nest, villagers
 │   │   ├── ending.js                                  # the Gathering that closes the game, and the rides after it
+│   │   ├── replay.js                                  # playing a finished den again with another level's numbers
 │   │   └── util.js, cloud.js, main.js                 # helpers, saved games, the game loop
 │   ├── test/check_logic.js     # the logic checks
 │   └── tools/

@@ -3,7 +3,7 @@
 // and the heights of the isles are what the design assumes.
 const path = require('path');
 const dir = process.argv[2] || path.join(__dirname, '..');
-['util.js', 'frac.js', 'ring.js', 'ratio.js', 'balance.js', 'dens.js', 'wood.js', 'sand.js', 'jungle.js', 'terrain.js', 'music.js', 'shop.js', 'folk.js', 'cloud.js', 'ending.js'].forEach(f => require(path.join(dir, 'js', f)));
+['util.js', 'frac.js', 'ring.js', 'ratio.js', 'balance.js', 'dens.js', 'wood.js', 'sand.js', 'jungle.js', 'terrain.js', 'music.js', 'shop.js', 'folk.js', 'cloud.js', 'ending.js', 'replay.js'].forEach(f => require(path.join(dir, 'js', f)));
 const H = globalThis.H, F = H.F, W = H.W;
 let fails = 0;
 const ok = (cond, msg) => { if (!cond) { fails++; console.log('FAIL: ' + msg); } };
@@ -1058,6 +1058,173 @@ ok(lowest - 12 >= 40 && highest <= 84, 'the harp goes too low or too high');
   console.log('ending: the Elders say "' + w.praise + '"');
   const page = require('fs').readFileSync(path.join(dir, 'index.html'), 'utf8');
   ok(page.indexOf('js/ending.js') > page.indexOf('js/nest.js') && page.indexOf('js/ending.js') < page.indexOf('js/main.js'), 'the page loads the ending after the nest and before the game starts');
+}
+
+// ---------- playing a den again: which level comes next, how a mark is kept, and what is never touched ----------
+{
+  const R = H.replay, LONG = String.fromCharCode(8212), L = H.LEVELS, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const skill = H.DENS.filter(d => d.kind === 'den'), elders = H.DENS.filter(d => d.kind === 'elder'), den1 = skill[0];
+  const rec = (level, medal) => ({ level, beatsDone: 2, mistakes: 1, maxHint: 0, medal, fills: [[0, 1, 2]] });
+  // a whole saved game, as far as sparks, scales and the ending's sums look at it
+  const gameWith = (level, medal) => {
+    const g = { name: 'Zuzu', time: 600, level: 3, math: 2, awake: [true, false, false, false, false], sparks: [1, 2, 3, 4], bonus: 37, dens: {}, folk: { met: [], wonders: ['a'] }, shop: H.shop.fresh(), marks: R.fresh() };
+    H.DENS.forEach(d => { g.dens[d.id] = rec(level, medal); });
+    return g;
+  };
+  // everything a replay must leave alone, as one string: the den records, the sparks, the shelf of scales, the ending's sums, the level of the next den
+  const earnedPrint = g => JSON.stringify([g.dens, H.shop.earned(g), H.shop.shelf(g), H.ending.tally(g), g.level, g.math, g.bonus, g.sparks, g.awake]);
+
+  // one rule for scales and for marks
+  ok(H.medalFor(0, 0) === 'gold' && H.medalFor(1, 0) === 'silver' && H.medalFor(2, 0) === 'silver' && H.medalFor(0, 1) === 'silver' && H.medalFor(2, 1) === 'silver', 'gold is no misses and no hints, silver a miss or two or one nudge');
+  ok(H.medalFor(3, 0) === 'bronze' && H.medalFor(0, 2) === 'bronze' && H.medalFor(2, 2) === 'bronze' && H.medalFor(0, 3) === 'bronze' && H.medalFor(9, 3) === 'bronze', 'bronze is anything solved with more help');
+  ok(/H\.medalFor\(ds\.mistakes, ds\.maxHint\)/.test(require('fs').readFileSync(path.join(dir, 'js', 'main.js'), 'utf8')), 'a scale is given by the same rule as a mark');
+
+  // which dens can be played again
+  ok(skill.length === 25 && elders.length === 5 && skill.every(d => d.beats.length === 2 && d.beats.every(b => b.variants.length === L)), 'every skill den has two problems, each written at all five levels');
+  ok(skill.every(d => R.can(d, rec(2, 'gold')) && R.can(d, rec(0, 'bronze')) && R.can(d, rec(4, 'silver'))), 'any skill den with its scale can be played again');
+  ok(elders.every(d => !R.can(d, rec(2, 'gold')) && R.next(d, rec(2, 'gold')) === -1 && R.label(d, rec(2, 'gold')) === null && R.keep({}, d, rec(2, 'gold'), 3, 'gold') === null), 'an Elder\'s den is never played again');
+  ok([rec(2, null), rec(null, 'gold'), rec(undefined, 'gold'), rec(7, 'gold'), rec(-1, 'gold'), rec(1.5, 'gold'), rec('2', 'gold'), rec(NaN, 'gold'), rec(2, 'platinum'), rec(2, true), undefined, null, {}]
+    .every(ds => !R.can(den1, ds) && R.next(den1, ds) === -1 && R.label(den1, ds) === null), 'a den without its scale, or with a damaged record, is not offered');
+
+  // the order of the levels: above the one first played, nearest first, then below, nearest first, and the first one last
+  ok(same(R.order(0), [1, 2, 3, 4, 0]) && same(R.order(1), [2, 3, 4, 0, 1]) && same(R.order(2), [3, 4, 1, 0, 2]) && same(R.order(3), [4, 2, 1, 0, 3]) && same(R.order(4), [3, 2, 1, 0, 4]), 'the levels come in the promised order');
+
+  // every den, from every first level, with every scale: four replays take the four other levels in order, and nothing earned moves
+  let runs = 0, longest = '';
+  skill.forEach(den => {
+    for (let first = 0; first < L; first++) ['gold', 'silver', 'bronze'].forEach((scale, si) => {
+      const g = gameWith(first, scale), ds = g.dens[den.id], order = R.order(first), was = earnedPrint(g), tag = den.name + ' first played at level ' + (first + 1) + ' for ' + scale;
+      let bad = '';
+      for (let k = 0; k < L - 1 && !bad; k++) {
+        const level = R.next(den, ds, g.marks[den.id]), label = R.label(den, ds, g.marks[den.id]), medal = ['gold', 'silver', 'bronze'][(k + si) % 3];
+        if (label && label.length > longest.length) longest = label;
+        if (level !== order[k] || level === first) bad = 'replay ' + (k + 1) + ' uses level ' + (level + 1);
+        else if (!den.beats.every(b => b.variants[level])) bad = 'level ' + (level + 1) + ' has no numbers';
+        else if (label !== 'Play ' + den.name + ' again with new numbers') bad = 'the offer reads "' + label + '"';
+        else {
+          const res = R.keep(g.marks, den, ds, level, medal);
+          if (!res || res.kind !== 'first' || res.medal !== medal || res.best !== medal || res.before !== null || res.left !== L - 2 - k || res.level !== level) bad = 'a first mark is reported as ' + JSON.stringify(res);
+          else if (g.marks[den.id].levels[level] !== medal || g.marks[den.id].last !== level) bad = 'the mark is not kept';
+          else if (earnedPrint(g) !== was) bad = 'a replay changed something that was earned';
+        }
+      }
+      // all five beaten now: the first-played level has waited longest, so it is next unless it is gold and another is not
+      const best = R.best(ds, g.marks[den.id]), next = R.next(den, ds, g.marks[den.id]), label = R.label(den, ds, g.marks[den.id]);
+      if (!bad && !best.every(Boolean)) bad = 'not every level counts as beaten';
+      if (!bad && best[first] !== scale) bad = 'the scale does not count for the level it was won at';
+      if (!bad && (next < 0 || best[next] === 'gold' && best.some(m => m !== 'gold'))) bad = 'with every level beaten it offers level ' + (next + 1) + ' although others are not yet gold';
+      if (!bad && scale !== 'gold' && next !== first) bad = 'with every level beaten it should begin the round at the level first played';
+      if (!bad && label !== 'Play ' + den.name + ' again' + (best[next] === 'gold' ? '' : ' for a better mark')) bad = 'with every level beaten the offer reads "' + label + '"';
+      if (!bad && Object.keys(g.marks).join() !== den.id) bad = 'marks were written for another den';
+      ok(!bad, tag + ': ' + bad);
+      runs++;
+    });
+  });
+
+  // once every level is beaten and gold, the levels simply take turns, the first-played one first
+  {
+    const g = gameWith(1, 'gold'), ds = g.dens.den1, turns = [];
+    [2, 3, 4, 0].forEach(level => R.keep(g.marks, den1, ds, level, 'gold'));
+    for (let k = 0; k < 11; k++) { const level = R.next(den1, ds, g.marks.den1); turns.push(level); R.keep(g.marks, den1, ds, level, 'gold'); }
+    ok(same(turns, [1, 2, 3, 4, 0, 1, 2, 3, 4, 0, 1]), 'all gold: the levels take turns in the same order, round and round (got ' + turns.join(' ') + ')');
+    ok(R.label(den1, ds, g.marks.den1) === 'Play Halfway Crossing again', 'all gold: the offer promises neither new numbers nor a better mark');
+  }
+  // levels not yet gold come round first, and a better result replaces a worse one but never the other way
+  {
+    const g = gameWith(1, 'gold'), ds = g.dens.den1, was = earnedPrint(g), play = (level, medal) => R.keep(g.marks, den1, ds, level, medal), next = () => R.next(den1, ds, g.marks.den1);
+    play(2, 'silver'); play(3, 'gold'); play(4, 'bronze'); play(0, 'gold');
+    ok(next() === 2, 'the round passes over the gold levels to the first that is not gold');
+    let r = play(2, 'silver');
+    ok(r.kind === 'same' && r.best === 'silver' && r.before === 'silver' && r.left === 0 && next() === 4, 'the same result again changes nothing, and the next level not yet gold has its turn');
+    r = play(4, 'gold');
+    ok(r.kind === 'better' && r.best === 'gold' && r.before === 'bronze' && g.marks.den1.levels[4] === 'gold' && next() === 2, 'a better result replaces the mark');
+    r = play(2, 'bronze');
+    ok(r.kind === 'same' && r.medal === 'bronze' && r.best === 'silver' && g.marks.den1.levels[2] === 'silver' && next() === 2, 'a worse result never lowers a mark, and the one level not yet gold is offered until it is');
+    r = play(2, 'gold');
+    ok(r.kind === 'better' && R.best(ds, g.marks.den1).every(m => m === 'gold') && next() === 3, 'and once it is gold the turns go on from there');
+    ok(earnedPrint(g) === was, 'none of that touched the scale, the sparks or the level of the next den');
+  }
+  // the level first played: its scale counts as its result, a replay there can better the mark but never the scale
+  {
+    const g = gameWith(3, 'bronze'), ds = g.dens.den1, was = earnedPrint(g);
+    [4, 2, 1, 0].forEach(level => R.keep(g.marks, den1, ds, level, 'gold'));
+    ok(R.next(den1, ds, g.marks.den1) === 3 && R.label(den1, ds, g.marks.den1) === 'Play Halfway Crossing again for a better mark', 'a bronze scale\'s own level is offered once the others are beaten');
+    let r = R.keep(g.marks, den1, ds, 3, 'silver');
+    ok(r.kind === 'better' && r.before === 'bronze' && r.best === 'silver' && ds.medal === 'bronze' && earnedPrint(g) === was, 'a better mark at the scale\'s level leaves the scale as it was');
+    const h = gameWith(3, 'gold'), hs = h.dens.den1;
+    r = R.keep(h.marks, den1, hs, 3, 'bronze');
+    ok(r.kind === 'same' && r.best === 'gold' && R.best(hs, h.marks.den1)[3] === 'gold' && hs.medal === 'gold', 'a poor replay at a gold scale\'s level still shows gold there');
+  }
+  // nonsense is refused and writes nothing
+  {
+    const marks = {}, ds = rec(2, 'gold');
+    ok(R.keep(marks, den1, ds, 5, 'gold') === null && R.keep(marks, den1, ds, -1, 'gold') === null && R.keep(marks, den1, ds, 1.5, 'gold') === null && R.keep(marks, den1, ds, 3, 'platinum') === null &&
+      R.keep(marks, den1, rec(2, null), 3, 'gold') === null && R.keep(null, den1, ds, 3, 'gold') === null && R.keep(marks, null, ds, 3, 'gold') === null && same(marks, {}), 'a mark for no level, no medal or no finished den is not kept');
+    // a damaged entry is rebuilt, not trusted
+    const odd = { den1: { levels: 'gold', last: 9 } };
+    const r = R.keep(odd, den1, ds, 3, 'silver');
+    ok(r && r.kind === 'first' && same(odd.den1, { levels: [null, null, null, 'silver', null], last: 3 }), 'a damaged entry is rebuilt when a mark is kept');
+  }
+
+  // mending what a saved game holds
+  {
+    const dens = {}; H.DENS.forEach(d => { dens[d.id] = rec(1, 'gold'); });
+    dens.den2 = rec(null, null);                                    // not finished
+    const good = { den1: { levels: [null, 'silver', null, 'gold', 'bronze'], last: 4 }, ring3: { levels: ['gold', null, null, null, null], last: 0 } };
+    const back = R.mend(JSON.parse(JSON.stringify(good)), dens);
+    ok(same(back, good) && back.den1 !== good.den1 && same(R.mend(back, dens), good), 'saved marks come back as they were, however often they are mended');
+    ok([undefined, null, 0, 7, 'marks', true, [], [good], () => 1].every(x => same(R.mend(x, dens), {})) && same(R.mend(good, undefined), {}) && same(R.mend(good, {}), {}), 'a game saved before replays, or with no dens, has no marks');
+    const junk = JSON.parse('{"den1":{"levels":["gold","platinum",3,null,"bronze","gold","gold"],"last":9},"den2":{"levels":["gold",null,null,null,null],"last":0},"den3":{"levels":{"0":"gold"},"last":0},' +
+      '"den4":{"levels":[null,null,null,null,null],"last":2},"den5":"gold","elder":{"levels":["gold","gold","gold","gold","gold"],"last":1},"nowhere":{"levels":["gold"],"last":0},' +
+      '"forge1":{"levels":[null,"silver"],"last":"1"},"forge2":{"levels":["bronze",null,null,null,null],"last":3},"forge3":{"levels":[null,null,"gold"],"last":2.5},"forge4":[["gold"]],"__proto__":{"levels":["gold"]},"constructor":{"levels":["gold"]}}');
+    const mended = R.mend(junk, dens);
+    ok(same(mended, {
+      den1: { levels: ['gold', null, null, null, 'bronze'], last: null },
+      forge1: { levels: [null, 'silver', null, null, null], last: null },
+      forge2: { levels: ['bronze', null, null, null, null], last: null },
+      forge3: { levels: [null, null, 'gold', null, null], last: null }
+    }), 'damaged marks are mended, not trusted: ' + JSON.stringify(mended));
+    ok(Object.keys(mended).every(id => mended[id].levels.length === L && R.next(H.denById(id), dens[id], mended[id]) >= 0), 'and what is left can be played on from');
+  }
+
+  // how far the replays have got, for the journal
+  {
+    const g = gameWith(2, 'silver');
+    ok(same(R.count(g), { beaten: 25, of: 125, marks: 0 }) && R.sum(g) === '' && same(R.count({}), { beaten: 0, of: 125, marks: 0 }) && R.sum({}) === '' && R.sum(undefined) === '', 'before any den is played again the journal says nothing of it');
+    R.keep(g.marks, den1, g.dens.den1, 3, 'gold'); R.keep(g.marks, den1, g.dens.den1, 4, 'bronze'); R.keep(g.marks, skill[7], g.dens[skill[7].id], 3, 'silver'); R.keep(g.marks, den1, g.dens.den1, 3, 'silver');
+    ok(same(R.count(g), { beaten: 28, of: 125, marks: 3 }) && R.sum(g) === 'With dens played again, 28 of 125 levels of numbers are beaten.', 'levels beaten are counted once each, scales included');
+    ok(H.cloud.print(g) !== H.cloud.print(gameWith(2, 'silver')), 'a mark changes the saved game\'s fingerprint, so it is saved');
+    const full = gameWith(0, 'gold');
+    skill.forEach(d => { for (let i = 1; i < L; i++) R.keep(full.marks, d, full.dens[d.id], i, 'gold'); });
+    ok(R.count(full).beaten === 125 && R.count(full).marks === 100 && H.shop.earned(full) === H.shop.earned(gameWith(0, 'gold')), 'every level of every den beaten earns no sparks: the shop stays in balance');
+  }
+
+  // the words
+  {
+    const res = (kind, medal, best, left, level) => ({ kind, medal, best, left, level, before: null });
+    const said = [R.hello(den1, true), R.hello(den1, false), R.note(3), R.said(['gold', null, 'silver', null, 'bronze']), R.sum(gameWith(1, 'gold'))];
+    skill.forEach(d => {
+      said.push(R.back(d), R.hello(d, true), R.hello(d));
+      ['gold', 'silver', 'bronze'].forEach(m => { for (let left = 0; left < L - 1; left++) said.push(R.told('Zuzu', d, res('first', m, m, left, left))); said.push(R.told('Zuzu', d, res('better', m, m, 0, 2)), R.told('Zuzu', d, res('same', 'bronze', m, 0, 4))); });
+      said.push(R.label(d, rec(0, 'gold')), R.label(d, rec(4, 'bronze'), { levels: ['gold', 'gold', 'gold', 'gold', null], last: 0 }), R.label(d, rec(4, 'gold'), { levels: ['gold', 'gold', 'gold', 'gold', null], last: 0 }));
+    });
+    ok(said.every(x => typeof x === 'string' && x.indexOf(LONG) < 0 && !/undefined|NaN|null|  /.test(x)), 'everything said about playing again reads cleanly');
+    ok(R.note(0) === ', again at level 1' && R.note(4) === ', again at level 5', 'the den\'s tools name the level being played again');
+    ok(R.hello(den1, true) === 'Halfway Crossing can be played again with new numbers. Your scales are safe: playing again only adds a mark for that level.' &&
+      R.hello(den1, false) === 'Halfway Crossing can be played again. Your scales are safe: playing again only adds a mark for that level.', 'the first offer of a sitting says that the scales are safe, and promises new numbers only when they are new');
+    ok(R.told('Zuzu', den1, res('first', 'gold', 'gold', 3, 2)) === 'Zuzu earned a gold mark at Halfway Crossing, for level 3 numbers! Three more levels are still to try here.' &&
+      R.told('Zuzu', den1, res('first', 'silver', 'silver', 1, 0)) === 'Zuzu earned a silver mark at Halfway Crossing, for level 1 numbers! One more level is still to try here.' &&
+      R.told('Zuzu', den1, res('first', 'bronze', 'bronze', 0, 4)) === 'Zuzu earned a bronze mark at Halfway Crossing, for level 5 numbers! Every level here is beaten.', 'a first mark names the den, the level and what is left');
+    ok(R.told('Zuzu', den1, res('better', 'gold', 'gold', 0, 1)) === 'A better mark! Level 2 at Halfway Crossing is gold now.' &&
+      R.told('Zuzu', den1, res('same', 'bronze', 'silver', 0, 1)) === 'Solved again! The best for level 2 at Halfway Crossing is still silver.', 'a later replay says whether the mark got better');
+    ok(R.back(den1) === 'Halfway Crossing is just as it was: the bridge is whole.' && /the ring is alight\.$/.test(R.back(H.denById('ring1'))) && /its fountain runs\.$/.test(R.back(H.denById('court1'))) && /the balance is in flower\.$/.test(R.back(H.denById('bal1'))) && /the bridge is whole\.$/.test(R.back(H.denById('forge1'))),
+      'leaving early says that the den is as it was, in the words of its isle');
+    ok(R.said(['gold', null, 'silver', null, 'bronze']) === 'Best at each level of numbers: level 1 gold, level 2 not played yet, level 3 silver, level 4 not played yet, level 5 bronze', 'the journal\'s coins can be read out');
+  }
+  const page = require('fs').readFileSync(path.join(dir, 'index.html'), 'utf8');
+  ok(page.indexOf('js/replay.js') > page.indexOf('js/weigh.js') && page.indexOf('js/replay.js') < page.indexOf('js/main.js'), 'the page loads the replay rules before the game starts');
+  ok(/Any finished den, except an Elder's, can be played again from its stone/.test(page) && /it never changes the scale, the sparks or the dragon/.test(page), 'the grown-ups are told how playing again works');
+  console.log('playing again:', runs, 'runs of four replays (25 dens, 5 first levels, 3 scales), each in the promised order with nothing earned changed | longest offer: "' + longest + '" (' + longest.length + ' letters)');
 }
 
 // ---------- the villages: who lives where, what they say, and the ways they point ----------

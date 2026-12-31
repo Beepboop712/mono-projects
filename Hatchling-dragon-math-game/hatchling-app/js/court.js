@@ -26,7 +26,7 @@
   /* ---------- starting and leaving ---------- */
   C.start = function (den) {
     if (C.active || H.puzzle.active || H.beam.active || (H.weigh && H.weigh.active)) return false;
-    var st = H.state, ds = st.dens[den.id], court = den.court, p = H.player;
+    var st = H.state, ds = H.replay.record(den), court = den.court, p = H.player;      // the den's own record, or a replay's
     if (ds.beatsDone >= den.beats.length) { H.denComplete(den); return false; }
     if (ds.level == null) {
       /* First visit: fix this court's numbers from how the last den went. */
@@ -61,6 +61,7 @@
     H.dragon.follow();
     H.player.frozen = false;
     H.setMode('play');
+    H.replay.end(s.den);                      // a court that was being played again goes back to how it was
     H.refreshDens();
     H.save();
   };

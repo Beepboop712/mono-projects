@@ -312,6 +312,10 @@ body.touch .keys.for-touch { display: grid; }
 .skills b { display: block; font: 21px/1.15 var(--display); font-weight: 400; }
 .skills small { display: block; color: var(--dim); font-size: 15px; line-height: 1.25; }
 .skills .stat { font-size: 15px; line-height: 1.25; text-align: right; color: var(--dim); }
+/* A finished den's five levels of numbers: a small coin for each, in the colour of the best result there */
+.pips { display: flex; justify-content: flex-end; gap: 4px; margin-top: 5px; }
+.scale.pip { display: grid; place-items: center; flex: none; padding-top: 1px; font: 700 12px/1 var(--body); font-style: normal; font-variant-numeric: tabular-nums; color: var(--dim); }
+.scale.pip.gold, .scale.pip.silver, .scale.pip.bronze { color: var(--navy); }
 /* The journal's list of wonders the villagers have told */
 .wonders { display: grid; gap: 7px; }
 .wonder-lede { color: var(--dim); font-size: 16px; }
@@ -455,6 +459,7 @@ body.touch .keys.for-touch { display: grid; }
   .tag.ask { font-size: 21px; padding: 2px 9px 1px; }
   .skills li { grid-template-columns: 21px minmax(0, 1fr); }
   .skills .stat { grid-column: 2; text-align: left; }
+  .pips { justify-content: flex-start; }
 }
 
 /* A screen taller than it is wide (a tablet held upright) has no room for a panel at the side.

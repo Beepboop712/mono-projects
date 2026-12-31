@@ -30,7 +30,7 @@
   /* ---------- starting and leaving ---------- */
   B.start = function (den) {
     if (B.active || H.puzzle.active || H.beam.active || H.court.active) return false;
-    var st = H.state, ds = st.dens[den.id], site = den.balance, p = H.player;
+    var st = H.state, ds = H.replay.record(den), site = den.balance, p = H.player;      // the den's own record, or a replay's
     if (ds.beatsDone >= den.beats.length) { H.denComplete(den); return false; }
     if (ds.level == null) {
       /* First visit: fix this balance's numbers from how the last den went. */
@@ -65,6 +65,7 @@
     H.dragon.follow();
     H.player.frozen = false;
     H.setMode('play');
+    H.replay.end(s.den);                      // a balance that was being played again goes back to how it was
     H.refreshDens();
     H.save();
   };

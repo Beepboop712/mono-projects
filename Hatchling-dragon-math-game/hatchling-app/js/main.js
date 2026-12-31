@@ -20,6 +20,7 @@
      told: which telling of the rules for earning sparks this game has been given (see shop.js).
      ended: how many Elders were awake when the Gathering (ending.js) was seen, or 0 if it has not been.
      folk: which villagers have been met, and which of their wonders have been heard.
+     marks: for each den that has been played again, the best result at each level of numbers (see replay.js).
      id: which game this is, so that two copies of one game can be told from two different games.
      savedAt: when it last changed, which says which of two copies is the newer. */
   function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
@@ -28,7 +29,7 @@
     H.DENS.forEach(function (d) { dens[d.id] = { level: null, beatsDone: 0, mistakes: 0, maxHint: 0, medal: null, fills: [] }; });
     return {
       v: 1, id: newId(), name: 'Ember', started: false, math: 1, level: 1, dens: dens, sparks: [], bonus: 0, awake: W.ISLES.map(function () { return false; }), road: false, forge: false, beam: false, scale: false, balance: false,
-      time: 0, sound: true, music: true, pos: null, away: null, ended: 0, dunked: false, singed: false, shop: H.shop.fresh(), folk: H.folk.fresh(), told: H.shop.EARN.rules, savedAt: 0
+      time: 0, sound: true, music: true, pos: null, away: null, ended: 0, dunked: false, singed: false, shop: H.shop.fresh(), folk: H.folk.fresh(), marks: H.replay.fresh(), told: H.shop.EARN.rules, savedAt: 0
     };
   }
   function validState(s) { return !!s && s.v === 1 && !!s.dens && Array.isArray(s.sparks); }
@@ -51,6 +52,7 @@
     s.shop = H.shop.mend(s.shop);
     s.away = H.shop.mendAway(s.away);                             // where the child flew home from, if they did; older games have none
     s.folk = H.folk.mend(s.folk);                                 // games saved before there were villages
+    s.marks = H.replay.mend(s.marks, s.dens);                     // games saved before dens could be played again have no marks
     if (typeof s.bonus !== 'number') s.bonus = 0;
     s.ended = H.ending.mend(s.ended);                             // how many Elders were awake when the Gathering was seen: older games have not seen it
     if (typeof s.told !== 'number') s.told = 1;                   // a game from before wonders and Elders paid: it is told once, on its next visit
@@ -115,6 +117,7 @@
   H.save = function () {
     var st = H.state, p = H.player, print, n;
     if (!st || !st.started) return;
+    H.replay.bank();                                              // a den played again to its end: its mark is kept from this moment
     if (p && H.mode === 'play') st.pos = { x: Math.round(p.safe.x * 10) / 10, z: Math.round(p.safe.z * 10) / 10 };
     print = H.cloud.print(st);
     if (print !== savedPrint) { savedPrint = print; st.savedAt = Date.now(); }
@@ -184,17 +187,24 @@
     var st = H.state;
     H.sparks.forEach(function (s) { s.taken = st.sparks.indexOf(s.id) >= 0; s.mesh.visible = !s.taken && (!s.road || st.road); });
   }
+  /* Set one den out in the world: at one level of numbers, with so many of its problems solved and, on a bridge,
+     these planks or chains in its holes. */
+  H.layDen = function (den, level, beats, fills) {
+    if (den.ring) { den.ring.setLevel(level); den.ring.setDone(beats); return; }
+    if (den.court) { den.court.level = level; den.court.setDone(beats); return; }
+    if (den.balance) { den.balance.level = level; den.balance.setDone(beats); return; }
+    den.bridge.setLevel(level);
+    (fills || []).forEach(function (f) { var g = den.bridge.gaps[f[0]]; if (g) den.bridge.fill(g, f[1], f[2]); });
+  };
+  /* Set a den out as the saved game has it. A den not yet visited shows what it would hold today. */
+  H.showDen = function (den) {
+    var st = H.state, ds = st.dens[den.id];
+    H.layDen(den, ds.level == null ? st.level : ds.level, ds.beatsDone, ds.fills);
+  };
   function applyState() {
     var st = H.state;
     H.isleNow = W.isleOf(H.player.x);
-    H.DENS.forEach(function (den) {
-      var ds = st.dens[den.id], level = ds.level == null ? st.level : ds.level;      // a den not yet visited shows what it would hold today
-      if (den.ring) { den.ring.setLevel(level); den.ring.setDone(ds.beatsDone); return; }
-      if (den.court) { den.court.level = level; den.court.setDone(ds.beatsDone); return; }
-      if (den.balance) { den.balance.level = level; den.balance.setDone(ds.beatsDone); return; }
-      den.bridge.setLevel(level);
-      (ds.fills || []).forEach(function (f) { var g = den.bridge.gaps[f[0]]; if (g) den.bridge.fill(g, f[1], f[2]); });
-    });
+    H.DENS.forEach(function (den) { H.showDen(den); });
     H.elders.forEach(function (e, i) { e.set(st.awake[i] ? 1 : 0); });
     H.roads.forEach(function (r) { r.set(st.road ? 1 : 0); });
     showSparks();
@@ -310,7 +320,7 @@
 
   /* ---------- what happens as the child walks about ---------- */
   function interactions(dt) {
-    var p = H.player, st = H.state, ui = H.ui, best = null, bd = 3.7, label = null, action = null, i, s, d;
+    var p = H.player, st = H.state, ui = H.ui, best = null, bd = 3.7, label = null, action = null, again, i, s, d;
     /* Every Elder is awake and the child has come home: the Gathering begins. */
     if (H.ending.due(st) && p.onGround && !p.frozen && H.isleNow === 0 && Math.hypot(p.x - H.egg.x, p.z - H.egg.z) < 13) { ui.prompt(null); H.ending.start(false); return; }
     for (i = 0; i < H.stones.length; i++) {
@@ -338,6 +348,9 @@
         else if (bal) label = (ds.beatsDone > 0 ? 'Go on weighing at ' : 'Weigh the pods at ') + den.name;
         else label = (ds.beatsDone > 0 ? 'Go on mending ' : 'Wake the den at ') + den.name;
         action = function () { if (ring) H.beam.start(den); else if (court) H.court.start(den); else if (bal) H.weigh.start(den); else H.puzzle.start(den, best.side); };
+      } else if ((again = H.replay.offer(den))) {                    // a finished den can be played again, with another level's numbers
+        label = again;
+        action = function () { H.replay.start(den, best.side); };
       }
     }
     /* A trader's stall: the trader calls out the first time the child comes close (closer than the nest,
@@ -401,8 +414,7 @@
   H.denComplete = function (den) {
     var st = H.state, ds = st.dens[den.id], name = st.name;
     if (ds.medal) return;
-    /* Gold: no misses and no hints. Silver: a couple of misses or one nudge. Bronze: solved with more help. */
-    var medal = (ds.mistakes === 0 && ds.maxHint === 0) ? 'gold' : ((ds.mistakes <= 2 && ds.maxHint <= 1) ? 'silver' : 'bronze');
+    var medal = H.medalFor(ds.mistakes, ds.maxHint);              // gold, silver or bronze: the rule is in replay.js, which uses it for marks too
     ds.medal = medal;
     st.bonus += medal === 'gold' ? 10 : (medal === 'silver' ? 6 : 3);
     /* The next den's numbers follow from this one: stretch after gold, gentler after bronze. */
@@ -754,7 +766,7 @@
 
   function boot(hot) {
     canvas = $('view');
-    if (!THREE || !H.initWorld || !H.ui || !H.music || !H.wear || !H.nest || !H.ending || !H.cloud || !H.beam || !H.court || !H.weigh || !H.folk) { fail('The 3D engine did not load. Check your connection, then reload the page.'); return; }
+    if (!THREE || !H.initWorld || !H.ui || !H.music || !H.wear || !H.nest || !H.ending || !H.replay || !H.cloud || !H.beam || !H.court || !H.weigh || !H.folk) { fail('The 3D engine did not load. Check your connection, then reload the page.'); return; }
     try { H.initWorld(canvas); }
     catch (e) { fail('This browser could not start 3D graphics. Try a recent version of Chrome, Edge, Safari or Firefox.'); return; }
     H.reducedMotion = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
