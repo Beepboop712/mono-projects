@@ -268,7 +268,7 @@
     var ember = H.halo(0xff8a3d, 2.4, 0.5, true);
     ember.position.set(0, 0, 0.12);
     inner.add(ember);
-    return { group: g, inner: inner, head: head, wingL: wingL, wingR: wingR, tail: tail, plates: plates, ember: ember };
+    return { group: g, inner: inner, head: head, wingL: wingL, wingR: wingR, tail: tail, plates: plates, ember: ember, wingMats: [wingM, wingDark] };
   }
 
   /* When a tree or a cliff hides the child or the hatchling, a dark shape shows through, so nobody gets lost.
@@ -319,6 +319,8 @@
       follow: function () { d.mode = 'follow'; d.resting = false; d.look = null; },
       show: function (on) { dm.group.visible = on; },
       setSize: function (s) { d.size = s; dm.group.scale.setScalar(s); },
+      /* After the Gathering its wings are gold: it is a hatchling no longer. */
+      setGrown: function (on) { dm.wingMats[0].color.setHex(on ? 0xffc93d : 0x2bb6a6); dm.wingMats[1].color.setHex(on ? 0xe0902a : 0x1f8f8a); },
       setPlates: function (medals) {
         dm.plates.forEach(function (p, i) {
           p.mat.color.setHex(MEDAL_HEX[medals[i]] || 0xb5623f);

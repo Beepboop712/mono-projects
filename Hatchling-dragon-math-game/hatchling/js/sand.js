@@ -351,5 +351,5 @@
   H.DENS.forEach(function (den) { if (den.isle == null) { den.isle = 3; den.power = 'scale'; } });
   H.densOn(3, 'den').forEach(function (den, i) { den.slot = i; });
 
-  H.ISLE_TEXT.push({ name: 'Saffron Sands', power: 'Scale', line: 'Ratios and percent, in tiles of sky and sun' });
+  H.ISLE_TEXT.push({ name: 'Saffron Sands', power: 'Scale', line: 'Ratios and percent, in tiles of sky and sun', did: 'measured' });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -378,6 +378,7 @@
       H.save();
     });
   }
+  nest.travel = travel;                          // the rides after the ending go the same way
   /* Fly home to the nest, remembering the spot left behind; or, at home, fly back to that spot. */
   nest.fly = function () {
     var st = H.state, p = H.player, a = st.away, name = st.name;

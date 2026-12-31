@@ -354,5 +354,5 @@
   H.DENS.forEach(function (den) { if (den.isle == null) { den.isle = 2; den.power = 'beam'; } });
   H.densOn(2, 'den').forEach(function (den, i) { den.slot = i; });
 
-  H.ISLE_TEXT.push({ name: 'Lantern Wood', power: 'Beam', line: 'Turns and angles, by the light of a beam' });
+  H.ISLE_TEXT.push({ name: 'Lantern Wood', power: 'Beam', line: 'Turns and angles, by the light of a beam', did: 'aimed' });
 })(typeof window !== 'undefined' ? window : globalThis);

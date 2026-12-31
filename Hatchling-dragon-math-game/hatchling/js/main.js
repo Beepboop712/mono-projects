@@ -18,6 +18,7 @@
      balance: it has reached Jade Jungle.
      away: where the child was standing when they flew home to the nest, so that they can fly back.
      told: which telling of the rules for earning sparks this game has been given (see shop.js).
+     ended: how many Elders were awake when the Gathering (ending.js) was seen, or 0 if it has not been.
      folk: which villagers have been met, and which of their wonders have been heard.
      id: which game this is, so that two copies of one game can be told from two different games.
      savedAt: when it last changed, which says which of two copies is the newer. */
@@ -27,7 +28,7 @@
     H.DENS.forEach(function (d) { dens[d.id] = { level: null, beatsDone: 0, mistakes: 0, maxHint: 0, medal: null, fills: [] }; });
     return {
       v: 1, id: newId(), name: 'Ember', started: false, math: 1, level: 1, dens: dens, sparks: [], bonus: 0, awake: W.ISLES.map(function () { return false; }), road: false, forge: false, beam: false, scale: false, balance: false,
-      time: 0, sound: true, music: true, pos: null, away: null, dunked: false, singed: false, shop: H.shop.fresh(), folk: H.folk.fresh(), told: H.shop.EARN.rules, savedAt: 0
+      time: 0, sound: true, music: true, pos: null, away: null, ended: 0, dunked: false, singed: false, shop: H.shop.fresh(), folk: H.folk.fresh(), told: H.shop.EARN.rules, savedAt: 0
     };
   }
   function validState(s) { return !!s && s.v === 1 && !!s.dens && Array.isArray(s.sparks); }
@@ -51,6 +52,7 @@
     s.away = H.shop.mendAway(s.away);                             // where the child flew home from, if they did; older games have none
     s.folk = H.folk.mend(s.folk);                                 // games saved before there were villages
     if (typeof s.bonus !== 'number') s.bonus = 0;
+    s.ended = H.ending.mend(s.ended);                             // how many Elders were awake when the Gathering was seen: older games have not seen it
     if (typeof s.told !== 'number') s.told = 1;                   // a game from before wonders and Elders paid: it is told once, on its next visit
     if (typeof s.time !== 'number') s.time = 0;
     if (typeof s.id !== 'string' || !s.id) s.id = newId();        // games saved before there were ids
@@ -174,7 +176,10 @@
     p.staminaMax = 100 + 20 * (a + b + c + d + e) + 40 * st.awake.filter(Boolean).length;
     H.dragon.setSize(0.9 + 0.08 * a + 0.04 * (b + c + d) + 0.02 * e + (st.awake[0] ? 0.35 : 0) + (st.awake[1] ? 0.2 : 0) + (st.awake[2] ? 0.2 : 0) + (st.awake[3] ? 0.2 : 0) + (st.awake[4] ? 0.1 : 0));
     H.dragon.setPlates(H.DENS.filter(function (d) { return d.kind === 'den'; }).map(function (d) { return st.dens[d.id].medal; }));
+    H.dragon.setGrown(H.ending.seen(st));
   }
+  /* For the ending: show again what follows from the saved game. */
+  H.refreshState = function () { derived(); H.ui.setObjective(objectiveText()); };
   function showSparks() {
     var st = H.state;
     H.sparks.forEach(function (s) { s.taken = st.sparks.indexOf(s.id) >= 0; s.mesh.visible = !s.taken && (!s.road || st.road); });
@@ -204,7 +209,9 @@
 
   function objectiveText() {
     var st = H.state, i = H.isleNow, n = H.scalesOn(i);
-    if (st.awake.every(Boolean)) return 'All five Elders are awake. The isles are yours.';
+    if (st.awake.every(Boolean)) {
+      return H.ending.due(st) ? 'The Elders are gathering at your nest. Fly home from your journal.' : 'The isles are yours. Ride ' + st.name + ' anywhere from your journal.';
+    }
     if (st.awake[i]) {
       /* Name the nearest isle each way that still has an Elder asleep. */
       var here = W.ISLES[i].cx, left = W.ISLES.filter(function (I) { return !st.awake[I.id]; }).sort(function (p, q) { return Math.abs(p.cx - here) - Math.abs(q.cx - here); });
@@ -253,6 +260,7 @@
      towards the nearest isle that still has dens. */
   function updateGuide() {
     var st = H.state, p = H.player, here = H.isleNow, den = nextDen(here), best = null, bd = Infinity, goal = -1, gd = Infinity, R = null, next, step, from, to;
+    if (H.ending.due(st)) { H.guideTarget = here === 0 ? { x: H.egg.x, y: H.egg.y + 1.2, z: H.egg.z } : null; return; }      // every Elder is awake: the way is home
     if (!den) {
       W.ISLES.forEach(function (I) {             // the nearest isle with something left to do
         var d = Math.abs(I.cx - p.x);
@@ -303,6 +311,8 @@
   /* ---------- what happens as the child walks about ---------- */
   function interactions(dt) {
     var p = H.player, st = H.state, ui = H.ui, best = null, bd = 3.7, label = null, action = null, i, s, d;
+    /* Every Elder is awake and the child has come home: the Gathering begins. */
+    if (H.ending.due(st) && p.onGround && !p.frozen && H.isleNow === 0 && Math.hypot(p.x - H.egg.x, p.z - H.egg.z) < 13) { ui.prompt(null); H.ending.start(false); return; }
     for (i = 0; i < H.stones.length; i++) {
       s = H.stones[i]; d = Math.hypot(p.x - s.x, p.z - s.z);
       if (d < bd && Math.abs(p.y - s.y) < 3) { bd = d; best = s; }
@@ -486,6 +496,9 @@
     H.setMode('play');
     H.ui.setObjective(objectiveText());
     H.save();
+    if (H.ending.due(H.state)) {
+      H.wait(1.8, function () { if (H.mode === 'play' && H.ending.due(H.state)) H.ui.say(H.state.name, 'Listen. The Elders are calling you home. Open your journal and fly to the nest.', 9); });
+    }
   };
 
   /* For grown-ups reviewing the game (buttons in the journal): raise the roads and stand on another isle's beach. */
@@ -549,6 +562,7 @@
       else if (st.road && !st.beam) H.ui.say(name, 'Welcome back. A second road of black stone has risen in the west. It leads to Lantern Wood, where ' + name + ' can try a new breath: Beam.', 9);
       else if (st.road && !st.scale) H.ui.say(name, 'Welcome back. A third road leads on from the far shore of Lantern Wood to Saffron Sands, where ' + name + ' can try a new breath: Scale.', 9);
       else if (st.road && !st.balance) H.ui.say(name, 'Welcome back. A fourth road leads on from the far shore of Saffron Sands to Jade Jungle, where ' + name + ' can try a new breath: Balance.', 9);
+      else if (H.ending.due(st)) H.ui.say(name, 'Welcome back. Every Elder is awake, and they are gathering at your nest. Open your journal and fly home.', 9);
       else H.ui.say(name, 'Welcome back. ' + name + ' is glad to see you.', 5);
       /* A game from before wonders and Elders paid finds its purse heavier. It is told why, once. */
       if (st.told < H.shop.EARN.rules) {
@@ -586,6 +600,7 @@
     leaveDen();
     H.shop.close();
     H.folk.close();
+    H.ending.stop();
     H.ui.closeJournal(); H.ui.closeDream();
     H.state = state;
     savedPrint = H.cloud.print(state);
@@ -694,6 +709,7 @@
     H.updateDragon(dt, clock);
     H.wear.update(dt, clock);
     H.nest.update(dt, clock);
+    H.ending.update(dt, clock);
     H.folk.update(dt);
     H.updateTweens(dt);
     H.updateCamera(dt, clock);
@@ -738,7 +754,7 @@
 
   function boot(hot) {
     canvas = $('view');
-    if (!THREE || !H.initWorld || !H.ui || !H.music || !H.wear || !H.nest || !H.cloud || !H.beam || !H.court || !H.weigh || !H.folk) { fail('The 3D engine did not load. Check your connection, then reload the page.'); return; }
+    if (!THREE || !H.initWorld || !H.ui || !H.music || !H.wear || !H.nest || !H.ending || !H.cloud || !H.beam || !H.court || !H.weigh || !H.folk) { fail('The 3D engine did not load. Check your connection, then reload the page.'); return; }
     try { H.initWorld(canvas); }
     catch (e) { fail('This browser could not start 3D graphics. Try a recent version of Chrome, Edge, Safari or Firefox.'); return; }
     H.reducedMotion = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
