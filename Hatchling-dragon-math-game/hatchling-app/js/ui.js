@@ -51,7 +51,7 @@
         else if (name === 'thunk') { T(130, 70, 0.16, 'sine', 0.4); N(0.08, 0.2, 700); }
         else if (name === 'good') [523, 659, 784, 1047].forEach(function (f, i) { T(f, f, 0.2, 'triangle', 0.15, 0.1 + i * 0.09); });
         else if (name === 'medal') [523, 659, 784, 1047, 1319, 1568].forEach(function (f, i) { T(f, f, 0.3, 'triangle', 0.15, i * 0.11); });
-        else if (name === 'no') T(190, 130, 0.22, 'sawtooth', 0.12);
+        else if (name === 'no') { T(392, 392, 0.09, 'triangle', 0.13); T(311, 311, 0.15, 'triangle', 0.12, 0.1); }      // two soft falling notes for "that does not fit"; the low buzz used before sounded rude to children
         else if (name === 'splash') N(0.45, 0.4, 1500);
         else if (name === 'sizzle') { N(0.55, 0.3, 5200); T(240, 90, 0.4, 'sawtooth', 0.05); }
         else if (name === 'coin') { T(988, 988, 0.08, 'triangle', 0.14); T(1319, 1319, 0.24, 'triangle', 0.14, 0.07); }
@@ -271,7 +271,7 @@
   ui.showBench = function (on) { $('bench').hidden = !on; };
   ui.benchSetup = function (o) {
     $('bench-title').textContent = o.title;
-    $('bench-step').textContent = o.step;
+    $('bench-step').textContent = o.step + (H.replay.playing() < 0 ? '' : H.replay.note(H.replay.playing()));      // a den being played again says so, and at which level
     $('bridge-tools').hidden = !!(o.ring || o.court || o.weigh); $('ring-tools').hidden = !o.ring; $('court-tools').hidden = !o.court; $('weigh-tools').hidden = !o.weigh;
     $('btn-all').hidden = !!(o.ring || o.court || o.weigh);
     ui.hintName = o.name;
@@ -469,12 +469,19 @@
 
   /* ---------- journal and finale ---------- */
   var MEDAL_TEXT = { gold: 'Gold: first try, no hints', silver: 'Silver: a slip or a nudge', bronze: 'Bronze: solved with help' };
+  /* A finished den's five levels of numbers, each a small coin in the colour of the best result there:
+     the scale for the level first played, and a mark for every level it has been played again at. */
+  function levelPips(best) {
+    return '<span class="pips" role="img" aria-label="' + H.escapeHTML(H.replay.said(best)) + '">' +
+      best.map(function (m, i) { return '<i class="scale pip ' + (m || '') + '">' + (i + 1) + '</i>'; }).join('') + '</span>';
+  }
   function skillRows(withStats, isle) {
     return H.densOn(isle).map(function (den) {
       var ds = H.state.dens[den.id], stat;
       if (ds.medal) {
         stat = MEDAL_TEXT[ds.medal];
         if (withStats) stat += '<br>' + ds.mistakes + (ds.mistakes === 1 ? ' miss' : ' misses') + ', ' + (ds.maxHint ? 'hint level ' + ds.maxHint : 'no hints') + ', ' + 'level ' + (ds.level + 1) + ' numbers';
+        if (withStats && H.replay.can(den, ds)) stat += levelPips(H.replay.best(ds, H.state.marks[den.id]));
       } else stat = ds.beatsDone > 0 ? 'Started' : 'Not found yet';
       return '<li><i class="scale ' + (ds.medal || '') + '"></i><div><b>' + H.escapeHTML(den.skill) + '</b><small>' +
         H.escapeHTML(den.name + '. ' + den.detail + ' ' + den.grade + '.') + '</small></div><div class="stat">' + stat + '</div></li>';
@@ -482,7 +489,8 @@
   }
   ui.openJournal = function () {
     var st = H.state, n = H.scales(), all = H.DENS.filter(function (d) { return d.kind === 'den'; }).length, mins = Math.round(st.time / 60);
-    $('journal-lede').textContent = st.name + ' has ' + n + ' of ' + all + ' scales and ' + H.sparkCount() + ' sparks to spend, after ' + mins + (mins === 1 ? ' minute' : ' minutes') + ' of play.';
+    var again = H.replay.sum(st);                                // how far playing dens again has got, once there is something to say
+    $('journal-lede').textContent = st.name + ' has ' + n + ' of ' + all + ' scales and ' + H.sparkCount() + ' sparks to spend, after ' + mins + (mins === 1 ? ' minute' : ' minutes') + ' of play.' + (again ? ' ' + again : '');
     $('btn-outfit').hidden = H.mode !== 'play';
     /* After the Gathering the dragon carries the child to any isle. */
     $('ride-row').hidden = !(H.mode === 'play' && H.ending.seen(st));
