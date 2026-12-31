@@ -93,7 +93,7 @@ served from the root of its own address:
 
 Seen while checking, in the game itself and left as it is:
 
-- A phone held sideways is not laid out for: panels overlap there with or without this build.
+- A phone held sideways has no layout of its own: there the game shows a card that asks for the phone to be turned upright.
 
 Three other things seen then have since been fixed in the game, and checked at these sizes in the desktop
 preview only:
