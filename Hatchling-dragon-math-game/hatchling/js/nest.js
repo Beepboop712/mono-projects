@@ -1,10 +1,11 @@
 /* The nest on the beach, and the things the traders sell for it.
 
-   Every game begins at the nest on Meadow Isle's beach. Eight things can be bought for it at the stalls of the five
+   Every game begins at the nest on Meadow Isle's beach. Ten things can be bought for it at the stalls of the seven
    isles, so that it fills with keepsakes of the journey: a string of lanterns, a banner with the hatchling's name, a
    perch the dragon rests on, a shelf that shows every scale earned, a fire bowl that burns in the colour of the
-   dragon's fire, a weather vane that turns an eighth of a turn at a time, a rug woven like a tile court, and pots of
-   orchids. Each has a place of its own, and can be put out or packed away at the nest. None of them changes the math.
+   dragon's fire, a weather vane that turns an eighth of a turn at a time, a rug woven like a tile court, pots of
+   orchids, an ice lantern and a sandcastle. Each has a place of its own, and can be put out or packed away at the nest.
+   None of them changes the math.
 
    Because the nest is a long walk from the later isles, the journal can fly the child home and back again.
 
@@ -19,7 +20,7 @@
   var sample = null, holding = false, shelfSaid = false, sig = '', sigT = 0, drawn = null, nameTex = null, nameCv = null;
   var fireOuter, fireInner, coalMat, fireGlow;
   var MEDAL = { gold: 0xffd24a, silver: 0xe1e8ee, bronze: 0xcf8a4f };
-  var ISLE_HEX = [0x6fbf4a, 0xa06aff, 0x2fa07a, 0xf2b233, 0xe070b8, 0x8fd0f0];      // the colour of each isle's row on the shelf
+  var ISLE_HEX = [0x6fbf4a, 0xa06aff, 0x2fa07a, 0xf2b233, 0xe070b8, 0x8fd0f0, 0x4f7fe0];      // the colour of each isle's row on the shelf
   var SEAT = 1.52;            // how high the perch's bar is
   /* Where each thing stands, in metres east and south of the nest, and which way it is turned. */
   var SPOT = {
@@ -31,7 +32,8 @@
     'nest-vane': [-3.3, 0.4, 0],
     'nest-rug': [-1.55, 1.45, 0],
     'nest-orchids': [0, 0, 0],
-    'nest-icelamp': [-2.3, -1.4, 0]
+    'nest-icelamp': [-2.3, -1.4, 0],
+    'nest-castle': [-0.9, 3.5, 0.35]
   };
 
   function mesh(geo, mat, x, y, z, parent) { var m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m; }
@@ -129,17 +131,19 @@
 
   /* A shelf with a row for each isle: five scales and, at the end of the row, a crystal for the isle's Elder. */
   BUILD['nest-shelf'] = function (g, gy, T) {
-    var dark = flat(0x5f4028), board = flat(0x7a5234), pale = flat(0xc9a06a), hole = flat(0x3f2c1e), rows = H.ISLE_TEXT.length, i, k, y, lens;
-    /* Five rows fill the board. More rows sit closer together, and what they hold is made smaller to match. */
-    var step = rows <= 5 ? 0.31 : 1.5 / (rows - 1), size = Math.min(1, step / 0.31 + 0.08);
-    [-1.1, 1.1].forEach(function (x) { box(0.11, 2.3, 0.11, dark, x, gy(x, 0) / 2 + 1.15, 0, g).scale.y = 1 - gy(x, 0) / 2.3; });
-    box(2.2, 1.72, 0.06, board, 0, 1.36, -0.03, g);
-    box(2.42, 0.07, 0.36, dark, 0, 2.27, 0.06, g).rotation.x = 0.16;
+    var dark = flat(0x5f4028), board = flat(0x7a5234), pale = flat(0xc9a06a), hole = flat(0x3f2c1e), rows = nest.shelfRows || H.ISLE_TEXT.length, i, k, at, lens;
+    /* Five rows fill the board. More rows sit closer together, and what they hold is made smaller to match. With more
+       than eight the shelf is built wider, in two bays (shop.shelfPlan), so that a game of many isles still has room. */
+    /* (nest.shelfRows, if it is set before the nest is built, makes a shelf of that many rows: for looking at a shelf of more rows than there are isles.) */
+    var plan = H.shop.shelfPlan(rows), step = plan.step, size = plan.size, fx = plan.fx, half = plan.half, low = plan.per > 5;
+    (plan.bays > 1 ? [-half, 0, half] : [-half, half]).forEach(function (x) { box(0.11, 2.3, 0.11, dark, x, gy(x, 0) / 2 + 1.15, 0, g).scale.y = 1 - gy(x, 0) / 2.3; });
+    box(2 * half, low ? 1.94 : 1.72, 0.06, board, 0, low ? 1.25 : 1.36, -0.03, g);         // with six rows or more to a bay the board reaches lower
+    box(2 * half + 0.22, 0.07, 0.36, dark, 0, 2.27, 0.06, g).rotation.x = 0.16;
     for (i = 0; i < rows; i++) {
-      y = 1.86 - i * step;
-      box(2.2, 0.04, 0.2, pale, 0, y, 0.08, g);
-      ball(0.075 * size, flat(ISLE_HEX[i] || 0xcfd8e8), -0.93, y + 0.115 * size, 0.09, g);
-      for (k = 0; k < 5; k++) cyl(0.05 * size, 0.05 * size, 0.02, 8, hole, -0.62 + k * 0.3, y + 0.16 * size, 0.012, g).rotation.x = Math.PI / 2;
+      at = H.shop.shelfRow(plan, i);
+      box(2.2 * fx, 0.04, 0.2, pale, at.x, at.y, 0.08, g);
+      ball(0.075 * size, flat(ISLE_HEX[i] || 0xcfd8e8), at.x - 0.93 * fx, at.y + 0.115 * size, 0.09, g);
+      for (k = 0; k < 5; k++) cyl(0.05 * size, 0.05 * size, 0.02, 8, hole, at.x + (-0.62 + k * 0.3) * fx, at.y + 0.16 * size, 0.012, g).rotation.x = Math.PI / 2;
     }
     lens = new THREE.SphereGeometry(0.115, 8, 6); lens.scale(1, 1.12, 0.34);
     T.scales = new THREE.InstancedMesh(lens, new THREE.MeshLambertMaterial({ color: 0xffffff }), rows * 5);
@@ -148,18 +152,19 @@
     T.crests.instanceColor = new THREE.BufferAttribute(new Float32Array(rows * 3), 3);
     T.scales.frustumCulled = T.crests.frustumCulled = false;
     g.add(T.scales); g.add(T.crests);
-    if (T.real) [-0.72, 0, 0.72].forEach(function (x) { T.cols.push([x, 0, 0.42, 2.3]); });
+    if (T.real) (plan.bays > 1 ? [-1.32, -0.66, 0, 0.66, 1.32] : [-0.72, 0, 0.72]).forEach(function (x) { T.cols.push([x, 0, 0.42, 2.3]); });
     T.paint = function () {
       var shelf = H.shop.shelf(H.state), m4 = new THREE.Matrix4(), col = new THREE.Color(), q = new THREE.Quaternion(), s = new THREE.Vector3(), at = new THREE.Vector3();
       shelf.forEach(function (row, r) {
-        var yy = 1.86 - r * step + 0.16 * size;
+        var place = H.shop.shelfRow(plan, r), yy = place.y + 0.16 * size;
+        if (r >= rows) return;
         row.medals.forEach(function (medal, c) {
           s.setScalar(medal ? size : 0.0001);
-          T.scales.setMatrixAt(r * 5 + c, m4.compose(at.set(-0.62 + c * 0.3, yy, 0.07), q, s));
+          T.scales.setMatrixAt(r * 5 + c, m4.compose(at.set(place.x + (-0.62 + c * 0.3) * fx, yy, 0.07), q, s));
           T.scales.setColorAt(r * 5 + c, col.setHex(MEDAL[medal] || 0x000000));
         });
         s.set(size, 1.25 * size, size);
-        T.crests.setMatrixAt(r, m4.compose(at.set(0.93, yy, 0.09), q, s));
+        T.crests.setMatrixAt(r, m4.compose(at.set(place.x + 0.93 * fx, yy, 0.09), q, s));
         T.crests.setColorAt(r, col.setHex(row.awake ? (ISLE_HEX[r] || 0xcfd8e8) : 0x40384a));
       });
       T.scales.instanceMatrix.needsUpdate = T.crests.instanceMatrix.needsUpdate = true;
@@ -176,6 +181,23 @@
     glow.position.set(0, 0.5, 0); g.add(glow);
     if (T.real) { T.cols.push([0, 0, 0.42, 0.85]); T.src = { at: [0, 0.6, 0], color: 0xbfeaff, power: 0.7, reach: 7 }; }
     T.tick = function (dt, t) { var s = 2.2 + Math.sin(t * 1.7) * 0.2; glow.scale.set(s, s, 1); };
+  };
+
+  /* A sandcastle: a low mound, four corner towers joined by walls, a gate in the front wall, and a keep with a flag. */
+  BUILD['nest-castle'] = function (g, gy, T) {
+    var sand = flat(0xe6d3a0), dark = flat(0xcdb884), wet = flat(0x8a7350), s = 0.42;
+    cyl(0.78, 0.9, 0.16, 12, dark, 0, 0.08, 0, g);
+    [[-s, -s], [s, -s], [-s, s], [s, s]].forEach(function (c) {
+      cyl(0.15, 0.18, 0.5, 8, sand, c[0], 0.41, c[1], g);
+      cyl(0.19, 0.15, 0.08, 8, dark, c[0], 0.7, c[1], g);                               // the top of a tower, turned out of a bucket
+    });
+    [[0, -s, 0], [0, s, 0], [-s, 0, 1], [s, 0, 1]].forEach(function (w) { var m = box(2 * s - 0.2, 0.3, 0.12, sand, w[0], 0.31, w[1], g); if (w[2]) m.rotation.y = Math.PI / 2; });
+    box(0.2, 0.24, 0.14, wet, 0, 0.28, s, g);                                            // the gate
+    box(0.34, 0.5, 0.34, sand, 0, 0.41, 0, g);
+    cyl(0.1, 0.12, 0.3, 8, sand, 0, 0.8, 0, g);
+    stick([0, 0.95, 0], [0, 1.36, 0], 0.025, flat(0x6a4630), g);
+    panel([0, 1.35, 0, 0, 1.2, 0, 0.27, 1.275, 0], flat(0xd9523a, { side: THREE.DoubleSide }), g);
+    if (T.real) T.cols.push([0, 0, 0.78, 0.9]);
   };
 
   /* A bowl of black stone on three feet. Its flame is the colour of the hatchling's own fire. */

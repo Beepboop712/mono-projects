@@ -15,7 +15,7 @@
      which drifts one above or below the chosen one with how the last den went.
      awake: which Elders have been woken. road: the black roads have risen.
      forge: the hatchling has reached Cinder Isle. beam: it has reached Lantern Wood. scale: it has reached Saffron Sands.
-     balance: it has reached Jade Jungle.
+     balance: it has reached Jade Jungle. frost, leap: Frostfell, Longstrand (one for every isle: see H.BREATHS).
      away: where the child was standing when they flew home to the nest, so that they can fly back.
      told: which telling of the rules for earning sparks this game has been given (see shop.js).
      ended: how many Elders were awake when the Gathering (ending.js) was seen, or 0 if it has not been.
@@ -153,9 +153,14 @@
   H.sparksEarned = function () { return H.shop.earned(H.state); };
   H.sparkCount = function () { return Math.max(0, H.sparksEarned() - H.state.shop.spent); };
 
-  /* The den in progress, whichever power it uses: a bridge to mend, a lantern ring to light, a tile court to lay, or a balance to weigh. */
-  function inDen() { return H.puzzle.active || H.beam.active || H.court.active || H.weigh.active; }
-  function denNow() { return H.beam.active ? H.beam : (H.court.active ? H.court : (H.weigh.active ? H.weigh : H.puzzle)); }
+  /* The den in progress, whichever power it uses: a bridge to mend, a lantern ring to light, a tile court to lay, a balance to weigh, or a pier to leap along. */
+  function inDen() { return H.puzzle.active || H.beam.active || H.court.active || H.weigh.active || H.leap.active; }
+  function denNow() { return H.beam.active ? H.beam : (H.court.active ? H.court : (H.weigh.active ? H.weigh : (H.leap.active ? H.leap : H.puzzle))); }
+  /* Begin a den. side: which end of a bridge the child has come to. */
+  function enter(den, side) {
+    if (den.power === 'beam') H.beam.start(den); else if (den.power === 'scale') H.court.start(den); else if (den.power === 'balance') H.weigh.start(den);
+    else if (den.power === 'leap') H.leap.start(den); else H.puzzle.start(den, side);
+  }
   function leaveDen() { if (inDen()) denNow().leave(false); }
   H.denAct = function (what, arg) { if (inDen()) denNow().act(what, arg); };
 
@@ -163,7 +168,7 @@
   function relayBridges() {
     var st = H.state;
     H.DENS.forEach(function (den) {
-      var site = den.ring || den.court || den.balance || den.bridge;
+      var site = den.ring || den.court || den.balance || den.pier || den.bridge;
       if (st.dens[den.id].level == null && site.level !== st.level) site.setLevel(st.level);
     });
   }
@@ -197,6 +202,7 @@
     if (den.ring) { den.ring.setLevel(level); den.ring.setDone(beats); return; }
     if (den.court) { den.court.level = level; den.court.setDone(beats); return; }
     if (den.balance) { den.balance.level = level; den.balance.setDone(beats); return; }
+    if (den.pier) { den.pier.level = level; den.pier.setDone(beats); return; }
     den.bridge.setLevel(level);
     var all = H.wholeFills(den.bridge.gaps, beats, fills, den.power === 'forge');      // no hole of a finished part stays open
     all.forEach(function (f) { den.bridge.fill(den.bridge.gaps[f[0]], f[1], f[2], f[3]); });
@@ -321,7 +327,7 @@
     }
     if (best && p.onGround && !p.frozen) {
       var den = best.den, ds = st.dens[den.id];
-      var ring = den.power === 'beam', court = den.power === 'scale', bal = den.power === 'balance';
+      var ring = den.power === 'beam', court = den.power === 'scale', bal = den.power === 'balance', use = H.ISLE_TEXT[den.isle].use;      // use: the words of an isle whose dens are of a newer kind
       if (!ds.medal && ds.beatsDone >= den.beats.length) H.denComplete(den);        // finished but never rewarded
       else if (den.kind === 'elder') {
         var who = H.ISLE_TEXT[den.isle].elder, have = H.scalesOn(den.isle);
@@ -331,15 +337,16 @@
             ui.say('Stone', 'The ' + who + ' sleeps deeply. A hatchling with 4 scales' + H.ISLE_TEXT[den.isle].from + ' could wake it. ' + st.name + ' has ' + have + '.', 7);
           };
         } else if (!ds.medal) {
-          label = ring ? 'Light the Great Ring' : (court ? 'Lay the Great Court' : (bal ? 'Weigh the pods of the Great Balance' : 'Mend the ' + who + '\'s causeway'));
-          action = function () { if (ring) H.beam.start(den); else if (court) H.court.start(den); else if (bal) H.weigh.start(den); else H.puzzle.start(den, 0); };
+          label = use ? use.great : (ring ? 'Light the Great Ring' : (court ? 'Lay the Great Court' : (bal ? 'Weigh the pods of the Great Balance' : 'Mend the ' + who + '\'s causeway')));
+          action = function () { enter(den, 0); };
         }
       } else if (!ds.medal) {
-        if (ring) label = (ds.beatsDone > 0 ? 'Go on lighting ' : 'Light the lanterns of ') + den.name;
+        if (use) label = (ds.beatsDone > 0 ? use.on : use.begin) + den.name;
+        else if (ring) label = (ds.beatsDone > 0 ? 'Go on lighting ' : 'Light the lanterns of ') + den.name;
         else if (court) label = (ds.beatsDone > 0 ? 'Go on laying the tiles of ' : 'Lay the tiles of ') + den.name;
         else if (bal) label = (ds.beatsDone > 0 ? 'Go on weighing at ' : 'Weigh the pods at ') + den.name;
         else label = (ds.beatsDone > 0 ? 'Go on mending ' : 'Wake the den at ') + den.name;
-        action = function () { if (ring) H.beam.start(den); else if (court) H.court.start(den); else if (bal) H.weigh.start(den); else H.puzzle.start(den, best.side); };
+        action = function () { enter(den, best.side); };
       } else if ((again = H.replay.offer(den))) {                    // a finished den can be played again, with another level's numbers
         label = again;
         action = function () { H.replay.start(den, best.side); };
@@ -421,7 +428,7 @@
     H.sfx.play('medal');
     H.music.flourish();
     if (den.kind === 'elder') { H.save(); startFinale(den); return; }
-    H.ui.say(name, name + ' earned a ' + medal + ' scale! ' + (den.power === 'beam' ? 'The ring is alight' : (den.power === 'scale' ? 'The court is whole and its fountain runs' : (den.power === 'balance' ? 'The pods have opened and the balance is in flower' : 'The bridge is whole'))) + ', and you can both climb for longer now.', 7);
+    H.ui.say(name, name + ' earned a ' + medal + ' scale! ' + (H.ISLE_TEXT[den.isle].use ? H.ISLE_TEXT[den.isle].use.done : den.power === 'beam' ? 'The ring is alight' : (den.power === 'scale' ? 'The court is whole and its fountain runs' : (den.power === 'balance' ? 'The pods have opened and the balance is in flower' : 'The bridge is whole'))) + ', and you can both climb for longer now.', 7);
     H.ui.setObjective(objectiveText());
     if (H.scalesOn(den.isle) === 4 && !st.awake[den.isle]) {
       H.wait(7.4, function () {
@@ -715,6 +722,7 @@
     H.beam.update(dt, clock);
     H.court.update(dt, clock);
     H.weigh.update(dt, clock);
+    H.leap.update(dt, clock);
     H.ui.frame(dt);
     H.music.frame();
     if (H.mode === 'play' && H.state.started) {
@@ -749,7 +757,7 @@
 
   function boot(hot) {
     canvas = $('view');
-    if (!THREE || !H.initWorld || !H.ui || !H.music || !H.wear || !H.nest || !H.ending || !H.replay || !H.cloud || !H.beam || !H.court || !H.weigh || !H.folk) { fail('The 3D engine did not load. Check your connection, then reload the page.'); return; }
+    if (!THREE || !H.initWorld || !H.ui || !H.music || !H.wear || !H.nest || !H.ending || !H.replay || !H.cloud || !H.beam || !H.court || !H.weigh || !H.leap || !H.folk) { fail('The 3D engine did not load. Check your connection, then reload the page.'); return; }
     try { H.initWorld(canvas); }
     catch (e) { fail('This browser could not start 3D graphics. Try a recent version of Chrome, Edge, Safari or Firefox.'); return; }
     H.reducedMotion = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);

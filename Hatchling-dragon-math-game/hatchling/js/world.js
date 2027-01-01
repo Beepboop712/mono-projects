@@ -1,5 +1,5 @@
-/* The world you can see: sky and sea, the five isles and what grows on them, the lava, the bridges, the
-   lantern rings, the tile courts and the balances, the den stones, the sleeping Elders, the black roads, the sparks to collect, the lights and glows of sunset,
+/* The world you can see: sky and sea, the isles and what grows on them, the lava, the bridges, the
+   lantern rings, the tile courts, the balances and the piers, the den stones, the sleeping Elders, the black roads, the sparks to collect, the lights and glows of sunset,
    and the way the finished picture is drawn.
    The look is that of a 64-bit console: smooth vertex lighting, soft textures, distance fog, blob shadows. */
 (function (root) {
@@ -415,14 +415,17 @@
   }
 
   function buildSea() {
-    H.waterTex.repeat.set(200, 200);
-    H.sea = new THREE.Mesh(new THREE.CircleGeometry(900, 48),
+    /* One round sea, wide enough to reach well past both ends of the row of isles. (It was once 900 m round Meadow
+       Isle, which left the far side of Jade Jungle standing on a dry sea bed.) Its ripples are 9 m across, as they always were. */
+    var row = W.ROW, seaX = (row[0].cx + row[row.length - 1].cx) / 2, seaR = (row[row.length - 1].cx - row[0].cx) / 2 + 420;
+    H.waterTex.repeat.set(seaR / 4.5, seaR / 4.5);
+    H.sea = new THREE.Mesh(new THREE.CircleGeometry(seaR, 64),
       new THREE.MeshLambertMaterial({ color: 0x2f86b8, map: H.waterTex, transparent: true, opacity: 0.8, depthWrite: false }));
-    H.sea.rotation.x = -Math.PI / 2;
+    H.sea.rotation.x = -Math.PI / 2; H.sea.position.x = seaX;
     H.sea.renderOrder = -1;
     H.scene.add(H.sea);
-    var floor = new THREE.Mesh(new THREE.CircleGeometry(900, 48), new THREE.MeshBasicMaterial({ color: 0x10314f }));
-    floor.rotation.x = -Math.PI / 2; floor.position.y = -5.02;
+    var floor = new THREE.Mesh(new THREE.CircleGeometry(seaR, 64), new THREE.MeshBasicMaterial({ color: 0x10314f }));
+    floor.rotation.x = -Math.PI / 2; floor.position.set(seaX, -5.02, 0);
     H.scene.add(floor);
     /* Cinder Isle's lagoon and channels hold lava: one glowing disc, hidden by the land everywhere else. */
     H.lavaTex.repeat.set(26, 26);
@@ -1139,6 +1142,8 @@
   /* ---------- Jade Jungle: great trees with their crowns far overhead, palms, bamboo, broad leaves, bright flowers,
      fruit that glows, and water falling from Parrot Rock ---------- */
   function buildPlants4() {
+    /* Everything here is set out against the paths Jade Jungle had before its far spur was laid (W.onPathFirst),
+       so that nothing which grew before has moved. What stood on the spur is cleared afterwards. */
     var rnd = H.rng(5170), G = isleGroups[4], i;
     var trunks = [], roots = [], fronds = [], rounds = [], rocks = [], bushes = [], ferns = [], flowers = [], paving = [], fruit = [], taken = [];
     function free(x, z, gap) {
@@ -1147,7 +1152,7 @@
     }
     function wet(x, z) { return Math.hypot(x - W.POOL.x, z - W.POOL.z) < 8.5; }       // the pool and its banks
     function fit(p, gap, steep) {
-      if (W.keepClear(p.x, p.z) || W.onPath(p.x, p.z) || wet(p.x, p.z)) return null;
+      if (W.keepClear(p.x, p.z) || W.onPathFirst(4, p.x, p.z) || wet(p.x, p.z)) return null;
       var h = W.groundAt(p.x, p.z);
       if (h < 2.4 || W.gradAt(p.x, p.z).mag > (steep || 0.6) || !free(p.x, p.z, gap)) return null;
       taken.push([p.x, p.z]);
@@ -1231,6 +1236,21 @@
       fruit.push({ x: x, y: y, z: z, sx: s, sy: s * 1.25, sz: s, rot: 0, c: hex });
       if (halo) { var h = H.halo(hex, 2.6, 0.42); h.position.set(x, y, z); G.near.add(h); }
     }
+    /* The far spur was laid when Longstrand was found. A tree or a rock that would stand on it is still set out, so that
+       every draw of random numbers falls as it always did, and is then taken away again whole: trunk, crown, shadow and all. */
+    function spared(fn) {
+      return function (p, arg) {
+        if (!farStrip(4, p.x, p.z)) { fn(p, arg); return; }
+        var lists = [trunks, roots, fronds, rounds, rocks, fruit], lens = lists.map(function (l) { return l.length; }), nb = blobs.length, nh = G.near.children.length, keep = H.addCollider;
+        H.addCollider = function (x, z, r, top) { return { x: x, z: z, r: r, top: -999 }; };      // it stops nobody
+        fn(p, arg);
+        H.addCollider = keep;
+        lists.forEach(function (l, n) { l.length = lens[n]; });
+        blobs.length = nb;
+        while (G.near.children.length > nh) G.near.remove(G.near.children[G.near.children.length - 1]);
+      };
+    }
+    addGreat = spared(addGreat); addPalm = spared(addPalm); addBamboo = spared(addBamboo); addBroad = spared(addBroad); addRock = spared(addRock);
 
     /* What grows where. Sector 0 is where the road arrives: palms and broad leaves, and the light gets in. */
     times(16, function () { var p = spot(0, 15, 100, 5); if (p) addPalm(p); });
@@ -1273,7 +1293,7 @@
     [300, 260, 320, 300, 320].forEach(function (count, sector) {
       times(count, function () {
         var p = W.polarOn(4, 54 + sector * 72 + 1 + rnd() * 70, 14 + rnd() * 87), h = W.groundAt(p.x, p.z), lp = W.toLocal(4, p.x, p.z);
-        if (h < 2.5 || W.onPath(p.x, p.z) || W.onLane(p.x, p.z) || W.gradAt(p.x, p.z).mag > 0.75 || onFloor(lp.x, lp.z) || W.onGreen(p.x, p.z, -2) || Math.hypot(p.x - W.POOL.x, p.z - W.POOL.z) < 4.6) return;
+        if (h < 2.5 || W.onPathFirst(4, p.x, p.z) || W.onLane(p.x, p.z) || W.gradAt(p.x, p.z).mag > 0.75 || onFloor(lp.x, lp.z) || W.onGreen(p.x, p.z, -2) || Math.hypot(p.x - W.POOL.x, p.z - W.POOL.z) < 4.6) return;
         ferns.push({ x: p.x, y: h - 0.06, z: p.z, s: 1.9 + rnd() * 2.0, c: pick(fernPal[sector]), rot: rnd() * 6.28 });
         if (rnd() < 0.2) flowers.push({ x: p.x + 0.5, y: h, z: p.z + 0.4, s: 0.8 + rnd() * 0.7, c: pick(BLOOM), rot: rnd() * 6.28 });
       });
@@ -1283,7 +1303,7 @@
     var stoneTones = [0x8f957e, 0x7c836e, 0xa0a58c, 0x6e7562];
     function pave(lx, lz) {
       var q = W.toWorld(4, lx, lz), h;
-      if (!W.onPath(q.x, q.z) || onFloor(lx, lz)) return;
+      if (!W.onPathFirst(4, q.x, q.z) || onFloor(lx, lz)) return;
       h = W.groundAt(q.x, q.z);
       if (h < 2 || W.gradAt(q.x, q.z).mag > 0.85) return;
       paving.push({ x: q.x, y: h + 0.02, z: q.z, sx: 0.36 + rnd() * 0.3, sz: 0.3 + rnd() * 0.22, c: pick(stoneTones), rot: rnd() * 6.28 });
@@ -1294,6 +1314,12 @@
     }
     for (i = 0; i < 152; i++) [-0.8, 0, 0.8].forEach(function (off) { pave(off + (rnd() - 0.5) * 0.4, 12 + i * 0.56 + (rnd() - 0.5) * 0.2); });
     laneStones(4, paving, stoneTones);
+    /* The small things that grew where the far spur now runs are cleared, and the spur is paved from a run of random
+       numbers of its own, so that everything else in the jungle stays exactly where it has always been. */
+    function offSpur(t) { return !farStrip(4, t.x, t.z); }
+    rocks = rocks.filter(offSpur); bushes = bushes.filter(offSpur); ferns = ferns.filter(offSpur); flowers = flowers.filter(offSpur); fruit = fruit.filter(offSpur);
+    G.near.children.slice().forEach(function (h) { if (h.isSprite && !offSpur(h.position)) G.near.remove(h); });
+    spurStones(4, paving, stoneTones);
 
     instanced(4, G.far, GEO.trunk, flat(0xffffff), trunks, placeTrunk);
     instanced(4, G.far, GEO.trunk, flat(0xffffff), roots, placeTilted);
@@ -1479,6 +1505,164 @@
     instanced(5, G.far, GEO.shard, flat(0xffffff, { emissive: new THREE.Color(0x163442) }), shards, placeTilted);
     instanced(5, G.near, GEO.pave, flat(0xffffff), paving, placePave);
     instanced(5, G.near, GEO.tuft, flat(0xffffff), tufts, placeUpright);
+  }
+
+  /* ---------- Longstrand: marram grass on the dunes, thorn trees bent by the wind, driftwood, sea pinks, grey
+     boulders, shells on the strand, and a rock the gulls keep ---------- */
+  function buildPlants6() {
+    /* Everything here is set out against the paths Longstrand had to begin with (W.onPathFirst), and nothing is set
+       out down the middle of its far shore, where a road to an isle beyond may one day begin. */
+    var rnd = H.rng(5230), G = isleGroups[6], i;
+    var trunks = [], leans = [], rounds = [], rocks = [], blades = [], tufts = [], flowers = [], paving = [], taken = [];
+    var WIND = 1.35;                           // the way everything leans: the wind blows from the open sea in the west
+    function free(x, z, gap) {
+      for (var n = 0; n < taken.length; n++) { var dx = taken[n][0] - x, dz = taken[n][1] - z; if (dx * dx + dz * dz < gap * gap) return false; }
+      return true;
+    }
+    function fit(p, gap, steep) {
+      if (W.keepClear(p.x, p.z) || W.onPathFirst(6, p.x, p.z) || farStrip(6, p.x, p.z)) return null;
+      var h = W.groundAt(p.x, p.z);
+      if (h < 2.4 || W.gradAt(p.x, p.z).mag > (steep || 0.5) || !free(p.x, p.z, gap)) return null;
+      taken.push([p.x, p.z]);
+      return { x: p.x, y: h, z: p.z };
+    }
+    function spot(sector, rMin, rMax, gap, steep) {
+      for (var t = 0; t < 30; t++) {
+        var q = fit(W.polarOn(6, 54 + sector * 72 + 3 + rnd() * 66, rMin + rnd() * (rMax - rMin)), gap, steep);
+        if (q) return q;
+      }
+      return null;
+    }
+    function pick(pal) { return pal[(rnd() * pal.length) | 0]; }
+    function times(n, fn) { for (var k = 0; k < n; k++) fn(k); }
+    var THORN = [0x5f7a4a, 0x6c8654, 0x52704a], BARK = [0x6a5a4a, 0x7a6a58, 0x5c4e42], STONE = [0x9c968a, 0x8a857c, 0xaaa59a, 0x7d7a72];
+    var DRIFT = [0xcfc6b4, 0xbdb4a2, 0xdcd4c4], MARRAM = [[0xc9cf8a, 0xb7c27a, 0xd6d898], [0xa9bd7c, 0x98ae70, 0xbcc98a], [0x9fb878, 0x8fa86c, 0xb0c486], [0xc2c688, 0xb0b878, 0xd2d29a], [0xb4c282, 0xa2b474, 0xc6d092]];
+    var STRAW = [0xd9cf9a, 0xc9be88, 0xe6dcac, 0xbfb47c], PINK = [0xff8fb0, 0xf2a0c4, 0xfff0f4, 0xe070a0], SHELL = [0xfff4e6, 0xf6d9c8, 0xe9c6d2, 0xfbe9b8];
+
+    /* A thorn tree that the wind has bent: a leaning trunk, and a crown combed out to one side. */
+    function addThorn(p) {
+      var th = 2.2 + rnd() * 1.6, tilt = 0.45 + rnd() * 0.3, rot = WIND + (rnd() - 0.5) * 0.5, c = pick(THORN), w = 1.2 + rnd() * 0.6;
+      var lx = Math.sin(rot), lz = Math.cos(rot), topX = p.x + lx * Math.sin(tilt) * th, topZ = p.z + lz * Math.sin(tilt) * th, topY = p.y + Math.cos(tilt) * th;
+      leans.push({ x: p.x, y: p.y - 0.15, z: p.z, sx: w, sy: th + 0.2, sz: w, tilt: tilt, rot: rot, c: pick(BARK) });
+      times(3, function (k) {
+        var s = 1.5 - k * 0.32 + rnd() * 0.3, d = 0.3 + k * 1.05;
+        rounds.push({ x: topX + lx * d, y: topY + 0.15 - k * 0.16, z: topZ + lz * d, sx: s * 0.8, sy: s * 0.42, sz: s * 1.15, c: shade(c, k % 2 ? 0.04 : -0.04), rot: rot });
+      });
+      H.addCollider(p.x, p.z, 0.32, p.y + 1.6);
+      H.addBlob(topX + lx * 0.8, topZ + lz * 0.8, 1.7);
+    }
+    function addRock(p, big) {
+      var size = big ? 1.0 + rnd() * 1.3 : 0.4 + rnd() * 0.7;
+      rocks.push({ x: p.x, y: p.y + size * 0.2, z: p.z, sx: size * (0.8 + rnd() * 0.5), sy: size * (0.5 + rnd() * 0.4), sz: size * (0.8 + rnd() * 0.5), c: pick(STONE), rot: rnd() * 6.28 });
+      if (size > 0.9) { H.addCollider(p.x, p.z, size * 0.8, p.y + size * 1.1); H.addBlob(p.x, p.z, size); }
+    }
+    /* A bleached log lying where the sea left it, sometimes with a broken branch standing up from it. */
+    function addDrift(x, z) {
+      var y = W.groundAt(x, z), len = 1.8 + rnd() * 2.6, rot = rnd() * 6.28, c = pick(DRIFT), w = 0.7 + rnd() * 0.5;
+      leans.push({ x: x - Math.sin(rot) * len / 2, y: y + 0.12, z: z - Math.cos(rot) * len / 2, sx: w, sy: len, sz: w, tilt: 1.5, rot: rot, c: c });
+      if (rnd() < 0.5) leans.push({ x: x, y: y + 0.1, z: z, sx: w * 0.5, sy: 0.5 + rnd() * 0.7, sz: w * 0.5, tilt: 0.5 + rnd() * 0.5, rot: rot + 1.3, c: c });
+    }
+
+    /* What grows where. Sector 0 is the open dune the sixth road arrives on. Gull Rock stands in sector 1. */
+    times(5, function () { var p = spot(0, 46, 100, 7); if (p) addThorn(p); });
+    times(14, function () { var p = spot(1, 18, 100, 5); if (p) addThorn(p); });
+    times(26, function () { var p = spot(2, 18, 100, 4.2); if (p) addThorn(p); });
+    times(9, function () { var p = spot(3, 18, 100, 6); if (p) addThorn(p); });
+    times(16, function () { var p = spot(4, 18, 100, 5); if (p) addThorn(p); });
+    [10, 22, 12, 18, 12].forEach(function (count, sector) { times(count, function (k) { var p = spot(sector, 16, 102, 1.6, 0.8); if (p) addRock(p, k % 3 === 0); }); });
+    times(16, function () {     // beach rocks
+      var bp = W.polarOn(6, rnd() * 360, 97 + rnd() * 8), bs = 0.3 + rnd() * 0.7, lp = W.toLocal(6, bp.x, bp.z);
+      if (Math.hypot(lp.x - W.START.x, lp.z - W.START.z) < 9 || Math.abs(lp.x) < 5 && Math.abs(lp.z) > 90) return;
+      rocks.push({ x: bp.x, y: W.groundAt(bp.x, bp.z) + bs * 0.2, z: bp.z, sx: bs * 1.2, sy: bs * 0.7, sz: bs, c: pick(STONE), rot: rnd() * 6.28 });
+    });
+    times(40, function () {     // driftwood along the strand
+      var dp = W.polarOn(6, rnd() * 360, 90 + rnd() * 13), lp = W.toLocal(6, dp.x, dp.z);
+      if (Math.abs(lp.x) < 6 && Math.abs(lp.z) > 86 || W.onGreen(dp.x, dp.z, 2) || W.gradAt(dp.x, dp.z).mag > 0.5 || W.groundAt(dp.x, dp.z) < 1.4) return;
+      addDrift(dp.x, dp.z);
+    });
+
+    /* Is this spot in one of the pools, or on the stone round it? In the isle's own frame. */
+    function onPool(lx, lz) {
+      var P = PIER, n, c, u, v;
+      if (Math.abs(lx - W.GREAT.x) < P.POOL + 0.9 && Math.abs(W.GREAT.z - lz - P.MID) < P.BANK + 0.9) return true;
+      for (n = 0; n < W.CH.length; n++) {
+        c = W.CH[n]; u = (lx - c.cx * W.DECK_R) * c.cz - (lz - c.cz * W.DECK_R) * c.cx; v = -(lx - c.cx * W.DECK_R) * c.cx - (lz - c.cz * W.DECK_R) * c.cz;
+        if (Math.abs(u) < P.POOL + 0.9 && Math.abs(v - P.MID) < P.BANK + 0.9) return true;
+      }
+      return false;
+    }
+    function open(p, h, steep) {
+      var lp = W.toLocal(6, p.x, p.z);
+      return !(h < 2.5 || W.onPathFirst(6, p.x, p.z) || W.onLane(p.x, p.z) || W.onGreen(p.x, p.z, 0.5) || farStrip(6, p.x, p.z) || W.gradAt(p.x, p.z).mag > steep || onPool(lp.x, lp.z));
+    }
+    /* Marram grass: clumps of long blades, all combed the same way by the wind. */
+    [150, 110, 130, 120, 150].forEach(function (count, sector) {
+      times(count, function () {
+        var p = W.polarOn(6, 54 + sector * 72 + 1 + rnd() * 70, 14 + rnd() * 87), h = W.groundAt(p.x, p.z), n = 4 + ((rnd() * 2) | 0), k;
+        if (!open(p, h, 0.7)) return;
+        for (k = 0; k < n; k++) {
+          blades.push({ x: p.x + (rnd() - 0.5) * 0.5, y: h - 0.05, z: p.z + (rnd() - 0.5) * 0.5, sx: 0.07 + rnd() * 0.05, sy: 0.8 + rnd() * 0.8, sz: 0.07 + rnd() * 0.05,
+            tilt: 0.2 + rnd() * 0.45, rot: WIND + (rnd() - 0.5) * 1.6, c: pick(MARRAM[sector]) });
+        }
+      });
+    });
+    /* Dry tufts everywhere, and sea pinks where the ground is low. */
+    [200, 160, 180, 170, 200].forEach(function (count, sector) {
+      times(count, function () {
+        var p = W.polarOn(6, 54 + sector * 72 + 1 + rnd() * 70, 14 + rnd() * 87), h = W.groundAt(p.x, p.z);
+        if (!open(p, h, 0.6)) return;
+        tufts.push({ x: p.x, y: h - 0.03, z: p.z, s: 0.8 + rnd() * 1.2, c: pick(STRAW), rot: rnd() * 6.28 });
+        if (h < 5.2 && rnd() < 0.3) flowers.push({ x: p.x + 0.4, y: h, z: p.z + 0.3, s: 0.6 + rnd() * 0.5, c: pick(PINK), rot: rnd() * 6.28 });
+      });
+    });
+    /* Shells, left in a line along the top of the beach. */
+    times(110, function () {
+      var p = W.polarOn(6, rnd() * 360, 96.5 + rnd() * 5.5), h = W.groundAt(p.x, p.z), lp = W.toLocal(6, p.x, p.z);
+      if (h < 1.2 || Math.abs(lp.x) < 3 && Math.abs(lp.z) > 90) return;
+      flowers.push({ x: p.x, y: h - 0.1, z: p.z, s: 0.5 + rnd() * 0.4, c: pick(SHELL), rot: rnd() * 6.28 });
+    });
+
+    /* Pale flagstones along the ring path and the spur, and round the pool on the terrace, where the way up the dune parts. */
+    var stoneTones = [0xeadfca, 0xdccdb6, 0xf3eadb, 0xcfbfa8];
+    function pave(lx, lz, any) {
+      var q = W.toWorld(6, lx, lz), h;
+      if (!any && !W.onPathFirst(6, q.x, q.z) || onPool(lx, lz)) return;
+      h = W.groundAt(q.x, q.z);
+      if (h < 2 || W.gradAt(q.x, q.z).mag > 0.85) return;
+      paving.push({ x: q.x, y: h + 0.02, z: q.z, sx: 0.36 + rnd() * 0.3, sz: 0.3 + rnd() * 0.22, c: pick(stoneTones), rot: rnd() * 6.28 });
+    }
+    for (i = 0; i < 800; i++) {
+      var pa = i / 800 * 360;
+      [-0.85, 0, 0.85].forEach(function (off) { var pp = W.polar(pa + rnd() * 0.3, W.DECK_R + off + (rnd() - 0.5) * 0.4); pave(pp.x, pp.z); });
+    }
+    for (i = 0; i < 152; i++) [-0.8, 0, 0.8].forEach(function (off) { pave(off + (rnd() - 0.5) * 0.4, 12 + i * 0.56 + (rnd() - 0.5) * 0.2); });
+    W.poolWalk.forEach(function (q) { [-0.45, 0.45].forEach(function (off) { pave(q[0] + q[2] * off + (rnd() - 0.5) * 0.3, q[1] + q[3] * off + (rnd() - 0.5) * 0.3, true); }); });
+    laneStones(6, paving, stoneTones);
+
+    instanced(6, G.far, GEO.trunk, flat(0xffffff), trunks, placeTrunk);
+    instanced(6, G.far, GEO.trunk, flat(0xffffff), leans, placeTilted);
+    instanced(6, G.far, GEO.round, flat(0xffffff), rounds, placeBlobby);
+    instanced(6, G.far, GEO.rock, flat(0xffffff), rocks, placeBlobby);
+    instanced(6, G.near, GEO.pine, flat(0xffffff), blades, placeTilted);
+    instanced(6, G.near, GEO.pave, flat(0xffffff), paving, placePave);
+    instanced(6, G.near, GEO.tuft, flat(0xffffff), tufts, placeUpright);
+    instanced(6, G.near, GEO.petal, flat(0xffffff), flowers, placeUpright);
+
+    /* The gulls that give the rock its name: three of them, on its top. */
+    var birds = [], bm = new THREE.Matrix4(), bq = new THREE.Quaternion(), be = new THREE.Euler(0, 0, 0, 'YXZ'), ball = new THREE.SphereGeometry(1, 8, 6), cone = new THREE.ConeGeometry(1, 1, 5);
+    function part(geo, hex, x, y, z, sx2, sy2, sz2, tilt, rot) {
+      bq.setFromEuler(be.set(tilt || 0, rot || 0, 0));
+      birds.push([geo, hex, bm.clone().compose(new THREE.Vector3(x, y, z), bq, new THREE.Vector3(sx2, sy2, sz2))]);
+    }
+    [[2.4, 1.2], [-1.8, 2.2], [0.5, -2.7]].forEach(function (b, k) {
+      var x = W.GULL.x + b[0], z = W.GULL.z + b[1], y = W.groundAt(x, z), rot = k * 2.2 + 0.6, fxb = Math.sin(rot), fzb = Math.cos(rot);
+      part(ball, 0xf6f6f2, x, y + 0.3, z, 0.15, 0.17, 0.24, 0.15, rot);                                  // body
+      part(ball, 0xf6f6f2, x + fxb * 0.2, y + 0.5, z + fzb * 0.2, 0.1, 0.1, 0.1, 0, rot);                // head
+      part(cone, 0xf2b233, x + fxb * 0.33, y + 0.48, z + fzb * 0.33, 0.035, 0.14, 0.035, 1.7, rot);      // beak
+      part(ball, 0xa9b2bc, x - fxb * 0.05, y + 0.36, z - fzb * 0.05, 0.17, 0.09, 0.22, 0.12, rot);       // folded wings
+      part(cone, 0x3a3f48, x - fxb * 0.34, y + 0.3, z - fzb * 0.34, 0.06, 0.26, 0.03, -1.75, rot);       // wing tips, crossed over the tail
+    });
+    G.far.add(bake(birds));
   }
 
   /* ---------- the nest on the beach where the game begins ---------- */
@@ -2086,6 +2270,169 @@
     return bal;
   }
 
+  /* ---------- piers: a long pool with a pier across it, planked like a number line. A plank lies at every mark, a post
+     stands at every round number, and a lantern hangs over each mark the hatchling must leap to. The pier is always the
+     same length, so its planks are broad where the marks are few and narrow where they are many; every fifth plank is
+     a little longer and every tenth longer still, as on a ruler, so that narrow ones can still be counted.
+     The rules are in line.js. ---------- */
+  var PIER = H.PIER = W.PIER, PIER_POSTS = 14, mistMat = null;
+  function makePier(den, x, z, toward) {
+    var P = PIER, y = W.groundAt(x, z) + 0.04, g = new THREE.Group(), k, a, b;
+    var fx = toward.x - x, fz = toward.z - z, n = Math.hypot(fx, fz);
+    fx /= n; fz /= n;
+    var rx = -fz, rz = fx;                       // to the right, for someone who faces the middle of the isle
+    g.position.set(x, y, z);
+    g.rotation.y = Math.atan2(fx, fz);           // the group's own +z points at the middle of the isle, and its -x to the right
+    H.scene.add(g);
+    var pier = {
+      den: den, x: x, y: y, z: z, group: g, level: 1, beats: 0, v: null, glowing: false,
+      /* A place beside the pier as a point in the world: u metres to the right, v metres towards the middle of the isle. */
+      at: function (u, v, up, out) { return (out || new THREE.Vector3()).set(x + rx * u + fx * v, y + (up || 0), z + rz * u + fz * v); },
+      /* How far to the right a number lies on the pier as it is set out now: small numbers on the left, as on any number line. */
+      u: function (num) { return (2 * H.lineX(pier.v, num) - 1) * P.HALF; },
+      /* The middle of the plank at a number, as a point in the world. up: how high above the planks. */
+      on: function (num, up, out) { return pier.at(pier.u(num), P.MID, P.DECK + (up || 0), out); }
+    };
+    var fixed = [], rnd = H.rng(7600 + H.DENS.indexOf(den)), KERB = [0xd8d0bd, 0xc9c0ac, 0xe2dbc9, 0xbcb39f], PILE = 0x6a5a48, BEAM = 0x5c4c3c;
+    function solid(geo, hex, u, v, up, sx, sy, sz, turn) {
+      var q = new THREE.Quaternion();
+      if (turn) q.setFromEuler(new THREE.Euler(0, turn, 0));
+      fixed.push([geo, hex, new THREE.Matrix4().compose(new THREE.Vector3(-u, up || 0, v), q, new THREE.Vector3(sx || 1, sy || 1, sz || 1))]);
+    }
+    /* The pool: a bed of dark stone under the water, and a kerb of pale slabs all round it. */
+    solid(BOX, 0x2b6f7e, 0, P.MID, 0.03, 2 * P.POOL, 0.06, 2 * P.BANK);
+    for (a = -P.POOL - 0.1; a < P.POOL + 0.2; a += 0.66) [-1, 1].forEach(function (s) {
+      solid(BOX, KERB[(rnd() * 4) | 0], a + 0.1, P.MID + s * (P.BANK + 0.2), 0.1, 0.6 + rnd() * 0.05, 0.2 + rnd() * 0.06, 0.44, (rnd() - 0.5) * 0.12);
+    });
+    for (b = -P.BANK + 0.1; b < P.BANK; b += 0.66) [-1, 1].forEach(function (s) {
+      solid(BOX, KERB[(rnd() * 4) | 0], s * (P.POOL + 0.2), P.MID + b + 0.23, 0.1, 0.44, 0.2 + rnd() * 0.06, 0.6 + rnd() * 0.05, (rnd() - 0.5) * 0.12);
+    });
+    /* The pier: piles standing in the pool, two beams along them, and room for the planks across. */
+    for (k = -4; k <= 4; k++) [-1, 1].forEach(function (s) { solid(PILLAR_GEO, PILE, k * P.HALF / 4, P.MID + s * 0.52, (P.DECK - 0.06) / 2, 0.42, P.DECK - 0.06, 0.42); });
+    [-1, 1].forEach(function (s) { solid(BOX, BEAM, 0, P.MID + s * 0.52, P.DECK - 0.14, 2 * P.HALF + 0.9, 0.12, 0.16); });
+    g.add(bake(fixed));
+    if (!H.poolTex) { H.poolTex = H.waterTex.clone(); H.poolTex.needsUpdate = true; H.poolTex.repeat.set(6, 1); }
+    var water = new THREE.Mesh(new THREE.PlaneGeometry(2 * P.POOL, 2 * P.BANK), new THREE.MeshBasicMaterial({ color: 0x9fe6ee, map: H.poolTex, transparent: true, opacity: 0.55, depthWrite: false }));
+    water.rotation.x = -Math.PI / 2; water.position.set(0, 0.11, P.MID); water.renderOrder = 1; g.add(water);
+    /* Nobody walks through the pool: the ring path passes along its near side, and the way up the dune goes round its ends. */
+    for (a = -P.POOL + 0.75; a < P.POOL; a += 1.6) { var cw = pier.at(a, P.MID); H.addCollider(cw.x, cw.z, P.BANK + 0.2, y + 3); }
+
+    /* Planks, posts, the board on each post and the small lamp at its top: as many of each as a pier can ever need,
+       set out afresh for every problem. */
+    function many(geo, cap, mat) {
+      var gg = geo.clone(), im = new THREE.InstancedMesh(gg, mat, cap), i;
+      gg.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, P.MID), P.POOL + 3);
+      im.instanceColor = new THREE.BufferAttribute(new Float32Array(cap * 3), 3);      // room for every colour from the start: it is not made bigger later
+      for (i = 0; i < cap * 3; i++) im.instanceColor.array[i] = 1;
+      im.count = 0; g.add(im);
+      return im;
+    }
+    var planks = many(BOX, H.LINE.MARKS, new THREE.MeshLambertMaterial({ color: 0xffffff, map: H.woodTex }));
+    var posts = many(PILLAR_GEO, PIER_POSTS, new THREE.MeshLambertMaterial({ color: 0xffffff }));
+    var boards = many(BOX, PIER_POSTS, new THREE.MeshLambertMaterial({ color: 0xffffff }));
+    var capMat = new THREE.MeshBasicMaterial({ color: 0x4a5660 }), caps = many(new THREE.OctahedronGeometry(0.17, 0), PIER_POSTS, capMat);
+    var m4 = new THREE.Matrix4(), mq = new THREE.Quaternion(), mv = new THREE.Vector3(), ms = new THREE.Vector3(), mc = new THREE.Color();
+    var FAR = P.MID + P.WIDE / 2 + 0.34;          // where the posts stand: along the far edge of the planks
+
+    /* A lantern on a crook: a pole on the far side, an arm out over the planks, and the lamp hanging from it. */
+    function lantern() {
+      var lg = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: 0x5a6b7c }), wood = flat(0x4a4038), top = P.DECK + 2.5;
+      var pole = new THREE.Mesh(BOX, wood); pole.scale.set(0.12, top, 0.12); pole.position.set(0, top / 2, P.WIDE / 2 + 0.62);
+      var arm = new THREE.Mesh(BOX, wood); arm.scale.set(0.09, 0.09, P.WIDE / 2 + 0.74); arm.position.set(0, top - 0.08, (P.WIDE / 2 + 0.62) / 2 - 0.06);
+      var chain = new THREE.Mesh(BOX, wood); chain.scale.set(0.03, 0.36, 0.03); chain.position.set(0, top - 0.3, 0);
+      var cage = new THREE.Mesh(new THREE.OctahedronGeometry(0.36, 0), mat); cage.scale.set(1, 1.3, 1); cage.position.set(0, P.DECK + 1.78, 0);
+      var halo = H.halo(0xffd98a, 8, 0, true); halo.position.set(0, P.DECK + 1.78, 0);
+      lg.add(pole); lg.add(arm); lg.add(chain); lg.add(cage); lg.add(halo);
+      H.mergeStatic(lg);
+      lg.position.z = P.MID; lg.visible = false; g.add(lg);
+      var src = { x: x, y: y + P.DECK + 1.8, z: z, color: 0xffc070, power: 0, reach: 9 };
+      H.glowSources.push(src);
+      return { group: lg, mat: mat, halo: halo, src: src, lit: false };
+    }
+    var lamps = pier.lamps = [lantern(), lantern()];
+    pier.light = function (i, on) {
+      var L = lamps[i];
+      L.lit = on;
+      L.mat.color.setHex(on ? 0xfff0bc : 0x5a6b7c);
+      L.halo.material.opacity = on ? 0.7 : 0; L.halo.visible = on;       // a glow that is out is not drawn at all
+      L.src.power = on ? 0.85 : 0;
+    };
+    /* Sea mist, for the piers whose posts say nothing: it lies along the far side, over the boards. */
+    mistMat = mistMat || new THREE.SpriteMaterial({ map: H.glowTex, color: 0xf4f7f8, transparent: true, opacity: 0.42, depthWrite: false });
+    var mist = new THREE.Group(), puff;
+    for (k = 0; k < 8; k++) {
+      puff = new THREE.Sprite(mistMat);
+      puff.scale.set(5.4 + rnd() * 1.8, 2.6 + rnd() * 0.8, 1);
+      puff.position.set(-P.HALF + k * P.HALF * 2 / 7 + (rnd() - 0.5) * 0.8, P.DECK + 1.0 + rnd() * 0.4, FAR + 0.3 + rnd() * 0.5);
+      mist.add(puff);
+    }
+    mist.visible = false; g.add(mist);
+    /* When every lantern of the pier has been lit, the little lamps on its posts come alight, and light lies on the water. */
+    var shine = [-0.6, 0, 0.6].map(function (f) {
+      var h = H.halo(0xffd98a, 6.5, 0, true), w = pier.at(f * P.HALF, P.MID);
+      h.position.set(-f * P.HALF, 0.5, P.MID - 0.4); g.add(h);
+      var src = { x: w.x, y: y + 1.4, z: w.z, color: 0xffc070, power: 0, reach: 10 };
+      H.glowSources.push(src);
+      return { halo: h, src: src };
+    });
+    pier.glow = function (on) {
+      pier.glowing = on;
+      capMat.color.setHex(on ? 0xfff0bc : 0x4a5660);
+      shine.forEach(function (s) { s.halo.material.opacity = on ? 0.38 : 0; s.halo.visible = on; s.src.power = on ? 0.6 : 0; });
+    };
+
+    /* Set the pier out for one problem: its planks and posts, and a dark lantern over each mark that has one. */
+    pier.set = function (v) {
+      var marks = H.lineMarks(v), gap = 2 * P.HALF / (marks.length - 1), wide = Math.min(gap * 0.86, 0.62), step = v.step || 1, np = 0;
+      pier.v = v; pier.wide = wide;
+      planks.count = marks.length;
+      marks.forEach(function (mk, i) {
+        /* Every tenth plank is long and pale, every fifth a little less so: but not where the nearest of two lanterns is
+           asked for, because there the fifth plank would be the mark halfway between them, which is dragon sight's to show. */
+        var c = Math.round(mk.n / step), ten = c % 10 === 0, five = c % 5 === 0 && !v.near, u = (2 * mk.x - 1) * P.HALF;
+        mv.set(-u, P.DECK - 0.04, P.MID); ms.set(wide, 0.08, P.WIDE + (ten ? 0.36 : (five ? 0.16 : 0)));
+        m4.compose(mv, mq, ms); planks.setMatrixAt(i, m4);
+        planks.setColorAt(i, mc.setHex(ten ? 0xf2e6cc : (five ? 0xd9c49a : (i % 2 ? 0xb08e64 : 0x9c7c56))));
+        if (!mk.post || np >= PIER_POSTS) return;
+        mv.set(-u, (P.DECK + 1.3) / 2, FAR); ms.set(0.36, P.DECK + 1.3, 0.36);
+        m4.compose(mv, mq, ms); posts.setMatrixAt(np, m4); posts.setColorAt(np, mc.setHex(np % 2 ? 0x6a5a48 : 0x75644f));
+        mv.set(-u, P.DECK + 0.98, FAR - 0.2); ms.set(0.62, 0.4, 0.07);
+        m4.compose(mv, mq, ms); boards.setMatrixAt(np, m4); boards.setColorAt(np, mc.setHex(0xe8dcc0));
+        mv.set(-u, P.DECK + 1.48, FAR); ms.set(1, 1.3, 1);
+        m4.compose(mv, mq, ms); caps.setMatrixAt(np, m4);
+        np++;
+      });
+      posts.count = boards.count = caps.count = np;
+      [planks, posts, boards, caps].forEach(function (im) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; });
+      lamps.forEach(function (L, i) {
+        var on = i < v.lamps.length, w;
+        L.group.visible = on;
+        pier.light(i, false);
+        if (!on) return;
+        L.group.position.x = -pier.u(v.lamps[i]);
+        w = pier.on(v.lamps[i]);
+        L.src.x = w.x; L.src.z = w.z;
+      });
+      mist.visible = !!v.blank;
+    };
+    /* Set the pier out as the saved game has it: the problem that comes next, or the last one with its lanterns alight. */
+    pier.setLevel = function (level) { pier.level = level; pier.setDone(pier.beats); };
+    pier.setDone = function (beats) {
+      var total = den.beats.length, done = beats >= total, v = den.beats[Math.min(beats, total - 1)].variants[pier.level], want = H.lineWanted(v);
+      pier.beats = beats;
+      pier.set(v);
+      if (done) want.forEach(function (w, i) { if (w) pier.light(i, true); });
+      pier.glow(done);
+    };
+
+    var sp = pier.at(3.63, -9.0);
+    den.stones = [makeStone(den, 0, sp.x, sp.z, { x: x, z: z })];
+    den.pier = pier; den.at = { x: x, z: z };
+    H.piers.push(pier);
+    pier.setDone(0);
+    return pier;
+  }
+
   /* ---------- den stones: a carved stone with a glowing rune ---------- */
   function makeStone(den, side, x, z, faceTo) {
     var y = W.groundAt(x, z), g = new THREE.Group(), i;
@@ -2123,9 +2470,15 @@
   }
 
   function buildDens() {
-    H.bridges = []; H.rings = []; H.courts = []; H.balances = []; H.stones = [];
+    H.bridges = []; H.rings = []; H.courts = []; H.balances = []; H.piers = []; H.stones = [];
     H.DENS.forEach(function (den) {
       var i = den.isle, A, B, b;
+      if (den.power === 'leap') {                // a pier: one where each bridge would be, and the Great Pier below the hilltop
+        A = den.kind === 'den' ? W.toWorld(i, W.CH[den.slot].cx * W.DECK_R, W.CH[den.slot].cz * W.DECK_R) : W.toWorld(i, W.GREAT.x, W.GREAT.z);
+        makePier(den, A.x, A.z, { x: W.ISLES[i].cx, z: W.ISLES[i].cz });
+        den.stones.forEach(function (s) { H.stones.push(s); });
+        return;
+      }
       if (den.power === 'balance') {             // a balance: one where each bridge would be, and the Great Balance below the hilltop
         A = den.kind === 'den' ? W.toWorld(i, W.CH[den.slot].cx * W.DECK_R, W.CH[den.slot].cz * W.DECK_R) : W.toWorld(i, W.GREAT.x, W.GREAT.z);
         makeBalance(den, A.x, A.z, { x: W.ISLES[i].cx, z: W.ISLES[i].cz });
@@ -2184,7 +2537,8 @@
     { skin: 0x3f6b4a, belly: 0xb9c98a, dark: 0x24402f, horn: 0xe9e2c8, asleep: 0x3f8a5a, awake: 0xd8ff9a, aura: 0xa8f08a, puff: 0xdff3d0, light: 0xe8ffb0 },
     { skin: 0xb07a3c, belly: 0xf2d9a0, dark: 0x6f4a2a, horn: 0xfff0d0, asleep: 0x9a6a2a, awake: 0xffe08a, aura: 0xffc85a, puff: 0xf2e0b8, light: 0xffd27a },
     { skin: 0x7a4a9a, belly: 0xf0c86a, dark: 0x4a2a66, horn: 0xfff0d0, asleep: 0x7a3f9a, awake: 0xffb0f0, aura: 0xe08af0, puff: 0xf0d8f8, light: 0xf0b8ff },
-    { skin: 0x8fb4d2, belly: 0xeaf5fb, dark: 0x4a6a8c, horn: 0xffffff, asleep: 0x5f9ad0, awake: 0xd6f6ff, aura: 0xa8e4ff, puff: 0xeefaff, light: 0xcfefff }
+    { skin: 0x8fb4d2, belly: 0xeaf5fb, dark: 0x4a6a8c, horn: 0xffffff, asleep: 0x5f9ad0, awake: 0xd6f6ff, aura: 0xa8e4ff, puff: 0xeefaff, light: 0xcfefff },
+    { skin: 0x2f5fae, belly: 0xf2e2b8, dark: 0x1b3a70, horn: 0xfff6e0, asleep: 0x4a78c8, awake: 0xffe9a8, aura: 0x8fb8ff, puff: 0xe6f0ff, light: 0xbcd4ff }
   ];
   H.ELDER_LOOK = ELDER_LOOK;                    // the Gathering at the end of the game paints its flying Elders from these
   function buildElder(isle) {
@@ -2293,8 +2647,8 @@
   }
 
   /* ---------- the black roads: basalt columns that rise from the sea when the first Elder wakes.
-     One runs east to Cinder Isle, one west to Lantern Wood, a third on from Lantern Wood's far shore to Saffron Sands,
-     and a fourth on from there to Jade Jungle. ---------- */
+     One runs east to Cinder Isle and another on from there to Frostfell. One runs west to Lantern Wood, and others go
+     on from far shore to far shore: to Saffron Sands, to Jade Jungle, to Longstrand. ---------- */
   function makeRoad(R, seed) {
     var L = R.bx - R.ax, group = new THREE.Group(), rnd = H.rng(seed), cols = [], srcs = [], guards = [], x, row;
     var tones = [0x3f3a46, 0x4b4552, 0x35303c, 0x454050];
@@ -2440,6 +2794,19 @@
     [[6.4, 2.2], [-6.4, 2.2]].forEach(function (o) { p = W.toWorld(5, o[0], o[1]); add(p.x, p.z); });      // beside the Elder of the Frost
     [20, 160, 250, 320].forEach(function (d) { p = W.polarOn(5, d, 100); add(p.x, p.z); });
     [72, 108, 180, 252, 324].forEach(function (d) { p = W.polarOn(5, d, 41.5); add(p.x, p.z); });
+
+    /* Everything below was added with Longstrand. */
+    [-81, -86.5, -92, -97.5].forEach(function (lz) { p = W.toWorld(4, -Math.sin(lz * 0.3) * 0.5, lz); add(p.x, p.z); });      // down Jade Jungle's far spur
+    for (a = -1012; a >= -1089; a -= 12.7) add(a, W.ROAD6.az, W.ROAD6.y);               // along the sixth road
+    [92, 86, 80, 75].forEach(function (lz) { p = W.toWorld(6, 0, lz); add(p.x, p.z); });
+    for (a = 0; a < 360; a += 12) {                                                     // round the ring path, but not in front of the pools
+      if (W.CHANNEL_DEG.some(function (d) { return Math.abs(((a - d + 540) % 360) - 180) < 10; })) continue;
+      p = W.polarOn(6, a, W.DECK_R); add(p.x, p.z);
+    }
+    [[6.4, 2.2], [-6.4, 2.2]].forEach(function (o) { p = W.toWorld(6, o[0], o[1]); add(p.x, p.z); });      // beside the Elder of the Tides
+    [20, 160, 250, 320].forEach(function (d) { p = W.polarOn(6, d, 100); add(p.x, p.z); });
+    [72, 108, 180, 252, 324].forEach(function (d) { p = W.polarOn(6, d, 41.5); add(p.x, p.z); });
+    [[0, 0], [1, 0.6], [-0.8, 0.7], [0.2, -1]].forEach(function (o) { add(W.GULL.x + o[0], W.GULL.z + o[1]); });      // on top of Gull Rock
   }
 
   /* ---------- signposts ---------- */
@@ -2500,6 +2867,14 @@
     sign(s14.x, s14.z, 'Frostfell. Blue lights mark the ice dens. A Frost breath cuts a floe of ice into ten, and freezes pieces into one.');
     var s15 = W.polarOn(5, 18, 68.2);
     sign(s15.x, s15.z, 'The Icehorn. A long, cold climb. They say its ice has never once melted.');
+    var s16 = W.toWorld(4, -2.7, -95.5);
+    sign(s16.x, s16.z, 'The Strand Road. Follow it west to Longstrand, where dark lanterns hang over long piers and wait for a dragon\'s Leap breath.');
+    var s17 = W.toWorld(6, -2.7, 95.4);
+    sign(s17.x, s17.z, 'Longstrand. Blue lights mark the piers. A Leap breath carries a hatchling along a pier, forward or back, as far as its jump tiles add up to.');
+    var s18 = W.toWorld(6, 3.4, 50);
+    sign(s18.x, s18.z, 'The High Dune. The Great Pier stands on the terrace above, and the Elder of the Tides sleeps at the top. The way up goes round the pool.');
+    var s19 = W.polarOn(6, 162, 72.4);
+    sign(s19.x, s19.z, 'Gull Rock. A long climb, straight up. From the top the whole strand can be seen, curving away like a number line with no end.');
   }
 
   /* ---------- particles: sparks, splashes, embers, fireflies ---------- */
@@ -2642,11 +3017,12 @@
     H.terrain = W.buildMeshes(THREE, H.groundTex);
     H.terrain.forEach(function (m) { scene.add(m); });
     buildShapes(); buildGroups();
-    buildPlants(); buildPlants1(); buildPlants2(); buildPlants3(); buildPlants4(); buildPlants5(); buildCamp(); buildDens(); buildElders(); buildRoads(); buildSparks(); buildSigns(); buildBlobs();
+    buildPlants(); buildPlants1(); buildPlants2(); buildPlants3(); buildPlants4(); buildPlants5(); buildPlants6(); buildCamp(); buildDens(); buildElders(); buildRoads(); buildSparks(); buildSigns(); buildBlobs();
     H.fogDusk = new THREE.Color(0xc98a86); H.fogWood = new THREE.Color(0x6f8f86); H.hemi.wood = new THREE.Color(0x3f5a4a);
     H.fogSand = new THREE.Color(0xdba070); H.hemi.sand = new THREE.Color(0x9a6a48);
     H.fogJungle = new THREE.Color(0x5f9a84); H.hemi.jungle = new THREE.Color(0x2f5a44);
     H.fogFrost = new THREE.Color(0xb4c8dc); H.hemi.frost = new THREE.Color(0x8ea6c0);
+    H.fogStrand = new THREE.Color(0xd8c2b0); H.hemi.strand = new THREE.Color(0x9a8c74);
     H.chimneyTop = W.groundAt(W.CHIMNEY.x, W.CHIMNEY.z);
   };
 
@@ -2666,7 +3042,10 @@
     if (inJungle > 0) { H.scene.fog.near = lerp(H.scene.fog.near, 27, inJungle); H.scene.fog.far = lerp(H.scene.fog.far, 200, inJungle); }
     /* Over Frostfell it is pale and cold. */
     var frost = W.ISLES[5], inFrost = title ? 0 : 1 - H.smooth(86, 114, Math.hypot(fx - frost.cx, fz - frost.cz));
-    H.scene.fog.color.copy(H.fogDusk).lerp(H.fogWood, inWood * 0.7).lerp(H.fogSand, inSand * 0.55).lerp(H.fogJungle, inJungle * 0.72).lerp(H.fogFrost, inFrost * 0.62);
+    /* Over Longstrand it is the pale gold of sea haze with the low sun in it, and a little further off: there is not much to hide behind. */
+    var strand = W.ISLES[6], inStrand = title ? 0 : 1 - H.smooth(86, 114, Math.hypot(fx - strand.cx, fz - strand.cz));
+    if (inStrand > 0) H.scene.fog.near = lerp(H.scene.fog.near, 58, inStrand);
+    H.scene.fog.color.copy(H.fogDusk).lerp(H.fogWood, inWood * 0.7).lerp(H.fogSand, inSand * 0.55).lerp(H.fogJungle, inJungle * 0.72).lerp(H.fogFrost, inFrost * 0.62).lerp(H.fogStrand, inStrand * 0.6);
     H.scene.background.copy(H.scene.fog.color);
     H.sun.position.set(fx + 98, fy + 44, fz + 49);
     H.sun.target.position.set(fx, fy, fz);
@@ -2675,11 +3054,12 @@
     H.moon.target.position.set(fx, fy, fz);
     H.moon.target.updateMatrixWorld();
     H.waterTex.offset.set(t * 0.02, t * 0.03);
+    if (H.poolTex) H.poolTex.offset.set(t * 0.012, t * 0.02);
     H.lavaTex.offset.set(t * 0.0045, t * 0.003);
     H.lava.material.color.setScalar(0.9 + Math.sin(t * 0.8) * 0.1);
     /* Near the lava, the light from below turns warm. */
     var hot = W.ISLES[1], cam = H.camera.position;
-    H.hemi.groundColor.copy(H.hemi.cool).lerp(H.hemi.warm, 1 - H.smooth(110, 170, Math.hypot(fx - hot.cx, fz - hot.cz))).lerp(H.hemi.wood, inWood * 0.6).lerp(H.hemi.sand, inSand * 0.5).lerp(H.hemi.jungle, inJungle * 0.6).lerp(H.hemi.frost, inFrost * 0.55);
+    H.hemi.groundColor.copy(H.hemi.cool).lerp(H.hemi.warm, 1 - H.smooth(110, 170, Math.hypot(fx - hot.cx, fz - hot.cz))).lerp(H.hemi.wood, inWood * 0.6).lerp(H.hemi.sand, inSand * 0.5).lerp(H.hemi.jungle, inJungle * 0.6).lerp(H.hemi.frost, inFrost * 0.55).lerp(H.hemi.strand, inStrand * 0.5);
     /* Nothing further off than the haze reaches is drawn. (The title screen has thinner haze, and shows everything.) */
     cullT -= dt;
     if (cullT <= 0) {
@@ -2696,6 +3076,7 @@
       for (i = 0; i < H.rings.length; i++) { s = H.rings[i]; s.group.visible = Math.hypot(cam.x - s.x, cam.z - s.z) < reach; }
       for (i = 0; i < H.courts.length; i++) { s = H.courts[i]; s.group.visible = Math.hypot(cam.x - s.x, cam.z - s.z) < reach; }
       for (i = 0; i < H.balances.length; i++) { s = H.balances[i]; s.group.visible = Math.hypot(cam.x - s.x, cam.z - s.z) < reach; }
+      for (i = 0; i < H.piers.length; i++) { s = H.piers[i]; s.group.visible = Math.hypot(cam.x - s.x, cam.z - s.z) < reach; }
       for (i = 0; i < H.roads.length; i++) { s = H.roads[i]; s.group.visible = !!s.shown && Math.abs(cam.x - (s.A.x + s.B.x) / 2) < reach + s.L / 2; }
       for (i = 0; i < H.stalls.length; i++) { s = H.stalls[i]; s.group.visible = Math.hypot(cam.x - s.x, cam.z - s.z) < reach; }
       for (i = 0; i < H.stones.length; i++) { s = H.stones[i]; s.group.visible = Math.hypot(cam.x - s.x, cam.z - s.z) < reach; }

@@ -274,6 +274,17 @@
       });
       plates.push(side);
     }
+    /* Longstrand's scales are pearls along the middle finger of each wing, a pair for each scale earned. */
+    for (i = 0; i < 5; i++) {
+      side = { mat: flat(0xb5623f), parts: [] };
+      [[wingL, -1], [wingR, 1]].forEach(function (w) {
+        var f = 0.32 + i * 0.14;
+        p = add(w[0], new THREE.Mesh(new THREE.SphereGeometry(0.034, 6, 5), side.mat), w[1] * 0.68 * f, 0.04 * f + 0.022, -0.36 * f);
+        p.visible = false;
+        side.parts.push(p);
+      });
+      plates.push(side);
+    }
     /* The ember in its chest, which lights the ground around it at dusk. */
     var ember = H.halo(0xff8a3d, 2.4, 0.5, true);
     ember.position.set(0, 0, 0.12);

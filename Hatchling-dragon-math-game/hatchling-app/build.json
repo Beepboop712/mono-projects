@@ -1,6 +1,6 @@
 {
   "app": "The Hatchling",
-  "build": "8132444cd7d3",
+  "build": "73efb5554480",
   "made_by": "hatchling/tools/build_app.py",
   "files": [
     "README.md",
@@ -35,6 +35,8 @@
     "js/frost.js",
     "js/isles.js",
     "js/jungle.js",
+    "js/leap.js",
+    "js/line.js",
     "js/main.js",
     "js/music.js",
     "js/nest.js",
@@ -44,6 +46,7 @@
     "js/ring.js",
     "js/sand.js",
     "js/shop.js",
+    "js/strand.js",
     "js/terrain.js",
     "js/ui.js",
     "js/util.js",
