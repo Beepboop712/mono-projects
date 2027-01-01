@@ -27,10 +27,12 @@
   function freshState() {
     var dens = {};
     H.DENS.forEach(function (d) { dens[d.id] = { level: null, beatsDone: 0, mistakes: 0, maxHint: 0, medal: null, fills: [] }; });
-    return {
+    var s = {
       v: 1, id: newId(), name: 'Ember', started: false, math: 1, level: 1, dens: dens, sparks: [], bonus: 0, awake: W.ISLES.map(function () { return false; }), road: false, forge: false, beam: false, scale: false, balance: false,
       time: 0, sound: true, music: true, pos: null, away: null, ended: 0, dunked: false, singed: false, shop: H.shop.fresh(), folk: H.folk.fresh(), marks: H.replay.fresh(), told: H.shop.EARN.rules, savedAt: 0
     };
+    H.BREATHS.forEach(function (f) { s[f] = false; });              // one for each isle after the first: none of them is awake yet
+    return s;
   }
   function validState(s) { return !!s && s.v === 1 && !!s.dens && Array.isArray(s.sparks); }
   /* A game saved before Cinder Isle existed knew one isle and one Elder. Bring it up to date and keep every scale. */
@@ -45,6 +47,7 @@
     if (s.beam == null) s.beam = false;
     if (s.scale == null) s.scale = false;
     if (s.balance == null) s.balance = false;
+    H.BREATHS.forEach(function (f) { if (s[f] == null) s[f] = false; });      // games saved before the newer isles know nothing of their breaths
     if (s.music == null) s.music = true;
     if (typeof s.math !== 'number') s.math = 1;                    // games begun before there were levels started at what is now level 2
     s.math = H.clamp(Math.round(s.math), 0, H.LEVELS - 1);
@@ -176,7 +179,8 @@
   /* Everything that follows from the state: stamina, the hatchling's size and back plates. */
   function derived() {
     var st = H.state, a = H.scalesOn(0), b = H.scalesOn(1), c = H.scalesOn(2), d = H.scalesOn(3), e = H.scalesOn(4), p = H.player;
-    p.staminaMax = 100 + 20 * (a + b + c + d + e) + 40 * st.awake.filter(Boolean).length;
+    p.staminaMax = 100 + 20 * H.scales() + 40 * st.awake.filter(Boolean).length;
+    /* The hatchling does its growing on the first five isles: the dens were laid out round a dragon of that size. */
     H.dragon.setSize(0.9 + 0.08 * a + 0.04 * (b + c + d) + 0.02 * e + (st.awake[0] ? 0.35 : 0) + (st.awake[1] ? 0.2 : 0) + (st.awake[2] ? 0.2 : 0) + (st.awake[3] ? 0.2 : 0) + (st.awake[4] ? 0.1 : 0));
     H.dragon.setPlates(H.DENS.filter(function (d) { return d.kind === 'den'; }).map(function (d) { return st.dens[d.id].medal; }));
     H.dragon.setGrown(H.ending.seen(st));
@@ -195,7 +199,7 @@
     if (den.balance) { den.balance.level = level; den.balance.setDone(beats); return; }
     den.bridge.setLevel(level);
     var all = H.wholeFills(den.bridge.gaps, beats, fills, den.power === 'forge');      // no hole of a finished part stays open
-    all.forEach(function (f) { den.bridge.fill(den.bridge.gaps[f[0]], f[1], f[2]); });
+    all.forEach(function (f) { den.bridge.fill(den.bridge.gaps[f[0]], f[1], f[2], f[3]); });
     return all;
   };
   /* Set a den out as the saved game has it. A den not yet visited shows what it would hold today. */
@@ -232,29 +236,10 @@
       if (west && east) return 'Roads lead east to ' + east.name + ', west to ' + west.name;
       return 'Follow the black road ' + (west ? 'west to ' + west.name : 'east to ' + east.name);
     }
-    if (i === 0) {
-      if (n >= 4) return 'Wake the Elder: cross from the lagoon rim to the spire';
-      if (n === 0) return 'Follow the blue light to a dragon den';
-      return n + ' of 5 scales. Find the next den';
-    }
-    if (i === 1) {
-      if (n >= 4) return 'Wake the Forge Elder on the crater spire';
-      if (n === 0) return 'Follow the blue light to a crystal den';
-      return n + ' of 5 scales on Cinder Isle. Find the next den';
-    }
-    if (i === 4) {
-      if (n >= 4) return 'Weigh the pods of the Great Balance to wake the Elder of the Jungle';
-      if (n === 0) return 'Follow the blue light to a balance';
-      return n + ' of 5 scales in Jade Jungle. Find the next balance';
-    }
-    if (i === 3) {
-      if (n >= 4) return 'Lay the Great Court to wake the Elder of the Sands';
-      if (n === 0) return 'Follow the blue light to a tile court';
-      return n + ' of 5 scales in Saffron Sands. Find the next court';
-    }
-    if (n >= 4) return 'Light the Great Ring to wake the Elder of the Wood';
-    if (n === 0) return 'Follow the blue light to a lantern ring';
-    return n + ' of 5 scales in Lantern Wood. Find the next ring';
+    var T = H.ISLE_TEXT[i];
+    if (n >= 4) return T.wake;
+    if (n === 0) return T.first;
+    return n + ' of 5' + T.next;
   }
 
   /* The next thing to do on an isle: its first unsolved den, or its Elder once the hatchling is strong enough. */
@@ -285,6 +270,13 @@
       if (!R) { H.guideTarget = null; return; }
       /* The end to step on at, the end to step off at, and which way that is along x. */
       from = Math.abs(R.ax - W.ISLES[here].cx) < Math.abs(R.bx - W.ISLES[here].cx) ? R.ax : R.bx; to = from === R.ax ? R.bx : R.ax; step = to > from ? 1 : -1;
+      /* A road may not start straight ahead: Cinder Isle's far road is reached round a lava channel. Then the way is
+         given in steps (via), and the hatchling smells the next one that still lies ahead. */
+      if (R.via && here === R.from) {
+        for (var v = 0; v < R.via.length; v++) {
+          if ((R.via[v].x - p.x) * step > 3) { H.guideTarget = { x: R.via[v].x, y: W.groundAt(R.via[v].x, R.via[v].z) + 1.2, z: R.via[v].z }; return; }
+        }
+      }
       H.guideTarget = { x: (p.x - from) * step > -4 ? to + 1.5 * step : from - 1.5 * step, y: R.y, z: R.az };      // already on the road: aim for its far end
       return;
     }
@@ -301,15 +293,12 @@
   }
   /* First steps on a new isle: another of the hatchling's breaths wakes. */
   function arrive(isle) {
-    var st = H.state, name = st.name, d = H.dragon.pos;
-    if (isle === 1) st.forge = true; else if (isle === 2) st.beam = true; else if (isle === 3) st.scale = true; else st.balance = true;
+    var st = H.state, name = st.name, d = H.dragon.pos, T = H.ISLE_TEXT[isle];
+    st[T.flag] = true;
     H.fx.burst(d.x, d.y, d.z, 0xfff3d6, 30, 3, 1.0, 1);
-    H.fx.burst(d.x, d.y, d.z, [0, 0xff8a2a, 0xc8ff9a, 0xffd27a, 0xb0ffd0][isle], 24, 2.2, 1.2, 1);
+    H.fx.burst(d.x, d.y, d.z, T.tint, 24, 2.2, 1.2, 1);
     H.sfx.play('sight'); H.sfx.play('chirp');
-    if (isle === 4) H.ui.say(name, 'Jade Jungle! ' + name + ' lands on one end of a fallen branch, and with a puff of its breath both ends hang level. Its Balance breath is awake. Blue lights mark the balances.', 11);
-    else if (isle === 3) H.ui.say(name, 'Saffron Sands! ' + name + ' puffs at a pebble, and it swells to twice its size. Another puff and it is small again. Its Scale breath is awake. Blue lights mark the tile courts.', 11);
-    else if (isle === 1) H.ui.say(name, 'Cinder Isle! ' + name + ' breathes in the heat and sneezes a white-hot spark. Its Forge breath is awake. Blue lights mark the crystal dens.', 10);
-    else H.ui.say(name, 'Lantern Wood! ' + name + ' blinks in the green dusk, and a thin beam of light slips out with its breath. Its Beam breath is awake. Blue lights mark the lantern rings.', 11);
+    H.ui.say(name, T.hello(name), T.helloFor);
     H.save();
   }
 
@@ -335,11 +324,11 @@
       var ring = den.power === 'beam', court = den.power === 'scale', bal = den.power === 'balance';
       if (!ds.medal && ds.beatsDone >= den.beats.length) H.denComplete(den);        // finished but never rewarded
       else if (den.kind === 'elder') {
-        var who = ['Elder', 'Forge Elder', 'Elder of the Wood', 'Elder of the Sands', 'Elder of the Jungle'][den.isle], have = H.scalesOn(den.isle);
+        var who = H.ISLE_TEXT[den.isle].elder, have = H.scalesOn(den.isle);
         if (!ds.medal && have < 4) {
           label = 'Read the ' + who + '\'s stone';
           action = function () {
-            ui.say('Stone', 'The ' + who + ' sleeps deeply. A hatchling with 4 scales' + ['', ' from Cinder Isle', ' from Lantern Wood', ' from Saffron Sands', ' from Jade Jungle'][den.isle] + ' could wake it. ' + st.name + ' has ' + have + '.', 7);
+            ui.say('Stone', 'The ' + who + ' sleeps deeply. A hatchling with 4 scales' + H.ISLE_TEXT[den.isle].from + ' could wake it. ' + st.name + ' has ' + have + '.', 7);
           };
         } else if (!ds.medal) {
           label = ring ? 'Light the Great Ring' : (court ? 'Lay the Great Court' : (bal ? 'Weigh the pods of the Great Balance' : 'Mend the ' + who + '\'s causeway'));
@@ -403,10 +392,10 @@
     if (over !== now && Math.abs(p.x - W.splitNear(p.x)) > 2) now = over;
     I = W.ISLES[now];
     if (now !== H.isleNow) setIsle(now);
-    if (now !== 0 && ![true, st.forge, st.beam, st.scale, st.balance][now] && p.onGround && !p.bridge && W.isleDist(p.x, p.z) < 103) arrive(now);
+    if (H.ISLE_TEXT[now].flag && !st[H.ISLE_TEXT[now].flag] && p.onGround && !p.bridge && W.isleDist(p.x, p.z) < 103) arrive(now);
     if (!spireSeen[now] && !st.awake[now] && p.onGround && p.y > W.RIM_H - 1 && Math.hypot(p.x - I.cx, p.z - I.cz) < 8.5) {
       spireSeen[now] = true;
-      ui.say(st.name, ['The Elder Dragon, fast asleep. ', 'The Forge Elder, fast asleep on warm stone. ', 'The Elder of the Wood, fast asleep under the leaves. ', 'The Elder of the Sands, fast asleep in the last of the sun. ', 'The Elder of the Jungle, fast asleep among the orchids. '][now] + st.name + ' creeps past on tiptoe.', 6);
+      ui.say(st.name, H.ISLE_TEXT[now].asleep + st.name + ' creeps past on tiptoe.', 6);
     }
 
     guideT -= dt;
@@ -437,11 +426,7 @@
     if (H.scalesOn(den.isle) === 4 && !st.awake[den.isle]) {
       H.wait(7.4, function () {
         if (H.mode !== 'play') return;
-        H.ui.say(name, ['Four scales! ' + name + ' feels strong enough to wake the Elder. Head for the lagoon rim.',
-          'Four scales from Cinder Isle! ' + name + ' feels strong enough to wake the Forge Elder. Head for the crater rim.',
-          'Four scales from Lantern Wood! ' + name + ' feels strong enough to wake the Elder of the Wood. Climb Heart Hill to the Great Ring.',
-          'Four scales from Saffron Sands! ' + name + ' feels strong enough to wake the Elder of the Sands. Climb the Sun Stair to the Great Court.',
-          'Four scales from Jade Jungle! ' + name + ' feels strong enough to wake the Elder of the Jungle. Climb Canopy Hill to the Great Balance.'][den.isle], 8);
+        H.ui.say(name, H.ISLE_TEXT[den.isle].four(name), 8);
       });
     }
     updateGuide();
@@ -475,12 +460,12 @@
     H.setMode('cutscene');
     H.player.frozen = true;
     H.cam.setOverride(at(27, 9, W.RIM_H + 8), at(1.5, 0, W.RIM_H + 2.6), 1.6);
-    H.ui.say(name, (isle === 2 ? 'The Great Ring is alight.' : (isle === 3 ? 'The Great Court is whole.' : (isle === 4 ? 'The Great Balance is in flower.' : 'The causeway is whole.'))) + ' Something huge is stirring.', 4);
+    H.ui.say(name, H.ISLE_TEXT[isle].great + ' Something huge is stirring.', 4);
     H.wait(1.9, function () {
       H.sfx.play('roar'); H.fx.shake(0.5, 2.4);
       H.tween(3.2, function (k) { elder.set(k); }, null, H.ease.inOut);
       for (var i = 0; i < 5; i++) {
-        (function (n) { H.wait(n * 0.5, function () { H.fx.burst(I.cx, W.RIM_H + 3, I.cz, n % 2 ? [0x8ffff0, 0xffb060, 0xc8ff9a, 0xffe08a, 0xf0a8ff][isle] : 0xffd24a, 50, 6, 1.4, 1); }); })(i);
+        (function (n) { H.wait(n * 0.5, function () { H.fx.burst(I.cx, W.RIM_H + 3, I.cz, n % 2 ? H.ISLE_TEXT[isle].glow : 0xffd24a, 50, 6, 1.4, 1); }); })(i);
       }
     });
     H.wait(5.6, function () {
@@ -490,18 +475,14 @@
       H.music.flourish();
       var gift = ', and ' + H.shop.EARN.elder + ' sparks are yours to spend.';                 // every Elder gives the same
       H.sfx.play('coin');
-      if (isle === 1) H.ui.say('Forge Elder', 'Well forged, small flames. Every row is true. Cinder Isle is yours to roam' + gift, 9);
-      else if (isle === 2) H.ui.say('Elder of the Wood', 'Well aimed, bright ones. Every lantern burns. Lantern Wood is yours to roam' + gift, 9);
-      else if (isle === 3) H.ui.say('Elder of the Sands', 'Well measured, small ones. Every pattern kept its mix. Saffron Sands is yours to roam' + gift, 9);
-      else if (isle === 4) H.ui.say('Elder of the Jungle', 'Well weighed, small ones. What you took from one pan, you took from the other. Jade Jungle is yours to roam' + gift, 9);
-      else if (needRoad) H.ui.say('Elder', 'Well cut, little ones. Every plank fits. Take my gifts: ' + H.shop.EARN.elder + ' sparks, black roads across the sea, and a new breath waiting on every isle they reach.', 9);
-      else H.ui.say('Elder', 'Well cut, little ones. Every plank fits. The island is yours to roam' + gift, 9);
+      if (needRoad) H.ui.say('Elder', 'Well cut, little ones. Every plank fits. Take my gifts: ' + H.shop.EARN.elder + ' sparks, black roads across the sea, and a new breath waiting on every isle they reach.', 9);
+      else H.ui.say(H.ISLE_TEXT[isle].elder, H.ISLE_TEXT[isle].says + gift, 9);
       H.ui.setObjective(objectiveText());
       H.save();
     });
     if (needRoad) {
       H.wait(10.6, function () { raiseRoad(true); });
-      H.wait(13.2, function () { H.ui.say(name, 'Roads of black stone, rising out of the sea! This one leads east to Cinder Isle. Another leads west to Lantern Wood, and on to Saffron Sands and Jade Jungle.', 8); });
+      H.wait(13.2, function () { H.ui.say(name, 'Roads of black stone, rising out of the sea! This one leads east to Cinder Isle. Another leads west to Lantern Wood. And more roads go on from those, from isle to isle.', 8); });
       H.wait(17.6, function () { H.ui.openFinale(isle); });
     } else H.wait(10, function () { H.ui.openFinale(isle); });
   }
@@ -518,7 +499,7 @@
 
   /* For grown-ups reviewing the game (buttons in the journal): raise the roads and stand on another isle's beach. */
   H.travelTo = function (isle) {
-    var st = H.state, a = W.toWorld(isle, 0, 97.5), inland = isle === 1 ? Math.PI / 2 : -Math.PI / 2;
+    var st = H.state, a = W.toWorld(isle, 0, 97.5), inland = Math.atan2(W.ISLES[isle].cx - a.x, W.ISLES[isle].cz - a.z);
     leaveDen();
     H.folk.close();
     if (H.mode !== 'play') return;
@@ -573,10 +554,9 @@
       H.dragon.pos.set(p.x + 0.8, p.y + 1.6, p.z);
       H.dragon.show(true);
       H.wait(2.2, function () { if (H.mode === 'play') p.frozen = false; });
-      if (st.road && !st.forge) H.ui.say(name, 'Welcome back. A road of black stone has risen in the east. It leads to Cinder Isle, where ' + name + ' can try a new breath: Forge.', 9);
-      else if (st.road && !st.beam) H.ui.say(name, 'Welcome back. A second road of black stone has risen in the west. It leads to Lantern Wood, where ' + name + ' can try a new breath: Beam.', 9);
-      else if (st.road && !st.scale) H.ui.say(name, 'Welcome back. A third road leads on from the far shore of Lantern Wood to Saffron Sands, where ' + name + ' can try a new breath: Scale.', 9);
-      else if (st.road && !st.balance) H.ui.say(name, 'Welcome back. A fourth road leads on from the far shore of Saffron Sands to Jade Jungle, where ' + name + ' can try a new breath: Balance.', 9);
+      /* The first isle whose breath has not been tried yet is named, with the road that leads to it. */
+      var unseen = H.ISLE_TEXT.filter(function (T) { return T.flag && !st[T.flag]; })[0];
+      if (st.road && unseen) H.ui.say(name, 'Welcome back. ' + unseen.back(name), 9);
       else if (H.ending.due(st)) H.ui.say(name, 'Welcome back. Every Elder is awake, and they are gathering at your nest. Open your journal and fly home.', 9);
       else H.ui.say(name, 'Welcome back. ' + name + ' is glad to see you.', 5);
       /* A game from before wonders and Elders paid finds its purse heavier. It is told why, once. */

@@ -1,7 +1,7 @@
 /* The villages and the people who live in them.
 
    Each isle has one village, on a green beside the path from the beach: Evenfold on Meadow Isle, Twelvebell on
-   Cinder Isle, Windrose in Lantern Wood, Longshadow in Saffron Sands, Levelbough in Jade Jungle. Six people belong to each. Five of them keep
+   Cinder Isle, Windrose in Lantern Wood, Longshadow in Saffron Sands, Levelbough in Jade Jungle, Pointmere in Frostfell. Six people belong to each. Five of them keep
    watch at a den, a broken bridge, a dark ring of lanterns, an unfinished tile court or a balance of sealed pods, and go home when it is finished: so the village fills up, and its lamps
    come on, as the child and the hatchling go. The sixth keeps the green and never leaves it.
 
@@ -9,7 +9,7 @@
      a way     directions, said in the isle's own math
      work      their craft, which is their den's idea in everyday form. It teaches the idea, never a puzzle's answer.
      a wonder  a fact or a legend about numbers and shapes. The ones heard are kept in the journal.
-   Each village also has one landmark that shows its isle's math: the Fold, the Twin Bells, the Wind Rose, the Shadow Posts, the Bough Balance.
+   Each village also has one landmark that shows its isle's math: the Fold, the Twin Bells, the Wind Rose, the Shadow Posts, the Bough Balance, the Mere.
 
    The first part of this file is plain words and rules, so it can be checked without a browser. */
 (function (root) {
@@ -22,7 +22,8 @@
     { isle: 1, name: 'Twelvebell', mark: 'the Twin Bells', sign: 'Twelvebell. One bell rings on every 3rd beat, the other on every 4th. Listen for the beat when they ring together.' },
     { isle: 2, name: 'Windrose', mark: 'the Wind Rose', sign: 'Windrose. The rose on the green has eight points, and the vane above it turns one point at a time. The golden stud marks north.' },
     { isle: 3, name: 'Longshadow', mark: 'the Shadow Posts', sign: 'Longshadow. Three posts stand on the green, and every shadow is twice as long as its post.' },
-    { isle: 4, name: 'Levelbough', mark: 'the Bough Balance', sign: 'Levelbough. A great bough hangs level over the green: 3 baskets at one end balance 12 gourds at the other.' }
+    { isle: 4, name: 'Levelbough', mark: 'the Bough Balance', sign: 'Levelbough. A great bough hangs level over the green: 3 baskets at one end balance 12 gourds at the other.' },
+    { isle: 5, name: 'Pointmere', mark: 'the Mere', sign: 'Pointmere. The frozen pond on the green is the Mere: one whole, cut into 10 strips of 10 squares. A strip is 0.1 of the Mere and a square is 0.01 of it.' }
   ];
 
   /* den: the den this person keeps watch at (none for the keeper of the green).
@@ -278,6 +279,55 @@
         'They say the Elder of the Jungle once weighed the moon against a pan of stars, and has been working out the answer in its sleep ever since.',
         'The word algebra comes from the name of a book about restoring and balancing, written in Baghdad about twelve hundred years ago.'
       ]
+    },
+    /* ---------- Pointmere, Frostfell: decimals and place value ---------- */
+    {
+      id: 'inga', isle: 5, den: 'frost1', name: 'Inga', craft: 'the candle-maker', look: [0xc0443a, 'hood', 0xf0e2c8, 0xe8b890],
+      work: 'I mark ten equal parts on every candle. When one part has burned, a tenth of the candle is gone: 0.1 of it. When seven have burned, 0.7 of it is gone, and it is nearly bedtime.',
+      wonders: [
+        'The word decimal comes from an old word for a tenth. A decimal is just that: tenths, then tenths of tenths, then tenths of those.',
+        'About nine tenths of an iceberg is hidden under the water. Only the tip shows above the sea: roughly 0.1 of all that ice.'
+      ]
+    },
+    {
+      id: 'aksel', isle: 5, den: 'frost2', name: 'Aksel', craft: 'the ski-maker', look: [0x5a9450, 'puff', 0xd9523a, 0xc98a62],
+      work: 'A ski for you should be 1.2 metres long: one whole metre and 2 tenths of the next. Count it all in tenths and there are 12 of them, because the first metre alone is 10 tenths.',
+      wonders: [
+        'In 11.1 every digit is a 1, yet each is worth ten times the one on its right: a ten, a one and a tenth. The rule does not stop at the point.',
+        'The metric system counts in tens, as our numbers do. So turning metres into centimetres only slides the digits along: 1.2 metres is 120 centimetres.'
+      ]
+    },
+    {
+      id: 'runa', isle: 5, den: 'frost3', name: 'Runa', craft: 'the book-binder', look: [0x7a5a9a, 'cap', 0x4a3a66, 0xa8724e],
+      work: 'Every book I bind has 100 pages, in 10 chapters of 10. A page is one hundredth of the book: 0.01 of it. A chapter is 0.1 of it. Read 3 chapters and 4 pages, and you are 0.34 of the way through.',
+      wonders: [
+        'Money is often cut into hundredths: 100 cents make a dollar or a euro, and 100 pence make a pound. A price of 2.35 is 2 whole ones and 35 hundredths of another.',
+        'Sprint races are timed to hundredths of a second. In 2009 a sprinter ran 100 metres in 9.58 seconds: 9 whole seconds, 5 tenths and 8 hundredths.'
+      ]
+    },
+    {
+      id: 'sten', isle: 5, den: 'frost4', name: 'Sten', craft: 'the tailor', look: [0x2f7f8a, 'band', 0xffd24a, 0xe8b890],
+      work: 'Old folk ask for half a metre of cloth, and their grandchildren for 0.5 of a metre. I cut both the same: 5 tenths is half of 10 tenths. For a quarter, tenths will not do, so I count in hundredths.',
+      wonders: [
+        'A decimal is a fraction in disguise. Read it by its last place and the disguise comes off: 0.3 is 3 tenths, and 0.37 is 37 hundredths.',
+        'Some fractions never settle down as decimals. Share 1 by 3 and you get 0.333 and so on, with threes for ever and never a last digit to write.'
+      ]
+    },
+    {
+      id: 'marit', isle: 5, den: 'frost5', name: 'Marit', craft: 'the snow-measurer', look: [0xd9a23a, 'hood', 0x2f5f58, 0x8a5a3c],
+      work: 'The snow at my pole was 0.6 of a metre deep, and 0.7 of a metre more has fallen since. I add the tenths: 6 and 7 make 13, and 10 tenths make a whole metre. Now it is 1.3 metres deep.',
+      wonders: [
+        'To add decimals, line up their points, one above the other. Then tenths meet tenths and hundredths meet hundredths, and nothing goes astray.',
+        'The trip counter in a car ticks up a tenth of a kilometre at a time. After 12.9 it never shows 12.10 but 13.0 instead: ten tenths roll over into one more whole.'
+      ]
+    },
+    {
+      id: 'edda', isle: 5, den: null, name: 'Edda', craft: 'keeper of the mere', look: [0x34588f, 'tall', 0x24406e, 0xc98a62],
+      work: 'This frozen pond is the Mere: one whole, cut into 10 strips, so a strip is 0.1 of the Mere. Each strip is cut into 10 squares, 100 squares in all, so a square is 0.01 of the Mere.',
+      wonders: [
+        'They say the Elder of the Frost scored this mere with one claw: nine strokes each way. Nine cuts make ten strips, and ten strips of ten make a hundred squares. Count them!',
+        'Over 400 years ago a little book called The Tenth taught sums in tenths and hundredths. It had no point: a tiny ringed number marked each place. The point caught on later.'
+      ]
     }
   ];
   folk.byId = {};
@@ -298,6 +348,8 @@
   folk.SHADOW = 2;
   /* The Bough Balance hangs level with this many baskets at one end and this many gourds at the other. */
   folk.BOUGH = { baskets: 3, gourds: 12 };
+  /* The Mere is cut into this many strips, and every strip into this many squares: a hundred squares in all. */
+  folk.MERE = { strips: 10, squares: 10 };
 
   /* A saved game's record of the villagers: who has been met, and which wonders have been heard. */
   folk.fresh = function () { return { met: [], wonders: [] }; };
@@ -319,20 +371,22 @@
   folk.work = function (v, words) { return words && v.work1 ? v.work1 : v.work; };
 
   /* ---------- the way ----------
-     All four isles are laid out alike. The five dens stand a fifth of the way round the ring path from each other, and the
+     Every isle is laid out alike. The five dens stand a fifth of the way round the ring path from each other, and the
      path in from the beach, or from the black road, meets the ring midway between the fifth den and the first. So den
      number k is 2k - 1 tenths of the way round, going left. On Meadow Isle that is said in fractions of the ring, on Cinder
      Isle in metres (the ring is 440 metres round, 44 to a tenth), in Lantern Wood in turns about Heart Hill,
-     in Saffron Sands in percent of the way round, and in Jade Jungle as a number of tenths that the child must find. */
+     in Saffron Sands in percent of the way round, in Jade Jungle as a number of tenths that the child must find,
+     and in Frostfell as a decimal of the ring. */
   var TENTHS = folk.TENTHS = ['', '1/10', '1/5', '3/10', '2/5', '1/2', '3/5', '7/10', '4/5', '9/10'];
-  var PATH_IN = ['the beach path', 'the path from the black road', 'the path from the black road', 'the path from the black road', 'the path from the black road'];
+  var PATH_IN = ['the beach path', 'the path from the black road', 'the path from the black road', 'the path from the black road', 'the path from the black road', 'the path from the black road'];
   /* What a den is on each isle, for the things villagers say about them. */
   var DEN = [
     { one: 'bridge', left: 'bridge is still broken. ', watch: 'keep watch at a broken bridge. Mend a bridge', cannot: 'while the bridge has a hole in it.', done: 'The bridge is whole!', until: 'this bridge is mended' },
     { one: 'bridge', left: 'bridge is still broken. ', watch: 'keep watch at a broken bridge. Mend a bridge', cannot: 'while the bridge has a hole in it.', done: 'The bridge is whole!', until: 'this bridge is mended' },
     { one: 'ring', left: 'ring is still dark. ', watch: 'tend a ring of lanterns that has gone dark. Light a ring', cannot: 'while its lanterns are dark.', done: 'Every lantern is alight!', until: 'these lanterns are lit' },
     { one: 'court', left: 'court still has a floor to lay. ', watch: 'keep watch at a tile court with a floor left unlaid. Lay the tiles of a court', cannot: 'while its floor is unfinished.', done: 'The court is whole, and its fountain runs!', until: 'this floor is laid' },
-    { one: 'balance', left: 'balance still has pods to open. ', watch: 'keep watch at a balance whose pods are still shut. Open the pods of a balance', cannot: 'while its pods are shut.', done: 'The pods are open, and the balance is in flower!', until: 'these pods are open' }
+    { one: 'balance', left: 'balance still has pods to open. ', watch: 'keep watch at a balance whose pods are still shut. Open the pods of a balance', cannot: 'while its pods are shut.', done: 'The pods are open, and the balance is in flower!', until: 'these pods are open' },
+    { one: 'bridge', left: 'bridge is still broken. ', watch: 'keep watch at a broken bridge. Mend a bridge', cannot: 'while the bridge has a hole in it.', done: 'The bridge is whole!', until: 'this bridge is mended' }
   ];
   folk.ROUND = 440;            // metres round the ring path, to the nearest ten: the dens stand 70 metres from the middle
   /* Where the villagers of an isle send the child next, as the saved game st stands.
@@ -355,20 +409,22 @@
   folk.way = function (isle, g, words) {
     var den = g.den;
     if (!den) return ['Every bridge on Meadow Isle is mended. The black roads lead on from the ring path: east to Cinder Isle, west to Lantern Wood.',
-      'Every bridge on Cinder Isle is mended. The black road leads back west to Meadow Isle.',
+      'Every bridge on Cinder Isle is mended. Black roads lead west to Meadow Isle, and east from the far shore to Frostfell.',
       'Every ring in Lantern Wood is alight. Black roads lead east to Meadow Isle, and west from the far shore to Saffron Sands.',
       'Every court in Saffron Sands is whole. Black roads lead east to Lantern Wood, and west from the far shore to Jade Jungle.',
-      'Every pod in Jade Jungle is open. The black road leads back east to Saffron Sands.'][isle];
+      'Every pod in Jade Jungle is open. The black road leads back east to Saffron Sands.',
+      'Every bridge in Frostfell is mended. The black road leads back west to Cinder Isle.'][isle];
     if (den.kind === 'elder') return ['The Elder sleeps on the spire in the middle of the lagoon. Follow the beach path straight on, up to the rim: the causeway begins there.',
       'The Forge Elder sleeps on the spire in the middle of the crater. Follow the path from the black road straight on, up to the rim: the causeway begins there.',
       'The Great Ring lies on the terrace of Heart Hill. Follow the path from the black road straight on, and up the hill.',
       'The Great Court lies on the terrace of the Sun Stair. Follow the path from the black road straight on, and up the hill.',
-      'The Great Balance stands on the terrace of Canopy Hill. Follow the path from the black road straight on, and up the hill.'][isle] +
+      'The Great Balance stands on the terrace of Canopy Hill. Follow the path from the black road straight on, and up the hill.',
+      'The Elder of the Frost sleeps on the spire in the middle of the frozen lagoon. Follow the path from the black road straight on, up to the rim: the causeway begins there.'][isle] +
       (g.also ? ' One keeper is still waiting, at ' + g.also.name + '.' : '');
     var tenths = 2 * den.slot + 1, shortLeft = tenths <= 5, t = shortLeft ? tenths : 10 - tenths;
     var short = shortLeft ? 'left' : 'right', long = shortLeft ? 'right' : 'left';
     var shortOk = shortLeft ? g.left : g.right, longOk = shortLeft ? g.right : g.left;
-    var lead = g.awake ? ['The Elder', 'The Forge Elder', 'The Elder of the Wood', 'The Elder of the Sands', 'The Elder of the Jungle'][isle] + ' is awake, but one ' + DEN[isle].left : '';
+    var lead = g.awake ? ['The Elder', 'The Forge Elder', 'The Elder of the Wood', 'The Elder of the Sands', 'The Elder of the Jungle', 'The Elder of the Frost'][isle] + ' is awake, but one ' + DEN[isle].left : '';
     var meet = 'Where ' + PATH_IN[isle] + ' crosses the ring path, go ', name = den.name;
     /* Half way round: the two ways are the same length, so take whichever can be walked. */
     var half = g.left && g.right ? 'either way' : (g.left ? 'left' : 'right'), shut = g.left && g.right ? '' : ' A bridge to the ' + (g.left ? 'right' : 'left') + ' is still broken.';
@@ -392,6 +448,11 @@
       if (words) return lead + meet + (t === 5 ? 'either way: ' + name + ' is half way round the ring path.' : short + ': ' + name + ' is ' + TENTHS[t] + ' of the way round. The other way round is ' + TENTHS[10 - t] + '.');
       return lead + meet + (t === 5 ? 'either way: ' + name + ' is 50 percent of the way round, which is one half.'
         : short + ': ' + name + ' is ' + t * 10 + ' percent of the way round. The other way round is ' + (10 - t) * 10 + ' percent: together they make 100.');
+    }
+    if (isle === 5) {            // a decimal of the ring: the two ways round make 1
+      if (t === 5) return lead + meet + half + ': ' + name + ' is 0.5 of the way round, which is one half: 0.5 of the ring to the left and 0.5 to the right.' + shut;
+      if (shortOk) return lead + meet + short + ': ' + name + ' is 0.' + t + ' of the way round, or ' + t + (t === 1 ? ' tenth' : ' tenths') + '. The other way round is 0.' + (10 - t) + ' of the ring: together they make 1.';
+      return lead + name + ' is only 0.' + t + ' of the way round the ring path to the ' + short + ', but a bridge that way is still broken. ' + meet + long + ' instead: 0.' + (10 - t) + ' of the way round.';
     }
     if (words) return lead + meet + (t === 5 ? 'either way: ' + name + ' is 1/2 of a full turn round Heart Hill.' : short + ': ' + name + ' is ' + TENTHS[t] + ' of a full turn round Heart Hill. Each ring is 1/5 of a full turn from the next.');
     return lead + meet + (t === 5 ? 'either way: ' + name + ' is 180 degrees round Heart Hill, a half turn.' : short + ': ' + name + ' is ' + t * 36 + ' degrees round Heart Hill. The five rings stand 72 degrees apart: 360 shared by 5.');
@@ -486,7 +547,7 @@
   }
 
   /* ---------- a house, in each isle's own manner, with a window and a lamp that come on when someone is home ---------- */
-  var LAMP = [0xffb860, 0xff9a5a, 0xc8ff9a, 0xffc878, 0xa8ffd0];
+  var LAMP = [0xffb860, 0xff9a5a, 0xc8ff9a, 0xffc878, 0xa8ffd0, 0xbfeaff];
   function house(isle, x, z, faceX, faceZ) {
     var y = W.groundAt(x, z), g = new THREE.Group(), win = glowMat(0x2a2f3a), lampMat = glowMat(0x3a3f48), top;
     g.position.set(x, y, z);
@@ -522,6 +583,13 @@
       box(0.5, 0.45, 0.1, win, 0.95, 2.2, 1.27, g);
       box(0.8, 0.08, 1.95, flat(0x6a4a30, { map: H.woodTex }), 0, 0.58, 2.2, g).rotation.x = 0.6;
       top = 4.2;
+    } else if (isle === 5) {     // a cabin of dark logs under a steep roof, with snow lying on it
+      box(3.3, 4.6, 2.9, flat(0x6a4a34, { map: H.woodTex }), 0, -0.4, 0, g);
+      var eave = mesh(new THREE.ConeGeometry(2.9, 1.9, 4), flat(0x5a3f2c), 0, 2.85, 0, g); eave.rotation.y = Math.PI / 4; eave.scale.set(1, 1, 0.9);
+      var snow = mesh(new THREE.ConeGeometry(2.3, 1.35, 4), flat(0xf1f6f9), 0, 3.22, 0, g); snow.rotation.y = Math.PI / 4; snow.scale.set(1, 1, 0.9);
+      box(0.8, 1.35, 0.12, flat(0x3f5f8a, { map: H.woodTex }), 0, 0.68, 1.47, g);
+      box(0.55, 0.5, 0.1, win, 1.0, 1.3, 1.47, g);
+      top = 3.9;
     } else {                     // a hollow stump under a toadstool cap
       mesh(new THREE.CylinderGeometry(1.45, 1.75, 4.9, 12), flat(0x6a5238), 0, -0.25, 0, g);
       mesh(new THREE.SphereGeometry(2.45, 14, 8, 0, H.TAU, 0, Math.PI * 0.5), flat(0xb5563c), 0, 2.1, 0, g).scale.y = 0.62;
@@ -565,6 +633,19 @@
     });
     inlay(parts, 0.03, g);
     mesh(new THREE.CylinderGeometry(0.82, 0.86, 0.1, 20), flat(0xe9dfc4), 0, 0.05, 0, g);
+  }
+  /* The Mere: a square pond frozen to its floor, cut by nine grooves each way into 10 strips of 10 squares. It can be
+     walked on. One strip is tinted as a tenth of a floe is in the dens, and one square beside it as a hundredth. */
+  function buildMere(v) {
+    var g = v.group, n = folk.MERE.strips, m = folk.MERE.squares, side = 6.4, cw = side / n, ch = side / m, parts = [], i, j, geo;
+    mesh(new THREE.CylinderGeometry(5.05, 5.25, 0.5, 40), flat(0x8f97a2), 0, -0.25, 0, g);
+    box(side + 0.5, 0.12, side + 0.5, flat(0x5f6e80), 0, 0, 0, g);                    // the dark stone the ice is set in shows as the grooves
+    for (i = 0; i < n; i++) for (j = 0; j < m; j++) {
+      geo = new THREE.PlaneGeometry(cw - 0.06, ch - 0.06);
+      geo.rotateX(-Math.PI / 2); geo.translate(-side / 2 + (i + 0.5) * cw, 0, -side / 2 + (j + 0.5) * ch);
+      parts.push([geo, i === 2 ? H.iceColor(10) : (i === 4 && j === 6 ? H.iceColor(100) : (i % 2 ? 0xcfe6f2 : 0xe8f4fb))]);
+    }
+    inlay(parts, 0.075, g);
   }
   /* The Twin Bells: a high bell that rings on every 3rd beat and a low bell on every 4th, and a ring of twelve stones
      that light in turn, one for each beat. Stones in the 3 times table carry a copper stud, those in the 4 times table a dark one. */
@@ -686,7 +767,7 @@
     v.group.rotation.y = Math.atan2(c0.x - G.x, c0.z - G.z);         // its own +z points along the lane
     H.scene.add(v.group);
     v.group.updateMatrixWorld(true);
-    if (V.isle === 0) buildFold(v); else if (V.isle === 1) buildBells(v); else if (V.isle === 2) buildRose(v); else if (V.isle === 3) buildPosts(v); else buildBough(v);
+    if (V.isle === 0) buildFold(v); else if (V.isle === 1) buildBells(v); else if (V.isle === 2) buildRose(v); else if (V.isle === 3) buildPosts(v); else if (V.isle === 4) buildBough(v); else buildMere(v);
     H.mergeStatic(v.group);                        // whatever in the landmark does not move is drawn as one
     HOUSE_DEG.forEach(function (deg) { var p = onGreen(V.isle, deg, HOUSE_R); v.houses.push(house(V.isle, p.x, p.z, G.x, G.z)); });
     /* A signpost where the lane leaves the path. */

@@ -20,7 +20,7 @@
   ];
 
   /* slot: only one thing is worn in each slot at a time.
-     at: which isle's stall sells it (0 Meadow Isle, 1 Cinder Isle, 2 Lantern Wood, 3 Saffron Sands, 4 Jade Jungle, null every stall).
+     at: which isle's stall sells it (0 Meadow Isle, 1 Cinder Isle, 2 Lantern Wood, 3 Saffron Sands, 4 Jade Jungle, 5 Frostfell, null every stall).
      hex: the colour of its swatch, and of the thing itself where it is one colour. */
   var STOCK = [
     { id: 'cloak-green', kind: 'clothes', slot: 'cloak', name: 'Meadow cloak', note: 'Green as the long grass.', price: 5, at: 0, hex: 0x5fa64c },
@@ -61,6 +61,13 @@
     { id: 'garland', kind: 'dragon', slot: 'neck', name: 'Flower garland', note: 'Jungle flowers on a vine, for a dragon\'s neck.', price: 14, at: 4, hex: 0xff8fb0 },
     { id: 'fire-jade', kind: 'fire', slot: 'fire', name: 'Jade fire', note: 'Green as a pod in the sun.', price: 14, at: 4, hex: 0x4fe08a },
     { id: 'frog', kind: 'familiar', slot: 'familiar', name: 'Tree frog', note: 'Hops along behind you, and puffs out its throat when it sits still.', price: 45, at: 4, hex: 0x5fd06a },
+    /* Frostfell's wares. */
+    { id: 'cloak-frost', kind: 'clothes', slot: 'cloak', name: 'Snow cloak', note: 'White as the drifts of Frostfell.', price: 8, at: 5, hex: 0xeef4f8 },
+    { id: 'hat-fur', kind: 'clothes', slot: 'hat', name: 'Fur cap', note: 'Soft and warm, with a blue bobble on top.', price: 16, at: 5, hex: 0xf4f8fb },
+    { id: 'leaf-snow', kind: 'glider', slot: 'glider', name: 'Snowflake', note: 'Six arms of ice, every one like the others. It glides just the same.', price: 20, at: 5, hex: 0xbfeaff },
+    { id: 'icicles', kind: 'dragon', slot: 'neck', name: 'Icicle collar', note: 'Ten small icicles that never melt, for a dragon\'s neck.', price: 14, at: 5, hex: 0x9fdcff },
+    { id: 'fire-frost', kind: 'fire', slot: 'fire', name: 'Frost fire', note: 'Pale blue, like light through ice.', price: 14, at: 5, hex: 0xa8e4ff },
+    { id: 'hare', kind: 'familiar', slot: 'familiar', name: 'Snow hare', note: 'Hops along behind you, and sits up tall to look about when you stop.', price: 45, at: 5, hex: 0xf4f8fb },
     { id: 'moth', kind: 'familiar', slot: 'familiar', name: 'Spark-moth', note: 'Flies towards the nearest spark you have not found, and dances when you catch it.', price: 80, at: null, hex: 0xffd24a, perk: true },
     /* For the nest on Meadow Isle's beach, where every game begins. Each thing stands in a place of its own there,
        so each has a slot of its own and all of them can be out at once. */
@@ -71,7 +78,8 @@
     { id: 'nest-bowl', kind: 'nest', slot: 'nest-fire', name: 'Fire bowl', note: 'A bowl of black stone. It burns in the colour of your dragon\'s fire.', price: 18, at: 1, hex: 0x4a4652 },
     { id: 'nest-vane', kind: 'nest', slot: 'nest-vane', name: 'Weather vane', note: 'A dragon on a pole, from Windrose. It turns an eighth of a turn at a time.', price: 14, at: 2, hex: 0x2fa07a },
     { id: 'nest-rug', kind: 'nest', slot: 'nest-rug', name: 'Court rug', note: 'Woven like a tile court: 2 sky squares for every 3 sun squares.', price: 14, at: 3, hex: 0x4fb8d6 },
-    { id: 'nest-orchids', kind: 'nest', slot: 'nest-flowers', name: 'Orchid pots', note: 'Three pots of jungle orchids that do not mind the sea wind.', price: 12, at: 4, hex: 0xd070c8 }
+    { id: 'nest-orchids', kind: 'nest', slot: 'nest-flowers', name: 'Orchid pots', note: 'Three pots of jungle orchids that do not mind the sea wind.', price: 12, at: 4, hex: 0xd070c8 },
+    { id: 'nest-icelamp', kind: 'nest', slot: 'nest-ice', name: 'Ice lantern', note: 'A block of clear ice with a light frozen inside it. It never melts.', price: 20, at: 5, hex: 0xbfeaff }
   ];
   var byId = {};
   STOCK.forEach(function (it) { byId[it.id] = it; });
@@ -84,7 +92,8 @@
     'fire-violet': { halo: 0xa06aff, light: 0xe0d2ff, trail: 0xc090ff, glow: 0.8 },
     'fire-moon': { halo: 0xbcd4ff, light: 0xe6eeff, trail: 0xd4e2ff, glow: 0.8 },
     'fire-gold': { halo: 0xffd24a, light: 0xfff0c4, trail: 0xffe07a, glow: 0.8 },
-    'fire-jade': { halo: 0x4fe08a, light: 0xd0f8dc, trail: 0x7af0a0, glow: 0.8 }
+    'fire-jade': { halo: 0x4fe08a, light: 0xd0f8dc, trail: 0x7af0a0, glow: 0.8 },
+    'fire-frost': { halo: 0xa8e4ff, light: 0xe6f8ff, trail: 0xbfeaff, glow: 0.8 }
   };
 
   var shop = H.shop = { KINDS: KINDS, STOCK: STOCK, byId: byId, FIRE: FIRE, open: false, stall: null, atNest: false, wide: true, fx: 0, fz: 1 };
@@ -167,7 +176,7 @@
   var wear = H.wear = { look: {} };
   var things = {};            // the 3D object for each thing that has one
   var trying = {};            // slot -> id of something being tried on, not yet bought
-  var bug, bugWings, bugLight, newt, newtParts, moth, mothWings, fox, foxParts, frog, frogParts, frogHop = 0, owl, owlParts, owlStep = 0, owlT = 3;
+  var bug, bugWings, bugLight, newt, newtParts, moth, mothWings, fox, foxParts, frog, frogParts, frogHop = 0, hare, hareParts, hareHop = 0, owl, owlParts, owlStep = 0, owlT = 3;
   var mothGoal = null, mothT = 0, twirl = 0, leafUntil = 0, bellT = 0, lastDragon = null, nowT = 0;
   var $ = function (id) { return document.getElementById(id); };
 
@@ -241,6 +250,11 @@
     ring(0.245, 0.032, flat(0x6a4630), 0, 0.105, 0, g).rotation.x = Math.PI / 2;
     ring(0.19, 0.016, flat(0x9a6a44), 0, 0.225, 0, g).rotation.x = Math.PI / 2;
     box(0.04, 0.13, 0.04, flat(0x6a4630), 0.02, 0.36, 0, g).rotation.z = -0.3;
+
+    g = thing('hat-fur', head);                // a round cap of white fur, turned up at the rim, with a bobble on top
+    mesh(new THREE.SphereGeometry(0.25, 12, 6, 0, H.TAU, 0, Math.PI / 2), flat(0xf4f8fb), 0, 0.1, 0, g).scale.set(1.04, 0.9, 1.04);
+    ring(0.245, 0.045, flat(0xdde8f0), 0, 0.12, 0, g).rotation.x = Math.PI / 2;
+    ball(0.06, flat(0x7cc8ee), 0, 0.36, 0, g);
   }
 
   /* ---------- glider leaves: the plain one stays, the others take its place overhead ---------- */
@@ -292,6 +306,16 @@
                     : [x0, y0, front + 0.1, x1, y1, back, x1, y1, front, x0, y0, front + 0.1, x0, y0, back - 0.12, x1, y1, back], flat(b[2], both), g);
       });
     });
+
+    g = thing('leaf-snow', leaf);              // a snowflake: six arms, each with two small barbs, every arm alike
+    var snow = flat(0xdff4ff, both);
+    for (var si = 0; si < 6; si++) {
+      var arm = new THREE.Group();
+      arm.rotation.y = si / 6 * H.TAU; g.add(arm);
+      box(0.08, 0.03, 1.0, snow, 0, 0.02, 0.52, arm);
+      [-1, 1].forEach(function (s) { box(0.06, 0.03, 0.36, snow, s * 0.14, 0.02, 0.66, arm).rotation.y = s * 0.9; });
+    }
+    mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.045, 6), flat(0xbfeaff, both), 0, 0.02, 0, g);
   }
 
   /* ---------- things for the hatchling ---------- */
@@ -316,6 +340,15 @@
     m = new THREE.Group();
     m.position.set(0, 0.13, 0.29); m.rotation.x = -0.64; g.add(m);
     for (var gi = 0; gi < 10; gi++) ball(gi % 2 ? 0.03 : 0.048, flat(gi % 2 ? 0x4f9a4a : [0xff8fb0, 0xffd84d, 0xff8a3a, 0xf4f0ff, 0xc878f0][(gi / 2) | 0]), Math.cos(gi / 10 * H.TAU) * 0.2, Math.sin(gi / 10 * H.TAU) * 0.2, 0, m);
+
+    g = thing('icicles', D.inner);             // a collar with ten small icicles standing out from it, where the scarf would go
+    m = new THREE.Group();
+    m.position.set(0, 0.13, 0.29); m.rotation.x = -0.64; g.add(m);
+    ring(0.185, 0.018, flat(0xcfe8f4), 0, 0, 0, m);
+    for (var ci = 0; ci < 10; ci++) {
+      var ca = ci / 10 * H.TAU, ic = cone(0.022, 0.08 + (ci % 2) * 0.03, 5, glowMat(0xbfeaff), Math.cos(ca) * 0.225, Math.sin(ca) * 0.225, 0, m);
+      ic.rotation.z = ca - Math.PI / 2;
+    }
 
     g = thing('rings', D.head);
     [-1, 1].forEach(function (s) {
@@ -441,6 +474,30 @@
     });
     frogParts = { body: gbody, throat: throat };
 
+    /* The snow hare: white, with long ears tipped in black and a round tail. */
+    hare = thing('hare', scene);
+    var white = flat(0xf4f8fb), hbody = new THREE.Group();
+    hare.add(hbody);
+    m = mesh(new THREE.SphereGeometry(1, 10, 8), white, 0, 0.12, -0.02, hbody); m.scale.set(0.1, 0.1, 0.16);
+    var hhead = new THREE.Group();
+    hhead.position.set(0, 0.2, 0.13); hbody.add(hhead);
+    m = ball(0.07, white, 0, 0, 0, hhead); m.scale.set(1, 0.95, 1.15);
+    [-1, 1].forEach(function (sd) { ball(0.016, glowMat(0x2a2028), sd * 0.045, 0.02, 0.055, hhead); });
+    ball(0.014, flat(0xf0a0a8), 0, -0.01, 0.08, hhead);
+    var hears = [-1, 1].map(function (sd) {
+      var e = new THREE.Group();
+      e.position.set(sd * 0.035, 0.05, -0.02); hhead.add(e);
+      m = mesh(new THREE.SphereGeometry(1, 6, 6), white, 0, 0.1, 0, e); m.scale.set(0.022, 0.1, 0.03);
+      ball(0.02, flat(0x3a3440), 0, 0.19, 0, e);
+      return e;
+    });
+    ball(0.045, white, 0, 0.13, -0.19, hbody);
+    [-1, 1].forEach(function (sd) {
+      box(0.04, 0.04, 0.17, white, sd * 0.07, 0.03, -0.05, hbody);                                // long back feet
+      box(0.03, 0.09, 0.03, white, sd * 0.045, 0.045, 0.1, hbody);                                // front legs
+    });
+    hareParts = { body: hbody, head: hhead, ears: hears };
+
     /* The wood owl: round and brown, with a pale face, tufted ears and gold eyes. Its own origin is the middle of its body. */
     owl = thing('owl', scene);
     var brown = flat(0x8a6a48), tawny = flat(0xb08a5a), face = flat(0xe8d8b8), obody = new THREE.Group();
@@ -474,7 +531,7 @@
     var W = H.W, flat = H.flatMat;
     H.stalls = [];
     W.ISLES.forEach(function (I) {
-      var cinder = I.id === 1, inWood = !!I.wood, sand = I.id === 3, jungle = I.id === 4, c = W.toWorld(I.id, 6.2, 93.2), f = W.toWorld(I.id, 5.2, 93.35);
+      var cinder = I.id === 1, inWood = !!I.wood, sand = I.id === 3, jungle = I.id === 4, frost = !!I.frost, c = W.toWorld(I.id, 6.2, 93.2), f = W.toWorld(I.id, 5.2, 93.35);
       var fx = f.x - c.x, fz = f.z - c.z, n = Math.hypot(fx, fz), y = W.groundAt(c.x, c.z), g = new THREE.Group(), top = inWood ? 0.35 : 0.25, i;      // the wood's stall stands on a steeper bank
       fx /= n; fz /= n;
       g.position.set(c.x, y, c.z);
@@ -488,7 +545,7 @@
       /* A striped awning. */
       var cv = document.createElement('canvas'), ctx, cloth;
       cv.width = 64; cv.height = 8; ctx = cv.getContext('2d');
-      for (i = 0; i < 8; i++) { ctx.fillStyle = i % 2 ? '#f3e9c8' : (cinder ? '#7d5fc0' : (inWood ? '#2f7a4a' : (sand ? '#2f9a94' : (jungle ? '#c0509a' : '#d9523a')))); ctx.fillRect(i * 8, 0, 8, 8); }
+      for (i = 0; i < 8; i++) { ctx.fillStyle = i % 2 ? '#f3e9c8' : (cinder ? '#7d5fc0' : (inWood ? '#2f7a4a' : (sand ? '#2f9a94' : (jungle ? '#c0509a' : (frost ? '#3f7fd0' : '#d9523a'))))); ctx.fillRect(i * 8, 0, 8, 8); }
       cloth = new THREE.CanvasTexture(cv);
       box(2.9, 0.07, 1.8, flat(0xffffff, { map: cloth }), 0, top + 2.36, 0, g).rotation.x = 0.2;
       /* Wares on the counter, a lamp, and a spark for a shop sign. */
@@ -510,7 +567,7 @@
       }
 
       /* The trader, behind the counter. */
-      var t = new THREE.Group(), robe = flat(cinder ? 0x8a3a3a : (inWood ? 0x2f6a62 : (sand ? 0x3f5fae : (jungle ? 0xb5763f : 0x4f8a4a)))), skin = flat(cinder ? 0xc98a62 : (inWood ? 0xd9a878 : (sand ? 0xa8724e : (jungle ? 0x8a5a3c : 0xe8b890)))), black = glowMat(0x23232b);
+      var t = new THREE.Group(), robe = flat(cinder ? 0x8a3a3a : (inWood ? 0x2f6a62 : (sand ? 0x3f5fae : (jungle ? 0xb5763f : (frost ? 0x5a7ab8 : 0x4f8a4a))))), skin = flat(cinder ? 0xc98a62 : (inWood ? 0xd9a878 : (sand ? 0xa8724e : (jungle ? 0x8a5a3c : 0xe8b890)))), black = glowMat(0x23232b);
       t.position.set(0, top, -0.5); g.add(t);
       mesh(new THREE.CylinderGeometry(0.26, 0.4, 0.95, 10), robe, 0, 0.475, 0, t);
       ball(0.2, skin, 0, 1.14, 0, t);
@@ -529,6 +586,10 @@
       } else if (jungle) {                                        // one great leaf for a hat
         mesh(new THREE.SphereGeometry(0.36, 10, 6), flat(0x3fa055), 0, 1.33, 0, t).scale.set(1.25, 0.2, 0.85);
         box(0.03, 0.03, 0.2, flat(0x2f7a45), 0, 1.36, -0.36, t);
+      } else if (frost) {                                         // a cap of white fur with a bobble, as sold on the counter
+        mesh(new THREE.SphereGeometry(0.235, 10, 6, 0, H.TAU, 0, Math.PI / 2), flat(0xf4f8fb), 0, 1.22, 0, t).scale.set(1.06, 0.9, 1.06);
+        ring(0.24, 0.04, flat(0xdde8f0), 0, 1.235, 0, t).rotation.x = Math.PI / 2;
+        ball(0.055, flat(0x7cc8ee), 0, 1.45, 0, t);
       } else cone(0.42, 0.28, 14, flat(0xe6cf8a), 0, 1.44, 0, t);
       box(0.09, 0.5, 0.09, robe, -0.33, 0.78, 0.04, t).rotation.z = -0.15;
       var arm = new THREE.Group();
@@ -692,6 +753,36 @@
         frogParts.throat.scale.set(0.07 * a, 0.05 * a, 0.06 * a);
       }
       frog.position.y = H.groundY(frog.position.x, frog.position.z, p.y + 1.5);
+    }
+
+    /* the snow hare hops along behind the child with its ears laid back, and sits up tall to look about when the child stops */
+    hare.visible = fam === 'hare';
+    if (hare.visible) {
+      var jx = Math.sin(p.facing), jz = Math.cos(p.facing);
+      if (shop.open) { tx = p.x + shop.fz * 0.95 + shop.fx * 0.5; tz = p.z - shop.fx * 0.95 + shop.fz * 0.5; }
+      else { tx = p.x - jx * 1.1 - jz * 0.55; tz = p.z - jz * 1.1 + jx * 0.55; }
+      dx = tx - hare.position.x; dz = tz - hare.position.z; dist = Math.hypot(dx, dz);
+      if (dist > 12) { hare.position.x = tx; hare.position.z = tz; dist = 0; }
+      if (dist > 0.3 || hareHop > 0) {
+        if (hareHop <= 0) hareHop = 1;                                           // a new hop begins
+        hareHop = Math.max(0, hareHop - dt * 3.8);
+        if (dist > 0.05) {
+          k = Math.min(1, Math.min(9.5, dist * 5) * dt / dist);
+          hare.position.x += dx * k; hare.position.z += dz * k;
+          hare.rotation.y += H.angDiff(hare.rotation.y, Math.atan2(dx, dz)) * Math.min(1, dt * 12);
+        }
+        hareParts.body.position.y = Math.sin((1 - hareHop) * Math.PI) * 0.2;
+        hareParts.body.rotation.x = -Math.cos((1 - hareHop) * Math.PI) * 0.3;
+        hareParts.head.rotation.y = 0;
+        hareParts.ears.forEach(function (e) { e.rotation.x = -0.9; });
+      } else {
+        if (shop.open) hare.rotation.y += H.angDiff(hare.rotation.y, Math.atan2(shop.fx, shop.fz)) * Math.min(1, dt * 6);
+        hareParts.body.position.y = 0;
+        hareParts.body.rotation.x += (-0.55 - hareParts.body.rotation.x) * Math.min(1, dt * 5);
+        hareParts.head.rotation.y = Math.sin(t * 0.8) * 0.6;
+        hareParts.ears.forEach(function (e, n) { e.rotation.x = Math.sin(t * 2.6 + n * 1.7) > 0.9 ? 0.3 : 0; });
+      }
+      hare.position.y = H.groundY(hare.position.x, hare.position.z, p.y + 1.5);
     }
 
     /* the wood owl glides at the child's other shoulder. Left in peace, it shows what an owl's neck can do:

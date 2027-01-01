@@ -264,6 +264,16 @@
       side.parts.push(p);
       plates.push(side);
     }
+    /* Frostfell's scales are small crystals of ice in a second row down each flank, a pair for each scale earned. */
+    for (i = 0; i < 5; i++) {
+      side = { mat: flat(0xb5623f), parts: [] };
+      [-1, 1].forEach(function (sx) {
+        p = add(inner, new THREE.Mesh(new THREE.OctahedronGeometry(0.04, 0), side.mat), sx * 0.155, 0.17 - i * 0.012, 0.17 - i * 0.105);
+        p.scale.set(0.8, 1.5, 0.8); p.visible = false;
+        side.parts.push(p);
+      });
+      plates.push(side);
+    }
     /* The ember in its chest, which lights the ground around it at dusk. */
     var ember = H.halo(0xff8a3d, 2.4, 0.5, true);
     ember.position.set(0, 0, 0.12);

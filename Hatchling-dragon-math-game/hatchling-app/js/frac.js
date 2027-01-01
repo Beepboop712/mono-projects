@@ -1,4 +1,5 @@
-/* Number rules for both dragon powers. Pure logic: no drawing and no DOM, so it can be tested on its own. */
+/* Number rules for the three dragon powers that mend bridges: Split and Fuse, Forge and Frost.
+   Pure logic: no drawing and no DOM, so it can be tested on its own. */
 (function (root) {
   'use strict';
   var H = root.H = root.H || {};
@@ -22,7 +23,25 @@
     }
   };
 
-  /* One model serves both powers. A piece is n equal parts joined end to end.
+  /* A length as a decimal, exactly: decText(3, 10) is "0.3", decText(5, 4) is "1.25", decText(1, 8) is "0.125" and
+     decText(4, 2) is "2". There are no zeros at the end. It is null when n/d never ends as a decimal, as 1/3 does not,
+     and when n and d are not a count of parts at all. The digits come from long division in whole numbers, so
+     nothing is rounded. */
+  H.decText = function (n, d) {
+    if (!isFinite(n) || !isFinite(d) || n < 0 || d <= 0 || n % 1 || d % 1) return null;
+    var g = gcd(n, d), r, s;
+    n /= g; d /= g;
+    for (r = d; r % 2 === 0;) r /= 2;
+    while (r % 5 === 0) r /= 5;
+    if (r !== 1) return null;                    // in lowest terms, only twos and fives below the line make a decimal that ends
+    s = String(Math.floor(n / d));
+    r = n % d;
+    if (r) s += '.';
+    while (r) { r *= 10; s += Math.floor(r / d); r %= d; }
+    return s;
+  };
+
+  /* One model serves all three powers. A piece is n equal parts joined end to end.
 
      Split and Fuse ('frac'): each part is 1/d of a log, so {n: 3, d: 4} is a plank three quarters of a log long.
        Splitting a single part into k always works and gives k parts of 1/(d*k).
@@ -33,15 +52,26 @@
        A hole is [v, opts]: v gems long. opts may ask for rows of one size (seg), or for a chain of
        at least two rows (many). hide only changes how the hole is labelled.
 
-     In both: a piece fits a hole only when the two lengths are exactly equal.
+     In all three: a piece fits a hole only when the two lengths are exactly equal.
 
      Equal lengths count as equal, however they were cut, so a wrong cut can always be mended:
        A plank exactly as long as one part counts as that part. 8/40 is 1/5: it joins fifths,
        and it can be split like a fifth. 5/5 is a whole log again, and can be split like one.
        A chain can be cracked again as one row of all its gems: 4 rows of 3 crack into 3 rows of 4.
-     What still needs a cut is refused: a half will not join a quarter until the half is split. */
+     What still needs a cut is refused: a half will not join a quarter until the half is split.
+
+     Frost ('dec'): each part is 1/d of a floe of ice, and lengths are read as decimals (H.decText): {n: 3, d: 10} is 0.3.
+       Splitting works as it does for logs, and so does fitting a hole [a, b].
+       Any pieces join, because decimals add by place value: a half, a quarter, tenths and hundredths all freeze
+       into one piece. Its length is the exact sum, kept as n parts of 1/d where d is the smallest size all its
+       pieces can be counted in (their least common multiple): 3/10 and 45/100 join into 75/100, which reads 0.75.
+       A joined piece remembers the pieces it was joined from, in the order they lay (parts), and breaking it apart
+       gives back exactly those pieces: a wrong join is undone in one move. A piece that was joined from joined
+       pieces gives those back, still joined. segs() lists the runs of equal parts of any piece, for drawing it.
+       A wrong cut is undone as it is for logs: join the parts again, and the piece can be cut like the one
+       part it is as long as. Ten tenths are 1 again, five tenths are 0.5 and can be cut like a half. */
   function PuzzleModel(pieces, gaps, cuts, mode) {
-    this.mode = mode === 'whole' ? 'whole' : 'frac';
+    this.mode = mode === 'whole' ? 'whole' : (mode === 'dec' ? 'dec' : 'frac');
     this.start = pieces.map(function (p) { return [p[0], p[1]]; });
     this.gaps = gaps.map(function (g) { return [g[0], g[1]]; });
     this.cuts = cuts.slice();
@@ -104,8 +134,10 @@
      Split and Fuse also joins pieces cut differently, as long as nothing has to be cut to make them match:
      the pieces of each size must come to a whole number of one shared, bigger part. Eight fortieths are
      one fifth, so they join fifths. A half and a quarter do not join, because the half would have to be cut.
+     Frost joins any pieces at all: nothing has to match, and d is the least common multiple of their sizes.
      On success: the plank made is n parts of size d, and mixed says whether different cuts were combined. */
   PuzzleModel.prototype.canFuse = function (ids) {
+    if (this.mode === 'dec') ids = ids.filter(function (id, k) { return ids.indexOf(id) === k; });      // ice named twice is still one piece
     if (ids.length < 2) return { ok: false, why: 'few' };
     var count = {}, sizes = [], g = 0, n = 0, i, p, D;
     for (i = 0; i < ids.length; i++) {
@@ -113,6 +145,11 @@
       if (!p) return { ok: false, why: 'missing' };
       if (!count[p.d]) { count[p.d] = 0; sizes.push(p.d); g = g ? gcd(g, p.d) : p.d; }
       count[p.d] += p.n;
+    }
+    if (this.mode === 'dec') {
+      for (i = 0, D = 1; i < sizes.length; i++) D = F.lcm(D, sizes[i]);
+      for (i = 0; i < sizes.length; i++) n += count[sizes[i]] * (D / sizes[i]);
+      return { ok: true, n: n, d: D, mixed: sizes.length > 1 };
     }
     if (sizes.length === 1) return { ok: true, n: count[sizes[0]], d: sizes[0], mixed: false };
     if (this.mode === 'whole') return { ok: false, why: 'size' };       // rows of different lengths stay different
@@ -132,11 +169,29 @@
     if (!chk.ok) return null;
     var self = this, first = Infinity, n = chk.n, d = chk.d;
     ids.forEach(function (id) { first = Math.min(first, self.indexOf(id)); });
-    this.pieces = this.pieces.filter(function (p) { return ids.indexOf(p.id) < 0; });
     var np = { id: this.nextId++, n: n, d: d };
+    /* Ice remembers the pieces it was joined from, in the order they lay on the work stone. */
+    if (this.mode === 'dec') np.parts = this.pieces.filter(function (p) { return ids.indexOf(p.id) >= 0; }).map(function (p) { return copyOf(p, 0); });
+    this.pieces = this.pieces.filter(function (p) { return ids.indexOf(p.id) < 0; });
     this.pieces.splice(Math.min(first, this.pieces.length), 0, np);
     this.moves++;
     return np;
+  };
+
+  /* A piece of ice again: as long as p, and joined from what p was joined from. With no id it is a memory of p, kept inside a joined piece. */
+  function copyOf(p, id) {
+    var q = id ? { id: id, n: p.n, d: p.d } : { n: p.n, d: p.d };
+    if (p.parts) q.parts = p.parts;
+    return q;
+  }
+
+  /* The runs of equal parts a piece is made of, from its left end to its right: each [n, d] is n parts of size d.
+     A plank or a chain is one run. A joined piece of ice has a run for every piece that went into it, however
+     many joins ago: 0.3 joined to 0.45 is [[3, 10], [45, 100]], three tenths and then 45 hundredths. */
+  PuzzleModel.prototype.segs = function (p) {
+    var out = [];
+    (function walk(q) { if (q.parts) q.parts.forEach(walk); else out.push([q.n, q.d]); })(p);
+    return out;
   };
 
   PuzzleModel.prototype.canBreak = function (id) {
@@ -144,10 +199,12 @@
     return !!p && p.n > 1;
   };
 
+  /* A plank or a chain breaks into its equal parts. A joined piece of ice breaks into the pieces it was joined from. */
   PuzzleModel.prototype.breakApart = function (id) {
     if (!this.canBreak(id)) return null;
-    var i = this.indexOf(id), p = this.pieces[i], parts = [];
-    for (var j = 0; j < p.n; j++) parts.push({ id: this.nextId++, n: 1, d: p.d });
+    var i = this.indexOf(id), p = this.pieces[i], parts = [], j;
+    if (p.parts) for (j = 0; j < p.parts.length; j++) parts.push(copyOf(p.parts[j], this.nextId++));
+    else for (j = 0; j < p.n; j++) parts.push({ id: this.nextId++, n: 1, d: p.d });
     Array.prototype.splice.apply(this.pieces, [i, 1].concat(parts));
     this.moves++;
     return parts;
@@ -155,7 +212,7 @@
 
   /* Does this piece seat in this hole? 'fit', or else 'short', 'long', or 'form' (right length, wrong make-up). */
   PuzzleModel.prototype.judge = function (p, g) {
-    if (this.mode === 'frac') {
+    if (this.mode !== 'whole') {
       var c = F.cmp(p.n, p.d, g[0], g[1]);
       return c === 0 ? 'fit' : (c < 0 ? 'short' : 'long');
     }
@@ -167,11 +224,12 @@
   };
 
   /* Try to seat a piece. With no hole named, it goes to any open hole it fits.
-     If it fits none, the report is made against the open hole closest to it in length. */
+     If it fits none, the report is made against the open hole closest to it in length.
+     A piece of ice that fits also reports its runs of equal parts (segs), so that it can be seated as it was joined. */
   PuzzleModel.prototype.place = function (id, gapIndex) {
     var p = this.get(id);
     if (!p) return null;
-    var open = [], i, g, verdict;
+    var open = [], i, g, verdict, res;
     for (i = 0; i < this.gaps.length; i++) if (!this.filled[i]) open.push(i);
     if (!open.length) return null;
     var cand = (gapIndex != null && open.indexOf(gapIndex) >= 0) ? [gapIndex] : open;
@@ -180,7 +238,9 @@
         this.filled[cand[i]] = [p.n, p.d];
         this.pieces.splice(this.indexOf(id), 1);
         this.moves++;
-        return { ok: true, gap: cand[i], n: p.n, d: p.d, done: this.filled.every(Boolean) };
+        res = { ok: true, gap: cand[i], n: p.n, d: p.d, done: this.filled.every(Boolean) };
+        if (this.mode === 'dec') res.segs = this.segs(p);
+        return res;
       }
     }
     var best = cand[0], bestDiff = Infinity;

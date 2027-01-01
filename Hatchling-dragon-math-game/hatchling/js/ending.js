@@ -13,7 +13,7 @@
   'use strict';
   var H = root.H = root.H || {}, THREE = root.THREE;
   var ending = H.ending = {};
-  var NUMBER = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+  var NUMBER = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen'];
 
   ending.isles = function () { return H.ISLE_TEXT.length; };
   /* Is every Elder awake? */
@@ -106,8 +106,12 @@
     var beam = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.085, 1, 6, 1, true), new THREE.MeshBasicMaterial({ color: look.awake, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide }));
     g.visible = false; beam.visible = false; beam.frustumCulled = false;
     H.scene.add(g); H.scene.add(beam);
-    /* The way it comes from: the direction of its own isle, the western ones fanned out a little. */
-    var dx = H.W.ISLES[i].cx - H.W.ISLES[0].cx, dir = dx === 0 ? [0, -1] : [dx > 0 ? 1 : -1, dx > 0 ? 0.12 : (i - 3) * 0.3], len = Math.hypot(dir[0], dir[1]);
+    /* The way it comes from: the direction of its own isle. Elders from the same side are fanned out, the nearest isle's
+       first, so that no two fly in one behind the other. */
+    var I0 = H.W.ISLES[0], dx = H.W.ISLES[i].cx - I0.cx;
+    var side = H.W.ISLES.filter(function (I) { return (I.cx - I0.cx) * dx > 0; }).sort(function (a, b) { return Math.abs(a.cx - I0.cx) - Math.abs(b.cx - I0.cx); });
+    var rank = side.indexOf(H.W.ISLES[i]), fan = dx > 0 ? 0.12 - 0.42 * rank : (rank < 3 ? (rank - 1) * 0.3 : (rank % 2 ? -1 : 1) * (0.6 + 0.15 * Math.floor((rank - 3) / 2)));
+    var dir = dx === 0 ? [0, -1] : [dx > 0 ? 1 : -1, fan], len = Math.hypot(dir[0], dir[1]);
     return { group: g, wings: wings, beam: beam, look: look, dir: [dir[0] / len, dir[1] / len], px: 0, pz: 0, yaw: 0 };
   }
 

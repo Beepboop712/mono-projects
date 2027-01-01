@@ -1,5 +1,5 @@
-/* The den puzzle, for both powers: Split and Fuse (logs and planks) and Forge (crystal rows and chains).
-   The rules live in frac.js. This file draws them in the world and runs the hatchling's hints.
+/* The den puzzle, for three powers: Split and Fuse (logs and planks), Forge (crystal rows and chains) and Frost
+   (floes of ice, whose lengths are written as decimals). The rules live in frac.js. This file draws them in the world and runs the hatchling's hints.
 
    Everything is laid out in the den's own frame: u runs along the bridge from the side
    the child started on, v runs across it towards the camera, y is height above the deck. */
@@ -32,6 +32,13 @@
       one: 'Pick one row or one chain to place.', first: 'Pick one row or chain first, then tap the hole.',
       tipNone: 'Tap a crystal row to pick it up.', tipOne: 'Crack it into equal rows, or place it in the hole.', tipOneNoCut: 'Place it in the hole, or pick more rows to forge.',
       tipJoined: 'Place it in the hole, or break it apart again.', tipMany: 'Forge joins rows that are the same length.'
+    },
+    frost: {
+      joined: 'This piece was frozen together. Break it apart before you cut it.', cut: 'The cutting stone cannot make that cut.',
+      unlike: 'They will not freeze together.', few: 'Pick two or more pieces to freeze together.',
+      one: 'Pick one piece to place.', first: 'Pick one piece first, then tap the hole.',
+      tipNone: 'Tap a piece of ice to pick it up.', tipOne: 'Cut it into equal parts, or place it in the hole.', tipOneNoCut: 'Place it in the hole, or pick more pieces to freeze together.',
+      tipJoined: 'Place it in the hole, or break it apart again.', tipMany: 'Freeze joins pieces end to end, whatever their sizes. Their lengths add up.'
     }
   };
 
@@ -43,7 +50,9 @@
   /* Lengths in metres. A plank's part is 1/d of a log; a crystal row is d gems. */
   function partLen(p) { return S.forge ? p.d * S.U : S.U / p.d; }
   function pieceLen(p) { return p.n * partLen(p); }
-  function pieceTag(p) { return S.forge ? (p.n === 1 ? String(p.d) : p.n + '\u00d7' + p.d) : H.fracHTML(p.n, p.d); }
+  function pieceTag(p) { return S.forge ? (p.n === 1 ? String(p.d) : p.n + '\u00d7' + p.d) : (S.frost ? dec(p.n, p.d) : H.fracHTML(p.n, p.d)); }
+  /* A length of ice as a decimal: 3 parts of 1/10 is 0.3. */
+  function dec(n, d) { return H.decText(n, d) || H.fracText(n, d); }
   function glow(v, on) {
     v.mats.forEach(function (m, i) { m.emissive.copy(v.rest[i]); if (on) m.emissive.add(PICKED); });
   }
@@ -90,7 +99,7 @@
     }
     S = {
       den: den, ds: ds, bridge: b, side: side, level: ds.level, U: den.unit, deckY: b.deckY,
-      forge: den.power === 'forge', T: TEXT[den.power === 'forge' ? 'forge' : 'fuse'],
+      forge: den.power === 'forge', frost: den.power === 'frost', T: TEXT[den.power === 'forge' ? 'forge' : (den.power === 'frost' ? 'frost' : 'fuse')],
       O: side === 0 ? b.A : b.B, ux: b.dir.x * sgn, uz: b.dir.z * sgn,
       vis: {}, sel: {}, busy: true, hint: 0, ghost: [], pier: null, group: new THREE.Group()
     };
@@ -141,15 +150,15 @@
     S.gapHi = Math.max.apply(null, S.gapF.map(function (g) { return g.u1; }));
     S.pierU = clamp((S.gapLo + S.gapHi) / 2, 2.6 + half, L - 2.6 - half);
     S.U = v.unit || S.den.unit;                  // a level with bigger numbers may use smaller logs or gems
-    S.model = new H.PuzzleModel(v.pieces, v.gaps, v.cuts, S.forge ? 'whole' : 'frac');
+    S.model = new H.PuzzleModel(v.pieces, v.gaps, v.cuts, S.forge ? 'whole' : (S.frost ? 'dec' : 'frac'));
     H.workLight = f2w(S.pierU, 3.6, 2.4);
     buildPier(); buildGhosts(); aimCamera(1.1);
     var step, rune = '', ask = words(beat.ask);
     if (S.den.beats.length > 1) step = (S.gaps.length > 1 ? 'Part ' : 'Hole ') + (i + 1) + ' of ' + S.den.beats.length;
-    else step = S.gaps.length + (S.forge ? (v.pieces.length > 1 ? ' holes, ' + v.pieces.length + ' rows' : ' holes, one row') : ' holes, one log');
+    else step = S.gaps.length + (S.forge ? (v.pieces.length > 1 ? ' holes, ' + v.pieces.length + ' rows' : ' holes, one row') : (S.frost ? ' holes' : ' holes, one log'));
     if (typeof beat.rune === 'function') rune = '<span>' + H.escapeHTML(beat.rune(v)) + '</span>';
-    else if (beat.rune) rune = v.pieces.map(function (p) { return H.fracHTML(p[0], p[1]); }).join('<span>+</span>') + '<span>= ?</span>';
-    H.ui.benchSetup({ title: S.den.name, step: step, rune: rune, cuts: v.cuts, name: name(), forge: S.forge });
+    else if (beat.rune) rune = v.pieces.map(function (p) { return S.frost ? '<span>' + dec(p[0], p[1]) + '</span>' : H.fracHTML(p[0], p[1]); }).join('<span>+</span>') + '<span>= ?</span>';
+    H.ui.benchSetup({ title: S.den.name, step: step, rune: rune, cuts: v.cuts, name: name(), forge: S.forge, frost: S.frost });
     home();
     refreshUI();
     later(0.95, function () { spawnPieces(); say(ask, clamp(ask.length / 13, 9, 14)); });
@@ -160,8 +169,8 @@
     var old = S.pier, depth = S.deckY + 4, grp = S.group, g = new THREE.Group();
     if (old) anim(0.6, function (k) { old.position.y = lerp(0, -depth, k); }, function () { grp.remove(old); }, ease.into);
     var top = H.stoneTex.clone(); top.needsUpdate = true; top.repeat.set(6, 3);
-    var dark = S.den.isle === 1;
-    var rock = new THREE.Mesh(H.BOX, H.flatMat(dark ? 0x5a545e : 0x7f787c)), slab = new THREE.Mesh(H.BOX, H.flatMat(dark ? 0x8f8890 : 0xa59d98, { map: top }));
+    var dark = S.den.isle === 1, pale = S.frost;      // Cinder Isle's work stone is basalt, Frostfell's a pale grey stone
+    var rock = new THREE.Mesh(H.BOX, H.flatMat(dark ? 0x5a545e : (pale ? 0x8896a6 : 0x7f787c))), slab = new THREE.Mesh(H.BOX, H.flatMat(dark ? 0x8f8890 : (pale ? 0xb4c2ce : 0xa59d98), { map: top }));
     rock.scale.set(PIER_W, depth, 3.9); rock.position.y = PIER_TOP - 0.18 - depth / 2; rock.castShadow = true;
     slab.scale.set(PIER_W + 0.3, 0.18, 4.15); slab.position.y = PIER_TOP - 0.09; slab.receiveShadow = true;
     g.add(rock); g.add(slab);
@@ -175,7 +184,7 @@
      and may ask for a kind of filling: rows of one size, or a chain of equal rows. */
   function labelGap(it) {
     var gap = it.gap, o = gap.opt || {};
-    if (!S.forge) { it.tag.innerHTML = H.mixedHTML(gap.a, gap.b); it.tag.setAttribute('data-note', 'hole'); return; }
+    if (!S.forge) { it.tag.innerHTML = S.frost && !o.frac ? dec(gap.a, gap.b) : H.mixedHTML(gap.a, gap.b); it.tag.setAttribute('data-note', 'hole'); return; }      // an ice hole is named as a decimal, unless the den is about a fraction and a decimal being one length
     it.tag.textContent = o.hide && !S.sight ? '?' : String(gap.a);
     it.tag.setAttribute('data-note', o.seg ? 'in ' + o.seg + 's' : (o.many ? 'in equal rows' : (S.gaps.length > 1 ? '' : 'hole')));
   }
@@ -235,8 +244,24 @@
   function makeVis(p) {
     var seg = partLen(p), g = new THREE.Group(), body = new THREE.Group(), j, m, mat, mats;
     if (S.forge) { mat = H.gemMats(p.d, true); mats = [mat[0], mat[2]]; }            // plain ends, cut gems on top and sides
+    else if (S.frost) { mats = []; }
     else { mat = new THREE.MeshLambertMaterial({ color: H.sizeColor(p.d), map: H.woodTex, emissive: 0x000000 }); mats = [mat]; }
-    for (j = 0; j < p.n; j++) {
+    if (S.frost) {
+      /* Ice that was frozen together shows the pieces it was made from, each in the tint of its own size, so the joins can be
+         seen. A piece that was never joined is its equal parts, as a plank is. */
+      var made = S.model.segs(p), total = p.n * seg, x = -total / 2;      // the runs of equal parts it is made of, from one end to the other
+      made.forEach(function (q) {
+        var part = S.U / q[1], im = new THREE.MeshLambertMaterial({ color: H.iceColor(q[1]), map: H.iceTex, emissive: 0x000000 }), k;
+        mats.push(im);
+        for (k = 0; k < q[0]; k++) {
+          m = new THREE.Mesh(H.BOX, im);
+          m.scale.set(Math.max(0.03, part - Math.min(0.04, part * 0.3)), PIECE_H, PIECE_W);
+          m.position.x = x + part / 2; x += part;
+          m.userData.pid = p.id;
+          body.add(m);
+        }
+      });
+    } else for (j = 0; j < p.n; j++) {
       m = new THREE.Mesh(H.BOX, mat);
       m.scale.set(Math.max(0.05, seg - 0.04), PIECE_H, PIECE_W);
       m.position.x = (j - (p.n - 1) / 2) * seg;
@@ -295,12 +320,14 @@
     var ids = S && !S.busy ? selIds() : [];
     if (ids.length !== 1) return;
     var why = S.model.splitWhy(ids[0], k);
+    /* Ice can be cut finer than a hand can pick up. That cut is refused, and it is not a miss: every den can be solved without it. */
+    if (S.frost && !why && S.vis[ids[0]].len / k < 0.1) { say('Those slivers would be too thin to pick up. Try another way.', 5); return; }
     if (why === 'uneven') { showUneven(S.vis[ids[0]], k); return; }
     if (why) { say(why === 'joined' ? S.T.joined : S.T.cut, 4); return; }
     var v = S.vis[ids[0]], cx = v.group.position.x, cy = v.group.position.y, cz = v.group.position.z, len = v.len;
     /* A plank or a chain that was put back together is cut as the one piece it is as long as. Say which. */
     if (v.n > 1 && S.forge) say(v.n + '\u00d7' + v.d + ' is ' + (v.n * v.d) + ' gems. That makes ' + k + ' rows of ' + (v.n * v.d / k) + '.', 6);
-    else if (v.n > 1) say(H.fracText(v.n, v.d) + (v.n === v.d ? ' is one whole log again.' : ' is the same length as 1/' + (v.d / v.n) + '.'), 6);
+    else if (v.n > 1 && !S.frost) say(H.fracText(v.n, v.d) + (v.n === v.d ? ' is one whole log again.' : ' is the same length as 1/' + (v.d / v.n) + '.'), 6);
     S.busy = true; clearSel(); refreshUI();
     H.dragon.script(f2w(cx, 1.5, cz + 0.9), f2w(cx, 0, cz));
     later(0.4, function () {
@@ -369,6 +396,7 @@
     }
     S.busy = true;
     var np = S.model.fuse(ids), tg = layoutTargets()[np.id], total = pieceLen(np), x = tg.u - total / 2;
+    if (S.frost) note = (olds.length <= 3 ? olds.map(function (v) { return dec(v.n, v.d); }).join(' and ') : olds.length + ' pieces') + ' make ' + dec(np.n, np.d) + '.';
     clearSel(); refreshUI();
     olds.forEach(function (v) {
       var fx = v.group.position.x, fy = v.group.position.y, fz = v.group.position.z, tx = x + v.len / 2;
@@ -395,7 +423,8 @@
     S.busy = true; clearSel();
     var parts = S.model.breakApart(v.id);
     removeVis(v);
-    parts.forEach(function (p, j) { makeVis(p).group.position.set(cx - len / 2 + (j + 0.5) * len / n, cy, cz); });
+    var bx = cx - len / 2;
+    parts.forEach(function (p) { var pl = pieceLen(p); makeVis(p).group.position.set(bx + pl / 2, cy, cz); bx += pl; });
     H.sfx.play('cut');
     relayout(0.4);
     later(0.45, function () { S.busy = false; refreshUI(); });
@@ -421,7 +450,7 @@
 
   function settle(v, res, f) {
     anim(0.3, function (k) { v.group.position.y = lerp(1.3, -PIECE_H / 2, k); }, function () {
-      S.bridge.fill(S.gaps[res.gap], res.n, res.d);
+      S.bridge.fill(S.gaps[res.gap], res.n, res.d, res.segs);       // ice is seated as it was joined
       removeVis(v);
       var w = f2w((f.u0 + f.u1) / 2, 0.2, 0);
       H.fx.burst(w.x, w.y, w.z, 0xffe08a, 24, 2.6, 0.7, 3);
@@ -499,6 +528,11 @@
       if (S.gaps.length > 1) return 'Dragon sight! Every hole now shows how many gems long it is.';
       return 'Dragon sight! The hole is ' + S.gaps[0].a + ' gems long. Count the gems in one row, then count in jumps of that size.';
     }
+    if (S.frost) {
+      if (S.gaps.length > 1) return 'Dragon sight! Every hole now shows its length, marked off in equal parts of a floe.';
+      var fg = S.gaps[0], fparts = S.v.tick || fg.b;
+      return 'Dragon sight! A whole floe is marked in ' + fparts + ' equal parts. The hole is ' + (fg.a * fparts / fg.b) + ' of those parts long.';
+    }
     if (S.gaps.length > 1) return 'Dragon sight! Every hole now shows its size, cut into equal parts of the log.';
     var g = S.gaps[0], parts = S.v.tick || g.b, count = g.a * parts / g.b;
     if (g.a <= g.b) return 'Dragon sight! The hole is ' + count + ' of ' + parts + ' equal parts of one log.';
@@ -520,7 +554,7 @@
       say(sightText(), 10);
     } else {
       var dreams = S.den.dreams;
-      H.ui.openDream(dreams[Math.min(S.beatIndex, dreams.length - 1)], name(), S.forge);
+      H.ui.openDream(dreams[Math.min(S.beatIndex, dreams.length - 1)], name(), S.frost ? 'frost' : S.forge);
     }
     refreshUI();
   }
@@ -532,7 +566,7 @@
     ds.maxHint = Math.max(ds.maxHint, S.hint);
     ds.beatsDone = S.beatIndex + 1;
     ds.fills = [];
-    S.bridge.gaps.forEach(function (g, i) { if (g.filled) ds.fills.push([i, g.fill[0], g.fill[1]]); });
+    S.bridge.gaps.forEach(function (g, i) { if (g.filled) ds.fills.push(g.fill[2] ? [i, g.fill[0], g.fill[1], g.fill[2]] : [i, g.fill[0], g.fill[1]]); });      // ice keeps the runs it was joined from
     H.save();
     if (ds.beatsDone < S.den.beats.length) {
       say(S.den.beats[ds.beatsDone].variants[S.level].gaps.length > 1 ? 'A perfect fit. On to the next holes.' : 'A perfect fit. One more hole to go.', 4);
@@ -553,11 +587,13 @@
     if (!ids.length) tip = T.tipNone;
     else if (one && one.n === 1) tip = cuts ? T.tipOne : T.tipOneNoCut;
     else if (one && unit && cuts && S.forge) tip = 'Place it, break it apart, or crack all ' + unit + ' gems into new rows.';
+    else if (one && unit && cuts && S.frost) tip = 'Cut it, place it, or break it apart.';
     else if (one && unit && cuts) tip = 'It is as long as ' + (unit === 1 ? 'a whole log' : '1/' + unit) + ': split it, place it, or break it apart.';
     else if (one) tip = T.tipJoined;
     else {
       var chk = S.model.canFuse(ids);
-      if (chk.ok && chk.mixed) tip = 'Cut differently, but together they make whole parts of one size: they will fuse.';
+      if (S.frost) tip = T.tipMany;
+      else if (chk.ok && chk.mixed) tip = 'Cut differently, but together they make whole parts of one size: they will fuse.';
       else if (!chk.ok && chk.why === 'size') tip = S.forge ? 'These rows are different lengths, so they will not forge.' : 'These are different sizes. One needs a cut before they will fuse.';
       else tip = T.tipMany;
     }
@@ -582,7 +618,7 @@
   P.key = function (code) {
     if (!S) return;
     var m = /^(?:Digit|Numpad)(\d)$/.exec(code);
-    if (m && S.v.cuts.indexOf(+m[1]) >= 0) doSplit(+m[1]);
+    if (m && S.v.cuts.indexOf(+m[1] || 10) >= 0) doSplit(+m[1] || 10);       // the 0 key stands for ten
     else if (code === 'KeyF') doFuse();
     else if (code === 'KeyB') doBreak();
     else if (code === 'Enter' || code === 'KeyP') doPlace();

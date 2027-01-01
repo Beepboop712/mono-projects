@@ -19,7 +19,7 @@
   var sample = null, holding = false, shelfSaid = false, sig = '', sigT = 0, drawn = null, nameTex = null, nameCv = null;
   var fireOuter, fireInner, coalMat, fireGlow;
   var MEDAL = { gold: 0xffd24a, silver: 0xe1e8ee, bronze: 0xcf8a4f };
-  var ISLE_HEX = [0x6fbf4a, 0xa06aff, 0x2fa07a, 0xf2b233, 0xe070b8];      // the colour of each isle's row on the shelf
+  var ISLE_HEX = [0x6fbf4a, 0xa06aff, 0x2fa07a, 0xf2b233, 0xe070b8, 0x8fd0f0];      // the colour of each isle's row on the shelf
   var SEAT = 1.52;            // how high the perch's bar is
   /* Where each thing stands, in metres east and south of the nest, and which way it is turned. */
   var SPOT = {
@@ -30,7 +30,8 @@
     'nest-bowl': [0.35, 2.5, 0],
     'nest-vane': [-3.3, 0.4, 0],
     'nest-rug': [-1.55, 1.45, 0],
-    'nest-orchids': [0, 0, 0]
+    'nest-orchids': [0, 0, 0],
+    'nest-icelamp': [-2.3, -1.4, 0]
   };
 
   function mesh(geo, mat, x, y, z, parent) { var m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m; }
@@ -129,14 +130,16 @@
   /* A shelf with a row for each isle: five scales and, at the end of the row, a crystal for the isle's Elder. */
   BUILD['nest-shelf'] = function (g, gy, T) {
     var dark = flat(0x5f4028), board = flat(0x7a5234), pale = flat(0xc9a06a), hole = flat(0x3f2c1e), rows = H.ISLE_TEXT.length, i, k, y, lens;
+    /* Five rows fill the board. More rows sit closer together, and what they hold is made smaller to match. */
+    var step = rows <= 5 ? 0.31 : 1.5 / (rows - 1), size = Math.min(1, step / 0.31 + 0.08);
     [-1.1, 1.1].forEach(function (x) { box(0.11, 2.3, 0.11, dark, x, gy(x, 0) / 2 + 1.15, 0, g).scale.y = 1 - gy(x, 0) / 2.3; });
     box(2.2, 1.72, 0.06, board, 0, 1.36, -0.03, g);
     box(2.42, 0.07, 0.36, dark, 0, 2.27, 0.06, g).rotation.x = 0.16;
     for (i = 0; i < rows; i++) {
-      y = 1.86 - i * 0.31;
+      y = 1.86 - i * step;
       box(2.2, 0.04, 0.2, pale, 0, y, 0.08, g);
-      ball(0.075, flat(ISLE_HEX[i]), -0.93, y + 0.115, 0.09, g);
-      for (k = 0; k < 5; k++) cyl(0.05, 0.05, 0.02, 8, hole, -0.62 + k * 0.3, y + 0.16, 0.012, g).rotation.x = Math.PI / 2;
+      ball(0.075 * size, flat(ISLE_HEX[i] || 0xcfd8e8), -0.93, y + 0.115 * size, 0.09, g);
+      for (k = 0; k < 5; k++) cyl(0.05 * size, 0.05 * size, 0.02, 8, hole, -0.62 + k * 0.3, y + 0.16 * size, 0.012, g).rotation.x = Math.PI / 2;
     }
     lens = new THREE.SphereGeometry(0.115, 8, 6); lens.scale(1, 1.12, 0.34);
     T.scales = new THREE.InstancedMesh(lens, new THREE.MeshLambertMaterial({ color: 0xffffff }), rows * 5);
@@ -149,19 +152,30 @@
     T.paint = function () {
       var shelf = H.shop.shelf(H.state), m4 = new THREE.Matrix4(), col = new THREE.Color(), q = new THREE.Quaternion(), s = new THREE.Vector3(), at = new THREE.Vector3();
       shelf.forEach(function (row, r) {
-        var yy = 1.86 - r * 0.31 + 0.16;
+        var yy = 1.86 - r * step + 0.16 * size;
         row.medals.forEach(function (medal, c) {
-          s.setScalar(medal ? 1 : 0.0001);
+          s.setScalar(medal ? size : 0.0001);
           T.scales.setMatrixAt(r * 5 + c, m4.compose(at.set(-0.62 + c * 0.3, yy, 0.07), q, s));
           T.scales.setColorAt(r * 5 + c, col.setHex(MEDAL[medal] || 0x000000));
         });
-        s.set(1, 1.25, 1);
+        s.set(size, 1.25 * size, size);
         T.crests.setMatrixAt(r, m4.compose(at.set(0.93, yy, 0.09), q, s));
-        T.crests.setColorAt(r, col.setHex(row.awake ? ISLE_HEX[r] : 0x40384a));
+        T.crests.setColorAt(r, col.setHex(row.awake ? (ISLE_HEX[r] || 0xcfd8e8) : 0x40384a));
       });
       T.scales.instanceMatrix.needsUpdate = T.crests.instanceMatrix.needsUpdate = true;
       T.scales.instanceColor.needsUpdate = T.crests.instanceColor.needsUpdate = true;
     };
+  };
+
+  /* A block of clear ice on a slab of dark stone, with a light frozen into the middle of it. */
+  BUILD['nest-icelamp'] = function (g, gy, T) {
+    var ice = new THREE.MeshLambertMaterial({ color: 0xcfeaf6, transparent: true, opacity: 0.62 }), stone = flat(0x6c7a8c), glow = H.halo(0xbfeaff, 2.2, 0.5);
+    cyl(0.42, 0.46, 0.14, 8, stone, 0, 0.07, 0, g);
+    box(0.5, 0.62, 0.5, ice, 0, 0.47, 0, g).rotation.y = 0.5;
+    mesh(new THREE.OctahedronGeometry(0.11, 0), new THREE.MeshBasicMaterial({ color: 0xeaffff }), 0, 0.47, 0, g);
+    glow.position.set(0, 0.5, 0); g.add(glow);
+    if (T.real) { T.cols.push([0, 0, 0.42, 0.85]); T.src = { at: [0, 0.6, 0], color: 0xbfeaff, power: 0.7, reach: 7 }; }
+    T.tick = function (dt, t) { var s = 2.2 + Math.sin(t * 1.7) * 0.2; glow.scale.set(s, s, 1); };
   };
 
   /* A bowl of black stone on three feet. Its flame is the colour of the hatchling's own fire. */
