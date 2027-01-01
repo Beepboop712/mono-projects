@@ -1,6 +1,6 @@
 # Hatchling Dragon Math Game
 
-The Hatchling is a 3D open-world math adventure for children aged 8 to 12. The player raises a baby dragon whose breath powers are the math tools: it splits and fuses logs to mend bridges with fractions, forges rows of crystals with factors and multiples, turns a beam of light through measured angles, grows and shrinks tile patterns with ratios and percent, and levels a balance to solve equations. There are five isles, each with five dens, an Elder to wake, a village and a trader's stall, played at a math level from 1 to 5. Built with plain JavaScript, Three.js and the Web Audio API.
+The Hatchling is a 3D open-world math adventure for children aged 8 to 12. The player raises a baby dragon whose breath powers are the math tools: it splits and fuses logs to mend bridges with fractions, forges rows of crystals with factors and multiples, turns a beam of light through measured angles, grows and shrinks tile patterns with ratios and percent, levels a balance to solve equations, and cuts and freezes floes of ice to work in decimals. There are six isles, each with five dens, an Elder to wake, a village and a trader's stall, played at a math level from 1 to 5. Built with plain JavaScript, Three.js and the Web Audio API.
 
 > Portfolio project and playable prototype. So far it has been checked in a desktop browser only: not on a real tablet, not in Safari, and nobody has judged the sound by ear.
 
@@ -12,13 +12,13 @@ The Hatchling is a 3D open-world math adventure for children aged 8 to 12. The p
 
 ## Features
 
-- **Five isles, one math strand each**: fractions, whole numbers, angles, ratios and percent, and equations. Black roads between the isles rise when the first Elder wakes.
+- **Six isles, one math strand each**: fractions, whole numbers, angles, ratios and percent, equations, and decimals. More isles are on the way: the rules and the problems of three (a number line for adding and subtracting, plots for area and perimeter, cairns of stones for graphs and averages) are written and checked in `hatchling/js`, and cannot be played yet. Black roads between the isles rise when the first Elder wakes.
 - **Math done with the hands**: a den is a broken bridge, a ring of lanterns, a tiled court or a balance, and the child fixes it by cutting, forging, turning, scaling or lifting. There are no quiz questions.
 - **Five math levels**: level 1 is about an 8-year-old's math and level 5 about a 13-year-old's. The level sets where the numbers start; they move one level up after a gold scale and one down after a bronze.
 - **Safe to try things**: moves that cannot be made are refused without counting as a miss, and a wrong cut can be mended, because equal lengths count as equal (8/40 joins fifths).
 - **Three kinds of help**: a nudge, dragon sight, then a worked example. Gold, silver and bronze scales record how each den was solved.
-- **Villages**: 30 villagers who give the way to the next den in the isle's own math, describe a craft that uses the den's idea, or tell one of 60 wonders about numbers and shapes.
-- **Sparks to spend**: 44 things at the traders' stalls (clothes, glider leaves, things for the dragon, fire colours, familiars, things for the nest). Nothing sold makes the math easier and there is no real money.
+- **Villages**: 36 villagers who give the way to the next den in the isle's own math, describe a craft that uses the den's idea, or tell one of 72 wonders about numbers and shapes.
+- **Sparks to spend**: 51 things at the traders' stalls (clothes, glider leaves, things for the dragon, fire colours, familiars, things for the nest). Nothing sold makes the math easier and there is no real money.
 - **A nest to furnish**, a journal with notes for grown-ups, and up to four saved games on one device.
 - **Dens can be played again**: every problem is written at five levels of numbers, and a first visit shows one. A finished den can be replayed from its stone with another level's numbers, for a mark per level in the journal. Replays never change scales, sparks or the dragon.
 - **An ending**: when every Elder is awake the Elders gather over the nest, the hatchling's wings turn gold, a closing card sums up the journey, and the dragon then carries the child to any isle. The game goes on afterwards.
@@ -28,7 +28,7 @@ The Hatchling is a 3D open-world math adventure for children aged 8 to 12. The p
 
 ## Tech Stack
 
-- Plain JavaScript, HTML and CSS: 25 scripts loaded in order, no bundler and no packages to install
+- Plain JavaScript, HTML and CSS: 27 scripts loaded in order, no bundler and no packages to install
 - Three.js r128 for the 3D view
 - Web Audio API for the sound effects and the generated music
 - A service worker and a web app manifest for installing and playing offline
@@ -62,11 +62,14 @@ python3 hatchling/tools/build_app.py
 
 ```bash
 node hatchling/test/check_logic.js
+node hatchling/test/check_frost.js
 ```
 
-The script ends with "all logic checks passed". It solves the dens with the same rules the game uses and reports, among other things: 6 lantern rings in 55 variants with 69 carved angles measured against their labels, 6 tile courts in 65 variants, 6 balances in 65 variants, 30 villagers whose 640 spoken directions are all walkable, a shop of 44 things costing 821 sparks against 795 that can be earned, the heights and slopes of the paths on all five isles, when the ending is owed and what its closing card adds up, and the rules for saved games.
+The script ends with "all logic checks passed". It solves the dens with the same rules the game uses and reports, among other things: 6 lantern rings in 55 variants with 69 carved angles measured against their labels, 6 tile courts in 65 variants, 6 balances in 65 variants, 36 villagers whose 768 spoken directions are all walkable, a shop of 51 things costing 958 sparks against 954 that can be earned, the heights and slopes of the paths on all six isles, when the ending is owed and what its closing card adds up, and the rules for saved games.
 
-The workflow in `.github/workflows/hatchling.yml` runs these checks on Node 22 and 24, builds the web app, and fails if `hatchling-app/` is not exactly what the build makes.
+`check_frost.js` solves Frostfell's 6 ice dens in all 65 variants with legal moves only and no miss, and ends with "all frost checks passed". Three more scripts, `check_strand.js`, `check_downs.js` and `check_moor.js`, do the same for the rules and problems of the three isles that cannot be played yet.
+
+The workflow in `.github/workflows/hatchling.yml` runs every one of these checks on Node 22 and 24, builds the web app, and fails if `hatchling-app/` is not exactly what the build makes.
 
 The web app was also checked by hand in a desktop Chromium preview on 21 December 2026: it boots with no console errors and no requests to other hosts, a hatched game is still there after a reload, it opens with the server stopped, and the touch layout fits 1024 by 768, 768 by 1024 and 375 by 812. The full list is in [hatchling-app/README.md](hatchling-app/README.md).
 
@@ -77,16 +80,18 @@ Hatchling-dragon-math-game/
 ├── hatchling/                  # the game: the only source
 │   ├── index.html
 │   ├── game.css
-│   ├── js/                     # 25 scripts
+│   ├── js/                     # 27 scripts that the page loads, and 6 that it does not load yet
 │   │   ├── frac.js, ring.js, ratio.js, balance.js     # the rules of the four kinds of den
-│   │   ├── dens.js, wood.js, sand.js, jungle.js       # the math route: every den and its five levels
+│   │   ├── dens.js, wood.js, sand.js, jungle.js, frost.js   # the math route: every den and its five levels
+│   │   ├── isles.js                                   # what is said about each isle as the game goes along
+│   │   ├── line.js, strand.js, plot.js, downs.js, cairn.js, moor.js   # rules and problems for three isles to come, not loaded yet
 │   │   ├── terrain.js, world.js, actors.js            # the isles, what stands on them, the child and the dragon
 │   │   ├── puzzle.js, beam.js, court.js, weigh.js     # playing a den
 │   │   ├── ui.js, music.js, shop.js, nest.js, folk.js # panels, music, stalls, the nest, villagers
 │   │   ├── ending.js                                  # the Gathering that closes the game, and the rides after it
 │   │   ├── replay.js                                  # playing a finished den again with another level's numbers
 │   │   └── util.js, cloud.js, main.js                 # helpers, saved games, the game loop
-│   ├── test/check_logic.js     # the logic checks
+│   ├── test/                   # check_logic.js, and one check script for each isle after the fifth
 │   └── tools/
 │       ├── build_app.py        # builds hatchling-app/ from hatchling/
 │       ├── make_icons.py       # draws the app icon in eight sizes
@@ -107,8 +112,9 @@ Each isle teaches one strand through one breath power. The grade ranges are roug
 | Lantern Wood | Beam | The geometry of turning | Quarter turns and right angles, measuring a turn in degrees, angles on a line and round a point, the angles of a triangle, mirrors, sharing a full turn | 3 to 8 |
 | Saffron Sands | Scale | Ratios and percent | A ratio as a repeating pattern, the same mix in bigger numbers, how many for each one, percent as so many in every hundred, a percent of a number, the missing number in a proportion | 4 to 7 |
 | Jade Jungle | Balance | Unknown numbers and equations | A hidden number, equal shares, two steps, unknowns on both sides, brackets | 4 to 8 |
+| Frostfell | Frost | Decimals and place value | Tenths, tenths past one whole, hundredths, a decimal and a fraction that are the same length, adding decimals | 3 to 6 |
 
-Every den has five variants, one for each math level. On Meadow Isle and Cinder Isle the higher levels mean bigger numbers and more steps. On the other three isles they also bring new ideas: degrees arrive at level 2 in Lantern Wood, percent is not mentioned at level 1 in Saffron Sands, and from level 4 every balance in Jade Jungle is also written out as an equation with x.
+Every den has five variants, one for each math level. On Meadow Isle and Cinder Isle the higher levels mean bigger numbers and more steps. On the other three isles they also bring new ideas: degrees arrive at level 2 in Lantern Wood, percent is not mentioned at level 1 in Saffron Sands, from level 4 every balance in Jade Jungle is also written out as an equation with x, and in Frostfell hundredths arrive at level 3 and eighths at level 5.
 
 ## The Offline Web App
 

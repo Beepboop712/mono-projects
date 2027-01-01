@@ -1,6 +1,6 @@
 {
   "app": "The Hatchling",
-  "build": "3ca780e1305e",
+  "build": "8132444cd7d3",
   "made_by": "hatchling/tools/build_app.py",
   "files": [
     "README.md",
@@ -32,6 +32,8 @@
     "js/ending.js",
     "js/folk.js",
     "js/frac.js",
+    "js/frost.js",
+    "js/isles.js",
     "js/jungle.js",
     "js/main.js",
     "js/music.js",

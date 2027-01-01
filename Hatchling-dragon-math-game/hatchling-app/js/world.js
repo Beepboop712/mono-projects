@@ -22,6 +22,8 @@
     if (SIZE_COLORS[d]) return SIZE_COLORS[d];
     return new THREE.Color().setHSL((d * 0.137) % 1, 0.55, 0.62).getHex();
   };
+  /* Ice cut into parts of one size takes a pale tint of that size's colour. */
+  H.iceColor = function (d) { return new THREE.Color(H.sizeColor(d)).lerp(new THREE.Color(0xdff4ff), 0.6).getHex(); };
 
   var BOX, PILLAR_GEO;
 
@@ -48,7 +50,23 @@
     if (W.onGreen(x, z, 0.5)) return true;
     var i = W.isleOf(x), l = W.toLocal(i, x, z);
     if (i === 2 && farStrip(i, x, z)) return true;      // Lantern Wood's far spur, down to the third road
+    if (i === 1 && damStrip(l.x, l.z)) return true;     // Cinder Isle's far spur, down to the dam and the fifth road
     return l.x < 0 && l.x > W.GREEN.x && Math.abs(l.z - 83) < 3;
+  }
+  /* The strip that Cinder Isle's far spur runs down, and the beach it follows to the dam. In the isle's own frame. */
+  function damStrip(lx, lz) {
+    if (lz < -62.5 && lz > -98.6 && Math.abs(lx - W.DAM_X) < 3.4) return true;
+    return lx > -3 && lx < W.DAM_X + 3.4 && Math.abs(lz - lerp(-101.6, -96.4, clamp(lx / W.DAM_X, 0, 1))) < 3.2;
+  }
+  /* Paving down Cinder Isle's far spur and along the beach to the dam, from a run of random numbers of its own. */
+  function damStones(paving, tones) {
+    var rnd = H.rng(331), lz, lx, n, p, h;
+    function lay(x, z) {
+      p = W.toWorld(1, x, z); h = W.groundAt(p.x, p.z);
+      paving.push({ x: p.x, y: h + 0.02, z: p.z, sx: 0.36 + rnd() * 0.3, sz: 0.3 + rnd() * 0.22, c: tones[(rnd() * tones.length) | 0], rot: rnd() * 6.28 });
+    }
+    for (lz = -71.6; lz > -96.6; lz -= 0.56) for (n = -1; n <= 1; n++) lay(W.DAM_X + n * 0.8 - Math.sin(lz * 0.3) * 0.5 + (rnd() - 0.5) * 0.4, lz + (rnd() - 0.5) * 0.2);
+    for (lx = W.DAM_X - 0.6; lx > 0.4; lx -= 0.56) for (n = -1; n <= 1; n++) lay(lx + (rnd() - 0.5) * 0.2, lerp(-101.6, -96.4, lx / W.DAM_X) + n * 0.8 + (rnd() - 0.5) * 0.4);
   }
   /* The strip that an isle's far spur runs down, from its ring path to the beach where the next road begins. */
   function farStrip(isle, x, z) {
@@ -326,6 +344,19 @@
       }
       ctx.putImageData(img, 0, 0);
     });
+    /* Lake ice: pale, with a web of thin dark cracks. It repeats without a seam. */
+    H.iceTex = paint(64, 64, function (ctx) {
+      var img = ctx.createImageData(64, 64), x, y, i, k = Math.PI * 2 / 64, u, v, f, t, g;
+      for (y = 0; y < 64; y++) for (x = 0; x < 64; x++) {
+        u = x * k; v = y * k;
+        f = Math.sin(3 * u + Math.sin(2 * v) * 1.4) * Math.cos(2 * v + Math.sin(3 * u) * 1.2) + 0.35 * Math.sin(4 * u + 5 * v + 0.7);
+        t = 1 - H.smooth(0.02, 0.16, Math.abs(f));                  // 1 in the middle of a crack
+        g = 0.5 + 0.5 * Math.sin(u + 2 * v);                         // broad, faint bands
+        i = (y * 64 + x) * 4;
+        img.data[i] = 196 + 26 * g - 70 * t; img.data[i + 1] = 226 + 14 * g - 58 * t; img.data[i + 2] = 240 + 8 * g - 40 * t; img.data[i + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+    });
   }
 
   /* The six faces of one crystal row of d gems: cut gems on top and along both sides, plain ends.
@@ -400,6 +431,15 @@
       H.lava = new THREE.Mesh(new THREE.CircleGeometry(W.LAVA_R, 40), new THREE.MeshBasicMaterial({ map: H.lavaTex }));
       H.lava.rotation.x = -Math.PI / 2; H.lava.position.set(I.cx, W.LAVA_Y, I.cz);
       H.scene.add(H.lava);
+    });
+    /* Frostfell's lagoon and channels are frozen over: one sheet of ice, hidden by the land everywhere else.
+       It is too thin to stand on, so whoever steps onto it goes through, as into water. */
+    H.iceTex.repeat.set(22, 22);
+    W.ISLES.forEach(function (I) {
+      if (!I.frost) return;
+      H.ice = new THREE.Mesh(new THREE.CircleGeometry(98, 40), new THREE.MeshLambertMaterial({ color: 0xffffff, map: H.iceTex, transparent: true, opacity: 0.9 }));
+      H.ice.rotation.x = -Math.PI / 2; H.ice.position.set(I.cx, 0.14, I.cz);
+      H.scene.add(H.ice);
     });
   }
 
@@ -595,6 +635,8 @@
 
   /* ---------- Cinder Isle: burnt trees, ember trees, basalt columns, crystals, steam ---------- */
   function buildPlants1() {
+    /* Everything here is set out against the paths Cinder Isle had before its far spur was laid (W.onPathCinder0),
+       so that nothing which grew before has moved. What stood on the spur is cleared afterwards. */
     var rnd = H.rng(4107), G = isleGroups[1], i;
     var trunks = [], limbs = [], rounds = [], cones = [], rocks = [], columns = [], spikes = [], gems = [], bushes = [], tufts = [], flowers = [], paving = [], taken = [];
     function free(x, z, gap) {
@@ -725,7 +767,7 @@
     [0, 110, 0, 80, 30].forEach(function (count, sector) {
       times(count, function () {
         var p = W.polarOn(1, 54 + sector * 72 + 2 + rnd() * 68, 41 + rnd() * 59), h = W.groundAt0(p.x, p.z);
-        if (h < 2.4 || W.onPath(p.x, p.z) || inChannel(p.x, p.z, 8) || W.gradAt0(p.x, p.z).mag > 0.5) return;
+        if (h < 2.4 || W.onPathCinder0(p.x, p.z) || inChannel(p.x, p.z, 8) || W.gradAt0(p.x, p.z).mag > 0.5) return;
         flowers.push({ x: p.x, y: h, z: p.z, s: 0.7 + rnd() * 0.8, c: pick(lily[sector]), rot: rnd() * 6.28 });
       });
     });
@@ -733,7 +775,7 @@
     [220, 260, 120, 240, 200].forEach(function (count, sector) {
       times(count, function () {
         var p = W.polarOn(1, 54 + sector * 72 + 1 + rnd() * 70, 38.5 + rnd() * 61), h = W.groundAt0(p.x, p.z);
-        if (h < 2.5 || W.onPath(p.x, p.z) || inChannel(p.x, p.z, 7.6) || W.gradAt0(p.x, p.z).mag > 0.6) return;
+        if (h < 2.5 || W.onPathCinder0(p.x, p.z) || inChannel(p.x, p.z, 7.6) || W.gradAt0(p.x, p.z).mag > 0.6) return;
         tufts.push({ x: p.x, y: h, z: p.z, s: 0.7 + rnd() * 0.9, c: pick(tuftPal[sector]), rot: rnd() * 6.28 });
       });
     });
@@ -741,7 +783,7 @@
     /* Paving stones along the ring path and the spur from the black road. */
     var stoneTones = [0x9d9498, 0x8a8286, 0xaaa0a2, 0x7c7478];
     function pave(x, z) {
-      if (!W.onPath(x, z) || inChannel(x, z, 7.6)) return;
+      if (!W.onPathCinder0(x, z) || inChannel(x, z, 7.6)) return;
       var h = W.groundAt0(x, z);
       if (h < 2 || W.gradAt0(x, z).mag > 0.5) return;
       paving.push({ x: x, y: h + 0.02, z: z, sx: 0.36 + rnd() * 0.3, sz: 0.3 + rnd() * 0.22, c: pick(stoneTones), rot: rnd() * 6.28 });
@@ -770,6 +812,7 @@
     spikes = clear(spikes); gems = clear(gems); bushes = clear(bushes); tufts = clear(tufts); flowers = clear(flowers);
     reseat(paving);
     laneStones(1, paving, stoneTones);
+    damStones(paving, stoneTones);
     instanced(1, G.far, GEO.trunk, flat(0xffffff), trunks, placeTrunk);
     instanced(1, G.far, GEO.trunk, flat(0xffffff), limbs, placeTilted);
     instanced(1, G.far, GEO.round, flat(0xffffff), rounds, placeBlobby);
@@ -1307,6 +1350,137 @@
     G.far.add(bake(birds));
   }
 
+  /* ---------- Frostfell: pines under snow, bare silver birches, drifts, boulders, and spires of blue ice ---------- */
+  function buildPlants5() {
+    var rnd = H.rng(5209), G = isleGroups[5], i;
+    var trunks = [], limbs = [], cones = [], rocks = [], drifts = [], shards = [], tufts = [], paving = [], taken = [];
+    function free(x, z, gap) {
+      for (var n = 0; n < taken.length; n++) { var dx = taken[n][0] - x, dz = taken[n][1] - z; if (dx * dx + dz * dz < gap * gap) return false; }
+      return true;
+    }
+    function spot(sector, rMin, rMax, gap) {
+      for (var t = 0; t < 30; t++) {
+        var p = W.polarOn(5, 54 + sector * 72 + 3 + rnd() * 66, rMin + rnd() * (rMax - rMin));
+        if (W.keepClear(p.x, p.z)) continue;
+        var h = W.groundAt(p.x, p.z);
+        if (h < 2.4 || W.gradAt(p.x, p.z).mag > 0.42 || !free(p.x, p.z, gap)) continue;
+        taken.push([p.x, p.z]);
+        return { x: p.x, y: h, z: p.z };
+      }
+      return null;
+    }
+    function pick(pal) { return pal[(rnd() * pal.length) | 0]; }
+    function times(n, fn) { for (var k = 0; k < n; k++) fn(k); }
+    var PINE = [0x2f5f58, 0x3a6f66, 0x285048], SNOW = [0xf4f8fb, 0xe6eef4, 0xdde8f0], BARK = [0xcfd6dc, 0xbcc6ce, 0xdfe5ea];
+    var STONE = [0x8a98a6, 0x77869a, 0x9aa7b4, 0x6c7a8c], ICE = [0x9fdcf5, 0x7cc8ee, 0xbfeaff, 0x8fd0f0];
+
+    /* A pine with snow on every bough: three green tiers, each under a white cap. */
+    function addPine(p) {
+      var fr = 1.2 + rnd() * 0.7, fh = 4.0 + rnd() * 2.8, c = pick(PINE), rot = rnd() * 6.28;
+      trunks.push({ x: p.x, y: p.y, z: p.z, h: 1.3, w: 0.9, c: 0x4a3a34 });
+      [[0, 1, 0.5], [0.3, 0.72, 0.45], [0.58, 0.46, 0.42]].forEach(function (tier, k) {
+        cones.push({ x: p.x, y: p.y + 0.9 + fh * tier[0], z: p.z, r: fr * tier[1], h: fh * tier[2], c: shade(c, k * 0.04 - 0.03), rot: rot + k * 0.6 });
+        cones.push({ x: p.x, y: p.y + 0.9 + fh * (tier[0] + tier[2] * 0.44), z: p.z, r: fr * tier[1] * 0.64, h: fh * tier[2] * 0.6, c: pick(SNOW), rot: rot + k * 0.6 + 0.3 });
+      });
+      H.addCollider(p.x, p.z, 0.45, p.y + fh + 1);
+      H.addBlob(p.x, p.z, fr * 0.95);
+    }
+    /* A silver birch in winter: a pale trunk and a few bare limbs. */
+    function addBirch(p) {
+      var th = 3.0 + rnd() * 2.2, c = pick(BARK);
+      trunks.push({ x: p.x, y: p.y, z: p.z, h: th, w: 0.6 + rnd() * 0.25, c: c });
+      times(3 + ((rnd() * 3) | 0), function () {
+        limbs.push({ x: p.x, y: p.y + th * (0.5 + rnd() * 0.45), z: p.z, sx: 0.32, sy: 0.8 + rnd() * 0.9, sz: 0.32, rot: rnd() * 6.28, tilt: 0.6 + rnd() * 0.5, c: c });
+      });
+      H.addCollider(p.x, p.z, 0.35, p.y + th + 0.3);
+      H.addBlob(p.x, p.z, 0.7);
+    }
+    /* Spires of blue ice, standing in a cluster. Some of them hold a little light. */
+    function addIce(p, lit) {
+      var top = 0;
+      times(3 + ((rnd() * 4) | 0), function (k) {
+        var a = rnd() * 6.28, r = k === 0 ? 0 : 0.5 + rnd() * 0.9, s = k === 0 ? 1.6 + rnd() * 1.6 : 0.6 + rnd() * 1.1, x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r;
+        shards.push({ x: x, y: W.groundAt(x, z) + s * 0.6, z: z, sx: s * (0.9 + rnd() * 0.5), sy: s, sz: s * (0.9 + rnd() * 0.5), rot: rnd() * 6.28, tilt: k === 0 ? 0 : (rnd() - 0.5) * 0.6, c: pick(ICE) });
+        top = Math.max(top, s * 1.5);
+      });
+      H.addCollider(p.x, p.z, 1.1, p.y + top);
+      H.addBlob(p.x, p.z, 1.6);
+      if (!lit) return;
+      var halo = H.halo(0x9fdcff, 5.5, 0.3);
+      halo.position.set(p.x, p.y + 1.6, p.z); G.far.add(halo);
+      H.glowSources.push({ x: p.x, y: p.y + 1.6, z: p.z, color: 0x9fdcff, power: 0.6, reach: 8 });
+    }
+
+    /* What grows where. Sector 0 is the open snowfield that the fifth road arrives on. */
+    times(18, function () { var p = spot(0, 41, 101, 3.4); if (p) addPine(p); });
+    times(60, function () { var p = spot(1, 41, 101, 2.7); if (p) addPine(p); });
+    times(40, function () { var p = spot(2, 41, 101, 3.0); if (p) addBirch(p); });
+    times(14, function () { var p = spot(2, 41, 101, 3.0); if (p) addPine(p); });
+    times(16, function (k) { var p = spot(3, 41, 101, 5.0); if (p) addIce(p, k % 3 === 0); });
+    times(12, function () { var p = spot(3, 41, 101, 3.2); if (p) addBirch(p); });
+    times(36, function () { var p = spot(4, 41, 101, 2.9); if (p) addPine(p); });
+    times(8, function (k) { var p = spot(4, 41, 101, 5.0); if (p) addIce(p, k % 2 === 0); });
+    [3, 3, 4].forEach(function (count, sector) { times(count, function (k) { var p = spot(sector, 41, 101, 5.0); if (p) addIce(p, k === 0); }); });
+
+    /* Boulders, each with snow lying on it. */
+    [10, 12, 14, 24, 12].forEach(function (count, sector) {
+      times(count, function () {
+        var p = spot(sector, 41, 103, 1.6);
+        if (!p) return;
+        var size = 0.45 + rnd() * (sector === 3 ? 1.8 : 1.2), sx = size * (0.8 + rnd() * 0.5), sz = size * (0.8 + rnd() * 0.5), sy = size * (0.55 + rnd() * 0.4), rot = rnd() * 6.28;
+        rocks.push({ x: p.x, y: p.y + size * 0.2, z: p.z, sx: sx, sy: sy, sz: sz, c: pick(STONE), rot: rot });
+        drifts.push({ x: p.x, y: p.y + size * 0.2 + sy * 0.62, z: p.z, sx: sx * 0.86, sy: sy * 0.5, sz: sz * 0.86, c: pick(SNOW), rot: rot });
+        if (size > 0.9) { H.addCollider(p.x, p.z, size * 0.8, p.y + size * 1.1); H.addBlob(p.x, p.z, size); }
+      });
+    });
+    times(16, function () {     // beach rocks
+      var bp = W.polarOn(5, rnd() * 360, 97 + rnd() * 8), bs = 0.3 + rnd() * 0.7, lp = W.toLocal(5, bp.x, bp.z);
+      if (inChannel(bp.x, bp.z, 11) || Math.hypot(lp.x - W.START.x, lp.z - W.START.z) < 9) return;
+      rocks.push({ x: bp.x, y: W.groundAt(bp.x, bp.z) + bs * 0.2, z: bp.z, sx: bs * 1.2, sy: bs * 0.7, sz: bs, c: pick(STONE), rot: rnd() * 6.28 });
+    });
+    /* Drifts: low mounds of snow that anybody can walk over. */
+    [30, 20, 26, 14, 30].forEach(function (count, sector) {
+      times(count, function () {
+        var p = spot(sector, 41, 103, 2.0);
+        if (!p) return;
+        drifts.push({ x: p.x, y: p.y + 0.04, z: p.z, sx: 1.2 + rnd() * 1.6, sy: 0.3 + rnd() * 0.3, sz: 1.0 + rnd() * 1.4, c: pick(SNOW), rot: rnd() * 6.28 });
+      });
+    });
+    /* Dry grass that stands up through the snow. */
+    var tuftPal = [[0xc9c0a0, 0xb3ab8c, 0xd8d0b4], [0x9fb0a4, 0x8a9c92, 0xb4c2b8], [0xc4bca8, 0xaea692, 0xd6cfbd], [0xa8bccc, 0x93a8ba, 0xbccddb], [0xcfc6a6, 0xb9b190, 0xded6ba]];
+    [160, 200, 180, 90, 180].forEach(function (count, sector) {
+      times(count, function () {
+        var p = W.polarOn(5, 54 + sector * 72 + 1 + rnd() * 70, 38.5 + rnd() * 61), h = W.groundAt(p.x, p.z);
+        if (h < 2.5 || W.onPath(p.x, p.z) || W.onLane(p.x, p.z) || W.onGreen(p.x, p.z, 0.5) || inChannel(p.x, p.z, 7.6) || W.gradAt(p.x, p.z).mag > 0.6) return;
+        tufts.push({ x: p.x, y: h, z: p.z, s: 0.7 + rnd() * 0.9, c: pick(tuftPal[sector]), rot: rnd() * 6.28 });
+      });
+    });
+
+    /* Paving stones along the ring path and the spur from the fifth road. */
+    var stoneTones = [0xaab6c0, 0x97a4b0, 0xbcc7cf, 0x8896a4];
+    function pave(x, z) {
+      if (!W.onPath(x, z) || inChannel(x, z, 7.6)) return;
+      var h = W.groundAt(x, z);
+      if (h < 2 || W.gradAt(x, z).mag > 0.5) return;
+      paving.push({ x: x, y: h + 0.02, z: z, sx: 0.36 + rnd() * 0.3, sz: 0.3 + rnd() * 0.22, c: pick(stoneTones), rot: rnd() * 6.28 });
+    }
+    for (i = 0; i < 800; i++) {
+      var pa = i / 800 * 360;
+      [-0.85, 0, 0.85].forEach(function (off) { var pp = W.polarOn(5, pa + rnd() * 0.3, W.DECK_R + off + (rnd() - 0.5) * 0.4); pave(pp.x, pp.z); });
+    }
+    for (i = 0; i < 100; i++) [-0.8, 0, 0.8].forEach(function (off) { var pp = W.toWorld(5, off + (rnd() - 0.5) * 0.4, 41 + i * 0.56 + (rnd() - 0.5) * 0.2); pave(pp.x, pp.z); });
+    laneStones(5, paving, stoneTones);
+
+    instanced(5, G.far, GEO.trunk, flat(0xffffff), trunks, placeTrunk);
+    instanced(5, G.far, GEO.trunk, flat(0xffffff), limbs, placeTilted);
+    instanced(5, G.far, GEO.pine, flat(0xffffff), cones, placeCone);
+    instanced(5, G.far, GEO.rock, flat(0xffffff), rocks, placeBlobby);
+    instanced(5, G.far, GEO.round, flat(0xffffff), drifts, placeBlobby);
+    instanced(5, G.far, GEO.shard, flat(0xffffff, { emissive: new THREE.Color(0x163442) }), shards, placeTilted);
+    instanced(5, G.near, GEO.pave, flat(0xffffff), paving, placePave);
+    instanced(5, G.near, GEO.tuft, flat(0xffffff), tufts, placeUpright);
+  }
+
   /* ---------- the nest on the beach where the game begins ---------- */
   function buildCamp() {
     var x = 1.7, z = 98.3, y = W.groundAt(x, z), scene = H.scene, i;
@@ -1349,8 +1523,8 @@
     var deck = new THREE.Group(), fills = new THREE.Group(), owned = [];
     group.add(deck); group.add(fills);
     var pillarTex = H.stoneTex.clone(); pillarTex.needsUpdate = true; pillarTex.repeat.set(2, 6);
-    var cinder = den.isle === 1, forge = den.power === 'forge', sep = den.sep || SEP;
-    var pillarMat = flat(cinder ? 0x5c5660 : 0x8a8288, { map: pillarTex }), lampMat = new THREE.MeshBasicMaterial({ color: cinder ? 0xc8f6ff : 0xffe0a0 });
+    var cinder = den.isle === 1, forge = den.power === 'forge', frost = den.power === 'frost', sep = den.sep || SEP;      // frost: a bridge of pale stone, mended with ice
+    var pillarMat = flat(cinder ? 0x5c5660 : (frost ? 0x9fb0c0 : 0x8a8288), { map: pillarTex }), lampMat = new THREE.MeshBasicMaterial({ color: cinder || frost ? 0xc8f6ff : 0xffe0a0 });
     var b = { den: den, A: { x: ax, z: az }, B: { x: bx, z: bz }, dir: dir, L: L, deckY: deckY, halfW: 0.8, gaps: [], level: 1, group: group };
 
     var joined = [];                              // the shapes that the deck's posts, pillars and lamps were gathered into
@@ -1366,7 +1540,7 @@
         var u0 = cuts[i], u1 = cuts[i + 1], len = u1 - u0;
         if (len < 0.02) continue;
         var tex = H.stoneTex.clone(); tex.needsUpdate = true; tex.repeat.set(Math.max(1, Math.round(len / 1.5)), 1);
-        var mat = flat(cinder ? 0x7b7480 : 0x9d9596, { map: tex }); owned.push(mat);
+        var mat = flat(cinder ? 0x7b7480 : (frost ? 0xbfcdd8 : 0x9d9596), { map: tex }); owned.push(mat);
         var slab = new THREE.Mesh(BOX, mat);
         slab.scale.set(len, 0.42, 1.6); slab.position.set((u0 + u1) / 2, -0.21, 0);
         slab.castShadow = slab.receiveShadow = true; deck.add(slab);
@@ -1380,7 +1554,7 @@
       [[0.25, 1], [0.25, -1], [L - 0.25, 1], [L - 0.25, -1]].forEach(function (e) {
         var post = new THREE.Mesh(BOX, pillarMat);
         post.scale.set(0.36, 1.5, 0.36); post.position.set(e[0], 0.75, e[1]); post.castShadow = true; deck.add(post);
-        var lamp = new THREE.Mesh(BOX, lampMat), halo = H.halo(cinder ? 0x6fdcff : 0xffb860, 11, 0.42);
+        var lamp = new THREE.Mesh(BOX, lampMat), halo = H.halo(cinder || frost ? 0x6fdcff : 0xffb860, 11, 0.42);
         lamp.scale.set(0.26, 0.28, 0.26); lamp.position.set(e[0], 1.64, e[1]);
         halo.position.copy(lamp.position);
         deck.add(lamp); deck.add(halo);
@@ -1403,7 +1577,7 @@
         c.lens.forEach(function (len, gi) {
           var gap = c.v.gaps[gi];
           /* a over b is the hole's length in logs. A crystal hole is a gems long, and opt holds what it asks of its filling. */
-          b.gaps.push({ u0: u, u1: u + len, a: gap[0], b: forge ? 1 : gap[1], opt: forge ? (gap[1] || {}) : {}, beat: c.bi, gi: gi, filled: false, fill: null, meshes: [] });
+          b.gaps.push({ u0: u, u1: u + len, a: gap[0], b: forge ? 1 : gap[1], opt: forge ? (gap[1] || {}) : (gap[2] || {}), beat: c.bi, gi: gi, filled: false, fill: null, meshes: [] });      // an ice hole's third item says how it is named
           u += len + (gi < c.lens.length - 1 ? sep : 0);
         });
         u += space;
@@ -1417,16 +1591,28 @@
       return true;
     };
 
-    /* Seat a plank of n parts (each 1/d of a log), or a chain of n crystal rows (each of d gems), in a hole. The seams stay visible. */
-    b.fill = function (g, n, d) {
+    /* Seat a plank of n parts (each 1/d of a log), or a chain of n crystal rows (each of d gems), in a hole. The seams stay visible.
+       A piece of ice may come with the runs of equal parts it was joined from (segs, each [n, d]): then every run is
+       drawn in the tint of its own size, so 0.3 joined to 0.07 still shows three tenths and seven hundredths. */
+    b.fill = function (g, n, d, segs) {
       b.unfill(g);
-      g.filled = true; g.fill = [n, d];
-      var seg = (g.u1 - g.u0) / n, mat = forge ? H.gemMats(d) : flat(H.sizeColor(d), { map: H.woodTex }), whole = new THREE.Group();
-      for (var j = 0; j < n; j++) {
-        var m = new THREE.Mesh(BOX, mat);
-        m.scale.set(Math.max(0.05, seg - 0.04), 0.26, 1.44); m.position.set(g.u0 + (j + 0.5) * seg, -0.13, 0);
-        whole.add(m);
-      }
+      /* Runs that lie side by side and are cut the same size are one run: seven tenths joined one by one is [7, 10]. */
+      var runs = (frost && segs && segs.length ? segs : [[n, d]]).reduce(function (out, r) {
+        var last = out[out.length - 1];
+        if (last && last[1] === r[1]) last[0] += r[0]; else out.push([r[0], r[1]]);
+        return out;
+      }, []);
+      g.filled = true; g.fill = runs.length > 1 ? [n, d, runs] : [n, d];
+      var whole = new THREE.Group(), u = g.u0, per = (g.u1 - g.u0) * d / n;      // per: the length of one whole log or floe
+      runs.forEach(function (run) {
+        var seg = frost ? per / run[1] : (g.u1 - g.u0) / n, mat = forge ? H.gemMats(d) : (frost ? flat(H.iceColor(run[1]), { map: H.iceTex }) : flat(H.sizeColor(d), { map: H.woodTex }));
+        for (var j = 0; j < run[0]; j++) {
+          var m = new THREE.Mesh(BOX, mat);
+          m.scale.set(Math.max(0.03, seg - Math.min(0.04, seg * 0.3)), 0.26, 1.44); m.position.set(u + seg / 2, -0.13, 0);
+          u += seg;
+          whole.add(m);
+        }
+      });
       fills.add(whole);
       whole.userData.joined = H.mergeStatic(whole);       // however many parts or rows it has, a filling is drawn as one shape
       g.meshes.push(whole);
@@ -1997,7 +2183,8 @@
     { skin: 0x6a3340, belly: 0xe0935a, dark: 0x351d26, horn: 0xffe6bc, asleep: 0x8a3a1e, awake: 0xffc070, aura: 0xff8a3d, puff: 0xffd9a8, light: 0xff9a5a },
     { skin: 0x3f6b4a, belly: 0xb9c98a, dark: 0x24402f, horn: 0xe9e2c8, asleep: 0x3f8a5a, awake: 0xd8ff9a, aura: 0xa8f08a, puff: 0xdff3d0, light: 0xe8ffb0 },
     { skin: 0xb07a3c, belly: 0xf2d9a0, dark: 0x6f4a2a, horn: 0xfff0d0, asleep: 0x9a6a2a, awake: 0xffe08a, aura: 0xffc85a, puff: 0xf2e0b8, light: 0xffd27a },
-    { skin: 0x7a4a9a, belly: 0xf0c86a, dark: 0x4a2a66, horn: 0xfff0d0, asleep: 0x7a3f9a, awake: 0xffb0f0, aura: 0xe08af0, puff: 0xf0d8f8, light: 0xf0b8ff }
+    { skin: 0x7a4a9a, belly: 0xf0c86a, dark: 0x4a2a66, horn: 0xfff0d0, asleep: 0x7a3f9a, awake: 0xffb0f0, aura: 0xe08af0, puff: 0xf0d8f8, light: 0xf0b8ff },
+    { skin: 0x8fb4d2, belly: 0xeaf5fb, dark: 0x4a6a8c, horn: 0xffffff, asleep: 0x5f9ad0, awake: 0xd6f6ff, aura: 0xa8e4ff, puff: 0xeefaff, light: 0xcfefff }
   ];
   H.ELDER_LOOK = ELDER_LOOK;                    // the Gathering at the end of the game paints its flying Elders from these
   function buildElder(isle) {
@@ -2158,7 +2345,7 @@
     return road;
   }
   function buildRoads() {
-    H.roads = [makeRoad(W.ROAD, 909), makeRoad(W.ROAD2, 911), makeRoad(W.ROAD3, 913), makeRoad(W.ROAD4, 915)];
+    H.roads = W.ROADS.map(function (R, k) { return makeRoad(R, 909 + 2 * k); });
     H.road = H.roads[0];                         // the first one built, east to Cinder Isle
     H.platforms = H.bridges.concat(H.roads);
   }
@@ -2240,6 +2427,19 @@
     [20, 160, 250, 320].forEach(function (d) { p = W.polarOn(4, d, 100); add(p.x, p.z); });
     [72, 108, 180, 252, 324].forEach(function (d) { p = W.polarOn(4, d, 41.5); add(p.x, p.z); });
     [[0, 0], [1, 0.6], [-0.8, 0.7], [0.2, -1]].forEach(function (o) { add(W.PARROT.x + o[0], W.PARROT.z + o[1]); });      // on top of Parrot Rock
+
+    /* Everything below was added with Frostfell. */
+    [-69, -76, -83, -90].forEach(function (lz) { p = W.toWorld(1, W.DAM_X - Math.sin(lz * 0.3) * 0.5, lz); add(p.x, p.z); });      // down Cinder Isle's far spur
+    for (a = 412; a <= 489; a += 12.7) add(a, W.ROAD5.az, W.ROAD5.y);                   // along the fifth road
+    [92, 86, 80, 75].forEach(function (lz) { p = W.toWorld(5, 0, lz); add(p.x, p.z); });
+    for (a = 0; a < 360; a += 12) {                                                     // round the ring path
+      if (W.CHANNEL_DEG.some(function (d) { return Math.abs(((a - d + 540) % 360) - 180) < 8; })) continue;
+      p = W.polarOn(5, a, W.DECK_R); add(p.x, p.z);
+    }
+    [[0, 0], [1, 0.6], [-0.8, 0.7], [0.2, -1]].forEach(function (o) { add(W.ICEHORN.x + o[0], W.ICEHORN.z + o[1]); });     // on top of the Icehorn
+    [[6.4, 2.2], [-6.4, 2.2]].forEach(function (o) { p = W.toWorld(5, o[0], o[1]); add(p.x, p.z); });      // beside the Elder of the Frost
+    [20, 160, 250, 320].forEach(function (d) { p = W.polarOn(5, d, 100); add(p.x, p.z); });
+    [72, 108, 180, 252, 324].forEach(function (d) { p = W.polarOn(5, d, 41.5); add(p.x, p.z); });
   }
 
   /* ---------- signposts ---------- */
@@ -2294,6 +2494,12 @@
     sign(s11.x, s11.z, 'Canopy Hill. The Great Balance stands on the terrace above, and the Elder of the Jungle sleeps at the top.');
     var s12 = W.polarOn(4, 234, 72.4);
     sign(s12.x, s12.z, 'Parrot Rock. A long climb, straight up. Water falls from its top all day and all night, and the pool below never fills.');
+    var s13 = W.toWorld(1, W.DAM_X + 3.4, -67.5);
+    sign(s13.x, s13.z, 'The Frost Road. Follow this path down to the shore and along it to the dam. The road beyond runs east to Frostfell, where floes of ice wait for a dragon\'s Frost breath.');
+    var s14 = W.toWorld(5, -2.7, 95.4);
+    sign(s14.x, s14.z, 'Frostfell. Blue lights mark the ice dens. A Frost breath cuts a floe of ice into ten, and freezes pieces into one.');
+    var s15 = W.polarOn(5, 18, 68.2);
+    sign(s15.x, s15.z, 'The Icehorn. A long, cold climb. They say its ice has never once melted.');
   }
 
   /* ---------- particles: sparks, splashes, embers, fireflies ---------- */
@@ -2436,10 +2642,11 @@
     H.terrain = W.buildMeshes(THREE, H.groundTex);
     H.terrain.forEach(function (m) { scene.add(m); });
     buildShapes(); buildGroups();
-    buildPlants(); buildPlants1(); buildPlants2(); buildPlants3(); buildPlants4(); buildCamp(); buildDens(); buildElders(); buildRoads(); buildSparks(); buildSigns(); buildBlobs();
+    buildPlants(); buildPlants1(); buildPlants2(); buildPlants3(); buildPlants4(); buildPlants5(); buildCamp(); buildDens(); buildElders(); buildRoads(); buildSparks(); buildSigns(); buildBlobs();
     H.fogDusk = new THREE.Color(0xc98a86); H.fogWood = new THREE.Color(0x6f8f86); H.hemi.wood = new THREE.Color(0x3f5a4a);
     H.fogSand = new THREE.Color(0xdba070); H.hemi.sand = new THREE.Color(0x9a6a48);
     H.fogJungle = new THREE.Color(0x5f9a84); H.hemi.jungle = new THREE.Color(0x2f5a44);
+    H.fogFrost = new THREE.Color(0xb4c8dc); H.hemi.frost = new THREE.Color(0x8ea6c0);
     H.chimneyTop = W.groundAt(W.CHIMNEY.x, W.CHIMNEY.z);
   };
 
@@ -2457,7 +2664,9 @@
     /* Under the canopy of Jade Jungle the haze is nearer still, and the green of wet leaves. */
     var jungle = W.ISLES[4], inJungle = title ? 0 : 1 - H.smooth(86, 110, Math.hypot(fx - jungle.cx, fz - jungle.cz));
     if (inJungle > 0) { H.scene.fog.near = lerp(H.scene.fog.near, 27, inJungle); H.scene.fog.far = lerp(H.scene.fog.far, 200, inJungle); }
-    H.scene.fog.color.copy(H.fogDusk).lerp(H.fogWood, inWood * 0.7).lerp(H.fogSand, inSand * 0.55).lerp(H.fogJungle, inJungle * 0.72);
+    /* Over Frostfell it is pale and cold. */
+    var frost = W.ISLES[5], inFrost = title ? 0 : 1 - H.smooth(86, 114, Math.hypot(fx - frost.cx, fz - frost.cz));
+    H.scene.fog.color.copy(H.fogDusk).lerp(H.fogWood, inWood * 0.7).lerp(H.fogSand, inSand * 0.55).lerp(H.fogJungle, inJungle * 0.72).lerp(H.fogFrost, inFrost * 0.62);
     H.scene.background.copy(H.scene.fog.color);
     H.sun.position.set(fx + 98, fy + 44, fz + 49);
     H.sun.target.position.set(fx, fy, fz);
@@ -2470,7 +2679,7 @@
     H.lava.material.color.setScalar(0.9 + Math.sin(t * 0.8) * 0.1);
     /* Near the lava, the light from below turns warm. */
     var hot = W.ISLES[1], cam = H.camera.position;
-    H.hemi.groundColor.copy(H.hemi.cool).lerp(H.hemi.warm, 1 - H.smooth(110, 170, Math.hypot(fx - hot.cx, fz - hot.cz))).lerp(H.hemi.wood, inWood * 0.6).lerp(H.hemi.sand, inSand * 0.5).lerp(H.hemi.jungle, inJungle * 0.6);
+    H.hemi.groundColor.copy(H.hemi.cool).lerp(H.hemi.warm, 1 - H.smooth(110, 170, Math.hypot(fx - hot.cx, fz - hot.cz))).lerp(H.hemi.wood, inWood * 0.6).lerp(H.hemi.sand, inSand * 0.5).lerp(H.hemi.jungle, inJungle * 0.6).lerp(H.hemi.frost, inFrost * 0.55);
     /* Nothing further off than the haze reaches is drawn. (The title screen has thinner haze, and shows everything.) */
     cullT -= dt;
     if (cullT <= 0) {
@@ -2481,6 +2690,7 @@
         isleGroups[i].near.visible = away < 250;
         isleGroups[i].far.visible = H.terrain[i].visible = H.elders[i].group.visible = away < reach + 130;
         if (W.ISLES[i].lava) H.lava.visible = away < reach + 130;
+        if (W.ISLES[i].frost) H.ice.visible = away < reach + 130;
       }
       for (i = 0; i < H.bridges.length; i++) { s = H.bridges[i]; s.group.visible = Math.hypot(cam.x - (s.A.x + s.B.x) / 2, cam.z - (s.A.z + s.B.z) / 2) < reach; }
       for (i = 0; i < H.rings.length; i++) { s = H.rings[i]; s.group.visible = Math.hypot(cam.x - s.x, cam.z - s.z) < reach; }

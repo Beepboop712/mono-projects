@@ -1,4 +1,4 @@
-/* The ground of the five isles.
+/* The ground of the isles.
    Meadow Isle and Cinder Isle are each a ring of land around a lagoon, cut into five sectors by channels,
    with an Elder's spire standing in the middle. Meadow Isle's channels are sea water;
    Cinder Isle's are dammed at the shore and hold lava.
@@ -7,7 +7,9 @@
    All five are laid out alike in their own frame, with five places for dens on a ring path and a spur
    from the beach to the middle. Every isle but Meadow Isle is turned a quarter turn,
    so that the black road arrives where its own path begins. The isles stand in a row from west to east:
-   Jade Jungle, Saffron Sands, Lantern Wood, Meadow Isle, Cinder Isle.
+   Jade Jungle, Saffron Sands, Lantern Wood, Meadow Isle, Cinder Isle, Frostfell.
+   Frostfell is a ring of land round a lagoon, like Meadow Isle and Cinder Isle, under snow. A ring isle has a channel
+   on its far side, so nothing can lie beyond it: isles that come later are whole isles, added at the west end of the row.
    The ground is one height function sampled on a grid, so collision is a lookup.
    Nothing here needs a browser until buildMeshes is called. */
 (function (root) {
@@ -16,7 +18,8 @@
   var DEG = Math.PI / 180;
 
   var W = H.W = {
-    CELL: 1.5, X0: -1065, Z0: -165, NX: 1020, NZ: 220,  // the sampled grid: 1530 m by 330 m
+    CELL: 1.5, X0: -1065, Z0: -165, NX: 1220, NZ: 220,  // the sampled grid: 1830 m by 330 m
+    NX0: 1020,                               // how far east the grid reached when there were five isles (what was drawn then is drawn the same now)
     RIM_H: 14,                               // height of the lagoon rim and of the spire
     DECK_H: 8.6,                             // height of the five den bridges
     DECK_R: 70,                              // their distance from the isle's centre
@@ -27,16 +30,19 @@
     SPLIT_W: -150,                           // and west of this one is Lantern Wood
     SPLIT_S: -450,                           // and west of this one, Saffron Sands
     SPLIT_J: -750,                           // and west of this one, Jade Jungle
+    SPLIT_F: 450,                            // east of this line is Frostfell
     LAVA_Y: 0.3, LAVA_R: 100.5,              // the lava lake of Cinder Isle
     /* The black roads. isle: where a road leads. from: the isle it sets out from. */
     ROAD: { ax: 100.5, az: 0, bx: 199.5, bz: 0, y: 1.5, halfW: 2.4, isle: 1, from: 0 },      // east, to Cinder Isle
     ROAD2: { ax: -199.5, az: 0, bx: -100.5, bz: 0, y: 1.5, halfW: 2.4, isle: 2, from: 0 },   // west, to Lantern Wood
     ROAD3: { ax: -499.5, az: 0, bx: -400.5, bz: 0, y: 1.5, halfW: 2.4, isle: 3, from: 2 },   // and on from Lantern Wood's far shore to Saffron Sands
     ROAD4: { ax: -799.5, az: 0, bx: -700.5, bz: 0, y: 1.5, halfW: 2.4, isle: 4, from: 3 },   // and on again from the far shore of Saffron Sands to Jade Jungle
+    ROAD5: { ax: 400.5, az: 0, bx: 499.5, bz: 0, y: 1.5, halfW: 2.4, isle: 5, from: 1 },     // east again, from the dam on Cinder Isle's far shore to Frostfell
     GREAT: { x: 0, z: 27 },                  // in a whole isle's own frame: the terrace of its Great Ring, Great Court or Great Balance, below the hilltop
-    GREEN: { x: -24, z: 82, r0: 9, r1: 19, rise: [1.5, 2, 0, -1.2, -1.5] }   // in every isle's own frame: its village green, level out to r0 and eased into the land by r1
+    GREEN: { x: -24, z: 82, r0: 9, r1: 19, rise: [1.5, 2, 0, -1.2, -1.5, 1.2] },   // in every isle's own frame: its village green, level out to r0 and eased into the land by r1
+    DAM_X: 24                                // in Cinder Isle's own frame: how far to one side of the lava channel its far spur comes down
   };
-  W.ROADS = [W.ROAD, W.ROAD2, W.ROAD3, W.ROAD4];        // the road to isle k is ROADS[k - 1]
+  W.ROADS = [W.ROAD, W.ROAD2, W.ROAD3, W.ROAD4, W.ROAD5];        // the road to isle k is ROADS[k - 1]
   W.polar = function (deg, r) { return { x: Math.cos(deg * DEG) * r, z: Math.sin(deg * DEG) * r }; };
 
   var CH = W.CH = W.CHANNEL_DEG.map(function (d) { return { deg: d, cx: Math.cos(d * DEG), cz: Math.sin(d * DEG) }; });
@@ -47,12 +53,19 @@
     { id: 1, name: 'Cinder Isle', cx: 300, cz: 0, c: 0, s: 1, lava: true },
     { id: 2, name: 'Lantern Wood', cx: -300, cz: 0, c: 0, s: -1, lava: false, wood: true, whole: true },
     { id: 3, name: 'Saffron Sands', cx: -600, cz: 0, c: 0, s: -1, lava: false, sand: true, whole: true },
-    { id: 4, name: 'Jade Jungle', cx: -900, cz: 0, c: 0, s: -1, lava: false, jungle: true, whole: true }
+    { id: 4, name: 'Jade Jungle', cx: -900, cz: 0, c: 0, s: -1, lava: false, jungle: true, whole: true },
+    { id: 5, name: 'Frostfell', cx: 600, cz: 0, c: 0, s: 1, lava: false, frost: true }
   ];
-  W.isleOf = function (x) { return x < W.SPLIT_J ? 4 : (x < W.SPLIT_S ? 3 : (x < W.SPLIT_W ? 2 : (x < W.SPLIT_X ? 0 : 1))); };
+  /* The isles from west to east, and the lines half way between neighbours. A new isle needs no line of its own here. */
+  var ROW = W.ROW = ISLES.slice().sort(function (a, b) { return a.cx - b.cx; });
+  var SPLITS = W.SPLITS = ROW.slice(1).map(function (I, k) { return (ROW[k].cx + I.cx) / 2; });
+  W.isleOf = function (x) {
+    for (var k = 0; k < SPLITS.length; k++) if (x < SPLITS[k]) return ROW[k].id;
+    return ROW[ROW.length - 1].id;
+  };
   /* The line between two isles that is nearest to x. */
   W.splitNear = function (x) {
-    return [W.SPLIT_J, W.SPLIT_S, W.SPLIT_W, W.SPLIT_X].reduce(function (best, s) { return Math.abs(x - s) < Math.abs(x - best) ? s : best; });
+    return SPLITS.reduce(function (best, s) { return Math.abs(x - s) < Math.abs(x - best) ? s : best; });
   };
   /* World coordinates to an isle's own frame, and back. */
   W.toLocal = function (i, x, z, out) {
@@ -68,6 +81,8 @@
     return out;
   };
   W.polarOn = function (i, deg, r) { return W.toWorld(i, Math.cos(deg * DEG) * r, Math.sin(deg * DEG) * r); };
+  /* The fifth road does not start where Cinder Isle's middle points: the way to it goes down a spur and along the beach. */
+  W.ROAD5.via = [W.toWorld(1, W.DAM_X, -67), W.toWorld(1, W.DAM_X, -96)];
   /* Distance to the nearer isle's centre. */
   W.isleDist = function (x, z) { var I = ISLES[W.isleOf(x)]; return Math.hypot(x - I.cx, z - I.cz); };
   W.lavaAt = function (x, z) { var I = ISLES[W.isleOf(x)]; return I.lava && Math.hypot(x - I.cx, z - I.cz) < W.LAVA_R; };
@@ -175,6 +190,25 @@
            Math.sin(x * 0.26 - 0.7) * Math.sin(z * 0.23 + 1.6) * 0.45;
   };
   ISLES[4].shape = { shelf: 6.0, shelfR: 78, heart: 44, steps: 0, land: [100, 84] };
+
+  /* Frostfell: snowfields round a frozen lagoon, with one tall horn of ice. Its bridges cross the channels as Meadow Isle's do. */
+  var ICEHORN_L = Object.assign(W.polar(18, 58), { r: 9.5, h: 25, flat: 0.2 });
+  W.ICEHORN = Object.assign(W.polarOn(5, 18, 58), { r: 9.5, h: 25 });
+  ISLES[5].hills = [
+    ICEHORN_L,
+    Object.assign(W.polar(236, 86), { r: 13, h: 4.6, flat: 0.3 }),
+    Object.assign(W.polar(150, 87), { r: 14, h: 3.8, flat: 0.3 }),
+    Object.assign(W.polar(304, 85), { r: 12, h: 3.2, flat: 0.35 }),
+    Object.assign(W.polar(96, 61), { r: 11, h: 2.0, flat: 0.4 })
+  ];
+  ISLES[5].pads = bridgePads();
+  ISLES[5].stack = null;
+  ISLES[5].clear = [ICEHORN_L];
+  ISLES[5].noise = function (x, z) {          // drifts: broad and smooth, with a fine ripple the wind has left
+    return Math.sin(x * 0.085 + 2.4) * Math.cos(z * 0.095 + 0.3) * 1.0 +
+           Math.sin((x + z) * 0.055 - 1.3) * 0.75 +
+           Math.sin(x * 0.33 + 0.5) * Math.sin(z * 0.29 - 1.4) * 0.18;
+  };
 
   /* Height of a whole isle, in its own frame. No lagoon and no channels: the land rises to a hill at its heart.
      Lantern Wood's is Heart Hill. The hill of Saffron Sands is cut into three broad steps, with the path as a ramp up them. */
@@ -340,15 +374,23 @@
   /* On Meadow Isle two more spurs run from the ring to the black roads: one east, one west. */
   W.onEastSpur = function (x, z) { return x > 70.5 && x < 101 && Math.abs(z + Math.sin(x * 0.3) * 0.5) < 1.4; };
   W.onWestSpur = function (x, z) { return x < -70.5 && x > -101 && Math.abs(z + Math.sin(x * 0.3) * 0.5) < 1.4; };
+  /* Cinder Isle has a far spur as well, laid when Frostfell was found. A lava channel runs out through the middle of its
+     far shore, so the spur comes down to one side of it and then follows the beach to the dam of cooled rock at the
+     channel's mouth, where the fifth road begins. It is given in the isle's own frame. */
+  W.onDamSpur = function (lx, lz) {
+    if (lz < -65.6 && lz > -97.2 && Math.abs(lx - W.DAM_X + Math.sin(lz * 0.3) * 0.5) < 1.4) return true;
+    return lx > -1.2 && lx < W.DAM_X + 1.4 && Math.abs(lz - lerp(-101.6, -96.4, clamp(lx / W.DAM_X, 0, 1))) < 1.4;      // it meets the road a step out from the shore, clear of the channel's mouth
+  };
   W.onPath = function (x, z) {
     var i = W.isleOf(x);
     W.toLocal(i, x, z, L);
     if (ISLES[i].whole) return pathWood(L.x, L.z) || ((i === 2 || i === 3) && W.onFarSpur(L.x, L.z));
-    return pathCore(L.x, L.z) || (i === 0 && (W.onEastSpur(x, z) || W.onWestSpur(x, z)));
+    return pathCore(L.x, L.z) || (i === 0 && (W.onEastSpur(x, z) || W.onWestSpur(x, z))) || (i === 1 && W.onDamSpur(L.x, L.z));
   };
   W.onPath0 = function (x, z) { return pathCore(x, z); };       // Meadow Isle's paths as first laid out
   W.onPathWood0 = function (x, z) { W.toLocal(2, x, z, L); return pathWood(L.x, L.z); };      // and Lantern Wood's
   W.onPathSand0 = function (x, z) { W.toLocal(3, x, z, L); return pathWood(L.x, L.z); };      // and those of Saffron Sands
+  W.onPathCinder0 = function (x, z) { W.toLocal(1, x, z, L); return pathCore(L.x, L.z); };     // and Cinder Isle's, before its far spur
 
   W.inChannel = function (x, z, margin) {
     if (ISLES[W.isleOf(x)].whole) return false;               // Lantern Wood, Saffron Sands and Jade Jungle have none
@@ -365,7 +407,7 @@
     W.toLocal(I.id, x, z, L);
     var lx = L.x, lz = L.z, r = Math.hypot(lx, lz);
     if (I.whole) {
-      if ((I.sand || I.jungle) && (Math.hypot(lx - W.GREEN.x, lz - W.GREEN.z) < W.GREEN.r1 + 0.5 || (lx < 0 && lx > W.GREEN.x && Math.abs(lz - 83) < 3))) return true;      // the village green and its lane (on the older isles these were cleared afterwards)
+      if (I.id >= 3 && (Math.hypot(lx - W.GREEN.x, lz - W.GREEN.z) < W.GREEN.r1 + 0.5 || (lx < 0 && lx > W.GREEN.x && Math.abs(lz - 83) < 3))) return true;      // the village green and its lane (on the three oldest isles these were cleared afterwards)
       if (r < 13 || r > 104) return true;                                       // the Elder's hilltop, and the sea
       if (Math.abs(r - W.DECK_R) < 3.4) return true;                            // the ring path
       if (Math.abs(lx) < 3.4 && lz > 10) return true;                           // the spur from the beach to the hilltop
@@ -379,6 +421,7 @@
       }
       return false;
     }
+    if (I.id >= 3 && (Math.hypot(lx - W.GREEN.x, lz - W.GREEN.z) < W.GREEN.r1 + 0.5 || (lx < 0 && lx > W.GREEN.x && Math.abs(lz - 83) < 3))) return true;      // a ring isle made after the villages were
     if (r < 39.5 || r > 104) return true;
     if (Math.abs(r - W.DECK_R) < 3.6) return true;
     if (Math.abs(lx) < 3.6 && lz > 36) return true;
@@ -398,7 +441,11 @@
      Colours come from height, slope and sector. */
   W.buildMeshes = function (THREE, tile) {
     var total = NXV * NZV, pos = new Float32Array(total * 3), col = new Float32Array(total * 3), nrm = new Float32Array(total * 3), uv = new Float32Array(total * 2);
-    var rnd = H.rng(7), c = new THREE.Color(), white = new THREE.Color(0xffffff);
+    var rnd = H.rng(7), rndNew = H.rng(8), c = new THREE.Color(), white = new THREE.Color(0xffffff);
+    /* Each corner's colour is nudged a little at random. The corners the five isles had take their nudges from the same
+       run of numbers, in the same order, as they always did, so the old ground is painted exactly as it was. */
+    var NXV0 = W.NX0 + 1, nudge = new Float32Array(NXV0 * NZV), q;
+    for (q = 0; q < nudge.length; q++) nudge[q] = rnd();
     var C = function (hex) { return new THREE.Color(hex); };
     var seabed = C(0x86b9aa), deep = C(0x10314f), foam = C(0xe8f3ee);
     var PAL = [
@@ -421,6 +468,10 @@
       {
         sand: C(0xd9cfa0), sandWet: C(0xb3aa84), rock: C(0x66756a), rockDark: C(0x45524a), path: C(0xa8875e), spire: C(0x5f7a66), rim: C(0x2f7a4a), rimMix: 0.4,
         ground: [C(0x4aa04a), C(0x2f8a52), C(0x278060), C(0x55aa3f), C(0x35905a)]
+      },
+      {
+        sand: C(0xe9f0f3), sandWet: C(0xc3d3dc), rock: C(0x8b99a6), rockDark: C(0x5a6878), path: C(0xb9c6cf), spire: C(0x7f93a8), rim: C(0xdcebf2), rimMix: 0.5,
+        ground: [C(0xf1f5f7), C(0xe2ecf3), C(0xd6e3dc), C(0xe6e4f2), C(0xf2eee0)]
       }
     ];
     var glow = C(0xff8a2a), scorch = C(0x2c2228);
@@ -449,7 +500,7 @@
         if (slope > 0.75) c.lerp(slope > 1.5 ? P.rockDark : P.rock, clamp((slope - 0.75) / 0.45, 0, 1));
       }
       if (!basin && h > -0.5 && h < 0.16) c.lerp(foam, clamp(1 - Math.abs(h + 0.14) / 0.32, 0, 1) * 0.85);      // foam along the shore
-      c.offsetHSL(0, 0, (rnd() - 0.5) * 0.03);
+      c.offsetHSL(0, 0, ((ix < NXV0 ? nudge[iz * NXV0 + ix] : rndNew()) - 0.5) * 0.03);
       pos[k] = x; pos[k + 1] = h; pos[k + 2] = z;
       col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b;
       m = 1 / Math.sqrt(gx * gx + 1 + gz * gz);

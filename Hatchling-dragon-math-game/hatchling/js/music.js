@@ -102,6 +102,23 @@
     ]
   };
 
+  var FROST = {
+    name: 'Frostfell', bell: true, unit: 0.66, gap: [7, 13], from: 1,
+    scale: [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84],                // the same five notes, high up, over chords that rest on A and D: thin and still
+    chords: [[45, 52, 64], [48, 55, 67], [50, 57, 64], [45, 52, 60]],
+    den: [[45, 52, 64], [50, 57, 64]], glow: [45, 52, 64, 72],
+    phrases: [
+      [0, [6, 2], [8, 2], [9, 4], [8, 5]],
+      [1, [5, 3], [6, 1], [8, 4], [6, 5]],
+      [2, [9, 2], [8, 2], [6, 2], [5, 6]],
+      [0, [4, 4], [6, 4], [5, 5]],
+      [3, [8, 1], [9, 1], [10, 4], [9, 2], [8, 5]],
+      [1, [6, 2], [5, 2], [4, 2], [3, 6]],
+      [2, [7, 3], [9, 3], [8, 6]],
+      [0, [10, 2], [9, 2], [8, 2], [6, 2], [5, 5]]
+    ]
+  };
+
   /* How loud each layer is, before the overall level. Notes are the loudest thing; the air is well below them.
      Set by measuring a rendering of each layer on its own: the air sits about 8 dB under a phrase, and nothing can clip. */
   var VOL = { note: 0.14, pad: 0.1, denPad: 0.14, wind: 0.125, surf: 0.25, cinder: 0.18, glide: 0.14, bird: 0.03, bubble: 0.1 };
@@ -268,7 +285,7 @@
           eng.scene = o.scene;
         }
         eng.isle = o.isle;
-        eng.pal = o.isle > 0.5 ? CINDER : (o.jungle > 0.5 ? JUNGLE : (o.sand > 0.5 ? SAND : (o.wood > 0.5 ? WOOD : MEADOW)));
+        eng.pal = o.frost > 0.5 ? FROST : (o.isle > 0.5 ? CINDER : (o.jungle > 0.5 ? JUNGLE : (o.sand > 0.5 ? SAND : (o.wood > 0.5 ? WOOD : MEADOW))));
         aim('wind', wind, quiet * VOL.wind * (1 - 0.45 * o.isle) * (1 + 0.6 * o.height + (o.gliding ? 0.9 : 0)), 1.2);
         aim('surf', surf, quiet * VOL.surf * o.shore, 1.2);
         aim('cinder', cinder, quiet * VOL.cinder * o.isle, 1.2);
@@ -315,11 +332,12 @@
   /* What the game is doing, in the music's terms. */
   function sceneNow() {
     var p = H.player, W = H.W, mode = H.mode, d;
-    if (mode === 'title' || !p) return { scene: 'title', isle: 0, wood: 0, sand: 0, jungle: 0, shore: 0.6, height: 0.3, gliding: false };
+    if (mode === 'title' || !p) return { scene: 'title', isle: 0, wood: 0, sand: 0, jungle: 0, frost: 0, shore: 0.6, height: 0.3, gliding: false };
     d = W.isleDist(p.x, p.z);
     return {
       scene: mode === 'puzzle' ? 'den' : (mode === 'play' || mode === 'shop' || mode === 'talk' ? 'play' : 'scene'),
-      isle: clamp((p.x - 110) / 80, 0, 1),
+      isle: clamp((p.x - 110) / 80, 0, 1) * (1 - clamp((p.x - 410) / 80, 0, 1)),      // Cinder Isle: its crackle dies away on the road to Frostfell
+      frost: clamp((p.x - 410) / 80, 0, 1),
       wood: clamp((-110 - p.x) / 80, 0, 1),
       sand: clamp((-410 - p.x) / 80, 0, 1),
       jungle: clamp((-710 - p.x) / 80, 0, 1),
@@ -331,7 +349,7 @@
 
   var music = H.music = {
     on: true, hidden: false, engine: null, lastPump: -1,
-    build: build, sceneNow: sceneNow, MEADOW: MEADOW, CINDER: CINDER, WOOD: WOOD, SAND: SAND, JUNGLE: JUNGLE, VOL: VOL, LEVEL: LEVEL,
+    build: build, sceneNow: sceneNow, MEADOW: MEADOW, CINDER: CINDER, WOOD: WOOD, SAND: SAND, JUNGLE: JUNGLE, FROST: FROST, VOL: VOL, LEVEL: LEVEL,
 
     /* Called once there is an audio context to play on. A browser only allows one after a click or a key. */
     attach: function (ctx) {

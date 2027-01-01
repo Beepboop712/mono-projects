@@ -126,17 +126,19 @@
     mapX0 = west - SPAN / 2;                    // the picture's left edge, in the world
     mapW = Math.ceil((far - west + SPAN) * PX);
     var ctx = $('map').getContext('2d'), img = ctx.createImageData(mapW, MAP), i, j, k = 0, x, z, h, c, P;
-    var deep = [21, 58, 94], sea = [47, 143, 208], lava = [255, 128, 44];
+    var deep = [21, 58, 94], sea = [47, 143, 208], lava = [255, 128, 44], ice = [190, 222, 238];
     var PAL = [
       { sand: [242, 224, 166], path: [220, 194, 148], rock: [125, 117, 109], ground: [[134, 204, 94], [79, 154, 76], [163, 185, 107], [155, 216, 109], [211, 188, 88]] },
       { sand: [110, 101, 114], path: [196, 186, 184], rock: [66, 58, 70], ground: [[131, 125, 137], [146, 96, 80], [86, 78, 108], [171, 161, 95], [104, 99, 97]] },
       { sand: [203, 191, 150], path: [176, 158, 118], rock: [107, 120, 104], ground: [[98, 156, 86], [52, 114, 74], [46, 98, 80], [68, 122, 101], [82, 135, 68]] },
       { sand: [238, 220, 176], path: [244, 232, 204], rock: [176, 104, 76], ground: [[224, 178, 102], [217, 154, 91], [207, 143, 106], [230, 194, 122], [212, 160, 85]] },
-      { sand: [226, 216, 170], path: [196, 164, 118], rock: [102, 117, 106], ground: [[84, 172, 84], [52, 148, 90], [44, 136, 104], [96, 182, 72], [60, 154, 98]] }
+      { sand: [226, 216, 170], path: [196, 164, 118], rock: [102, 117, 106], ground: [[84, 172, 84], [52, 148, 90], [44, 136, 104], [96, 182, 72], [60, 154, 98]] },
+      { sand: [233, 240, 243], path: [168, 184, 197], rock: [120, 134, 148], ground: [[241, 245, 247], [224, 235, 243], [212, 226, 219], [229, 227, 242], [242, 238, 224]] }
     ];
     for (j = 0; j < MAP; j++) for (i = 0; i < mapW; i++) {
       x = (i + 0.5) / PX + mapX0; z = (j + 0.5) / PX - SPAN / 2; h = W.groundAt(x, z); P = PAL[W.isleOf(x)];
       if (W.lavaAt(x, z) && h < W.LAVA_Y) c = lava;
+      else if (h < 0.14 && W.ISLES[W.isleOf(x)].frost && W.isleDist(x, z) < 98) c = ice;      // Frostfell's frozen lagoon and channels
       else if (h < -2) c = deep; else if (h < 0) c = sea;
       else if (h < 1.2 || (W.isleDist(x, z) > 94 && h < 2.9)) c = P.sand;
       else if (W.gradAt(x, z).mag > 1.1) c = P.rock;
@@ -161,7 +163,8 @@
   function drawMap() {
     var ctx = $('map').getContext('2d'), st = H.state, p = H.player, W = H.W, blink = Math.floor(uiClock * 3) % 2 === 0, u;
     /* The window is centred on the isle the child is on, and slides while a strait is being crossed. */
-    var mid = clamp((p.x - 110) / 80, 0, 1) * W.ISLES[1].cx + clamp((-110 - p.x) / 80, 0, 1) * W.ISLES[2].cx + clamp((-410 - p.x) / 80, 0, 1) * (W.ISLES[3].cx - W.ISLES[2].cx) + clamp((-710 - p.x) / 80, 0, 1) * (W.ISLES[4].cx - W.ISLES[3].cx);
+    var row = W.ROW, mid = row[0].cx, k;
+    for (k = 1; k < row.length; k++) mid += clamp((p.x - (row[k - 1].cx + 110)) / 80, 0, 1) * (row[k].cx - row[k - 1].cx);
     mapOff = Math.round((mid - SPAN / 2 - mapX0) * PX);
     ctx.fillStyle = '#153a5e'; ctx.fillRect(0, 0, MAP, MAP);
     ctx.putImageData(mapBase, -mapOff, 0);
@@ -311,12 +314,12 @@
       return;
     }
     $('bench-rune').innerHTML = o.rune;
-    $('bench').setAttribute('aria-label', o.forge ? 'Forge tools' : 'Split and Fuse tools');
-    $('cut-label').textContent = o.forge ? 'Crack into' : 'Split into';
+    $('bench').setAttribute('aria-label', o.forge ? 'Forge tools' : (o.frost ? 'Frost tools' : 'Split and Fuse tools'));
+    $('cut-label').textContent = o.forge ? 'Crack into' : (o.frost ? 'Cut into' : 'Split into');
     $('cutset').hidden = !o.cuts.length;
-    $('btn-fuse').textContent = o.forge ? 'Forge' : 'Fuse';
+    $('btn-fuse').textContent = o.forge ? 'Forge' : (o.frost ? 'Freeze' : 'Fuse');
     $('cuts').innerHTML = o.cuts.map(function (n) {
-      return '<button class="tool cut" type="button" data-n="' + n + '" aria-label="' + (o.forge ? 'Crack into ' + n + ' equal rows' : 'Split into ' + n + ' equal parts') + '">' + n + '</button>';
+      return '<button class="tool cut" type="button" data-n="' + n + '" aria-label="' + (o.forge ? 'Crack into ' + n + ' equal rows' : (o.frost ? 'Cut into ' : 'Split into ') + n + ' equal parts') + '">' + n + '</button>';
     }).join('');
   };
   ui.benchRefresh = function (o) {
@@ -444,14 +447,15 @@
     $('dream-rows').classList.toggle('court', !!f.tiles || !!f.pans);
     $('dream-rows').innerHTML = f.ring ? ringSVG(f.ring) : f.tiles ? tilesHTML(f.tiles) : f.pans ? pansHTML(f.pans) : f.rows.map(function (row) {
       var kind = row[0], bars = row[1];
-      return '<div class="drow' + (kind === 'fits' && bars.length > 1 ? ' joined' : '') + '"><em>' + (whole && kind === 'wood' ? 'Rows' : ROW_NAMES[kind]) + '</em>' + bars.map(function (b) {
-        var size = whole ? b[0] * b[1] / scale : b[0] / b[1], over = b[2] === 'over', label;
+      return '<div class="drow' + (kind === 'fits' && bars.length > 1 ? ' joined' : '') + '"><em>' + (whole && kind === 'wood' ? 'Rows' : (dream.dec && kind === 'wood' ? 'Ice' : ROW_NAMES[kind])) + '</em>' + bars.map(function (b) {
+        var size = (whole ? b[0] * b[1] / scale : b[0] / b[1]) * (dream.frames.zoom || 1), over = b[2] === 'over', label;      // an example about very small parts is drawn bigger than life
         if (over) label = '';
         else if (b[2] != null) label = b[2];
         else if (whole) label = b[0] === 1 ? String(b[1]) : b[0] + '×' + b[1];
+        else if (dream.dec) label = size >= 0.07 ? H.decText(b[0], b[1]) : '';
         else label = size >= 0.12 ? H.mixedText(b[0], b[1]) : '';
         return '<span class="bar' + (kind === 'hole' ? ' hole' : '') + (over ? ' over' : '') + '" style="width:calc(var(--u) * ' + size.toFixed(4) + ');' +
-          (kind === 'hole' || over ? '' : 'background:' + hex(H.sizeColor(b[1]))) + '">' + H.escapeHTML(label) + '</span>';
+          (kind === 'hole' || over ? '' : 'background:' + hex(dream.dec ? H.iceColor(b[1]) : H.sizeColor(b[1])) + (dream.dec ? ';color:#16304a;text-shadow:none' : '')) + '">' + H.escapeHTML(label) + '</span>';
       }).join('') + '</div>';
     }).join('');
     $('dream-step').textContent = (dream.i + 1) + ' of ' + dream.frames.length;
@@ -460,7 +464,7 @@
   }
   /* kind: true for crystal rows, 'ring' for a lantern ring, 'court' for a tile court, 'weigh' for a balance, nothing for logs. */
   ui.openDream = function (frames, name, kind) {
-    dream = { frames: frames, i: 0, whole: kind === true, ring: kind === 'ring', court: kind === 'court', weigh: kind === 'weigh' };
+    dream = { frames: frames, i: 0, whole: kind === true, dec: kind === 'frost', ring: kind === 'ring', court: kind === 'court', weigh: kind === 'weigh' };      // dec: lengths are written as decimals, and the pieces are ice
     $('dream-h').textContent = name + (kind === 'ring' ? ' remembers another ring' : (kind === 'court' ? ' remembers another court' : (kind === 'weigh' ? ' remembers another balance' : ' remembers another bridge')));
     renderDream();
     $('dream').hidden = false;
@@ -533,16 +537,11 @@
   };
   ui.openFinale = function (isle) {
     var st = H.state, n = st.name, gift = 'The Elder\'s gift: ' + H.shop.EARN.elder + ' sparks. ';
-    $('finale-h').textContent = ['The Elder is awake', 'The Forge Elder is awake', 'The Elder of the Wood is awake', 'The Elder of the Sands is awake', 'The Elder of the Jungle is awake'][isle];
-    $('finale-text').textContent = isle === 4
-      ? 'You and ' + n + ' kept every balance level, found what every pod weighs, and woke the Elder of the Jungle. ' + gift + 'Total: ' + H.sparksEarned() + ' sparks.'
-      : isle === 3
-      ? 'You and ' + n + ' grew and shrank every pattern you needed, kept every mix, and woke the Elder of the Sands. ' + gift + 'Total: ' + H.sparksEarned() + ' sparks.'
-      : isle === 1
-      ? 'You and ' + n + ' cracked and forged every crystal you needed and woke the Forge Elder. ' + gift + 'Total: ' + H.sparksEarned() + ' sparks.'
-      : (isle === 2 ? 'You and ' + n + ' turned the beam to every lantern you needed and woke the Elder of the Wood. ' + gift + 'Total: ' + H.sparksEarned() + ' sparks.'
-      : 'You and ' + n + ' mended every bridge you needed and woke the Elder Dragon. ' + n + ' is no hatchling now. ' +
-        (st.forge && st.beam && st.scale && st.balance ? '' : 'Black roads have risen, and a new breath is waiting on every isle they reach: Forge on Cinder Isle in the east, and in the west Beam in Lantern Wood, Scale in Saffron Sands and Balance in Jade Jungle. ') + gift + 'Total: ' + H.sparksEarned() + ' sparks.');
+    var T = H.ISLE_TEXT[isle], tried = H.BREATHS.every(function (f) { return st[f]; });
+    $('finale-h').textContent = T.awake;
+    $('finale-text').textContent = T.finale(n) +
+      (isle === 0 && !tried ? 'Black roads have risen, and a new breath is waiting on every isle they reach: Forge on Cinder Isle in the east, Beam in Lantern Wood in the west, and more beyond them both. ' : '') +
+      gift + 'Total: ' + H.sparksEarned() + ' sparks.';
     $('finale-list').innerHTML = skillRows(false, isle);
     $('finale').hidden = false;
   };
@@ -602,10 +601,12 @@
 
     $('btn-journal').addEventListener('click', ui.openJournal);
     $('journal-close').addEventListener('click', ui.closeJournal);
-    $('btn-travel').addEventListener('click', function () { ui.closeJournal(); H.travelTo(1); });
-    $('btn-travel2').addEventListener('click', function () { ui.closeJournal(); H.travelTo(2); });
-    $('btn-travel3').addEventListener('click', function () { ui.closeJournal(); H.travelTo(3); });
-    $('btn-travel4').addEventListener('click', function () { ui.closeJournal(); H.travelTo(4); });
+    /* For grown-ups: a shortcut to the beach of every isle after the first. */
+    $('travel-row').innerHTML = H.ISLE_TEXT.map(function (T, i) { return i ? '<button class="chip" type="button" data-isle="' + i + '">Go to ' + H.escapeHTML(T.name) + '</button>' : ''; }).join(' ');
+    $('travel-row').addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('button[data-isle]') : null;
+      if (b) { ui.closeJournal(); H.travelTo(+b.getAttribute('data-isle')); }
+    });
     $('btn-outfit').addEventListener('click', function () { ui.closeJournal(); H.shop.openAt(null); });
     $('btn-home').addEventListener('click', function () { sfx.init(); ui.closeJournal(); H.nest.fly(); });
     $('level-pick').addEventListener('click', function (e) {
