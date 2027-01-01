@@ -1,15 +1,15 @@
 /* The villages and the people who live in them.
 
    Each isle has one village, on a green beside the path from the beach: Evenfold on Meadow Isle, Twelvebell on
-   Cinder Isle, Windrose in Lantern Wood, Longshadow in Saffron Sands, Levelbough in Jade Jungle, Pointmere in Frostfell. Six people belong to each. Five of them keep
-   watch at a den, a broken bridge, a dark ring of lanterns, an unfinished tile court or a balance of sealed pods, and go home when it is finished: so the village fills up, and its lamps
+   Cinder Isle, Windrose in Lantern Wood, Longshadow in Saffron Sands, Levelbough in Jade Jungle, Pointmere in Frostfell, Tidemark in Longstrand. Six people belong to each. Five of them keep
+   watch at a den, a broken bridge, a dark ring of lanterns, an unfinished tile court, a balance of sealed pods or a pier of dark lanterns, and go home when it is finished: so the village fills up, and its lamps
    come on, as the child and the hatchling go. The sixth keeps the green and never leaves it.
 
    Every villager offers the same three things:
      a way     directions, said in the isle's own math
      work      their craft, which is their den's idea in everyday form. It teaches the idea, never a puzzle's answer.
      a wonder  a fact or a legend about numbers and shapes. The ones heard are kept in the journal.
-   Each village also has one landmark that shows its isle's math: the Fold, the Twin Bells, the Wind Rose, the Shadow Posts, the Bough Balance, the Mere.
+   Each village also has one landmark that shows its isle's math: the Fold, the Twin Bells, the Wind Rose, the Shadow Posts, the Bough Balance, the Mere, the Tide Staff.
 
    The first part of this file is plain words and rules, so it can be checked without a browser. */
 (function (root) {
@@ -23,7 +23,8 @@
     { isle: 2, name: 'Windrose', mark: 'the Wind Rose', sign: 'Windrose. The rose on the green has eight points, and the vane above it turns one point at a time. The golden stud marks north.' },
     { isle: 3, name: 'Longshadow', mark: 'the Shadow Posts', sign: 'Longshadow. Three posts stand on the green, and every shadow is twice as long as its post.' },
     { isle: 4, name: 'Levelbough', mark: 'the Bough Balance', sign: 'Levelbough. A great bough hangs level over the green: 3 baskets at one end balance 12 gourds at the other.' },
-    { isle: 5, name: 'Pointmere', mark: 'the Mere', sign: 'Pointmere. The frozen pond on the green is the Mere: one whole, cut into 10 strips of 10 squares. A strip is 0.1 of the Mere and a square is 0.01 of it.' }
+    { isle: 5, name: 'Pointmere', mark: 'the Mere', sign: 'Pointmere. The frozen pond on the green is the Mere: one whole, cut into 10 strips of 10 squares. A strip is 0.1 of the Mere and a square is 0.01 of it.' },
+    { isle: 6, name: 'Tidemark', mark: 'the Tide Staff', sign: 'Tidemark. The Tide Staff on the green has 20 marks, like a pier stood on its end. Its golden ring climbs 12 marks with the rising tide, from 4 up to 16, and sinks 12 again when the tide goes out.' }
   ];
 
   /* den: the den this person keeps watch at (none for the keeper of the green).
@@ -328,6 +329,55 @@
         'They say the Elder of the Frost scored this mere with one claw: nine strokes each way. Nine cuts make ten strips, and ten strips of ten make a hundred squares. Count them!',
         'Over 400 years ago a little book called The Tenth taught sums in tenths and hundredths. It had no point: a tiny ringed number marked each place. The point caught on later.'
       ]
+    },
+    /* ---------- Tidemark, Longstrand: adding and subtracting along a number line ---------- */
+    {
+      id: 'kerra', isle: 6, den: 'leap1', name: 'Kerra', craft: 'the cockle-gatherer', look: [0x3f8f96, 'straw', 0xd9c27a, 0xc98a62],
+      work: 'I had 45 cockles in my basket and raked up 32 more. I count on in tens first, 55, 65, 75, and then in ones, 76, 77. That makes 77 cockles, and not one of them counted twice.',
+      wonders: [
+        'Adding can be done in any order: 3 and 48 come to the same as 48 and 3. So start from the bigger number and count on the smaller one. It is far less work.',
+        'The plus sign and the minus sign are over 500 years old. They were first printed in 1489, in a German book of sums for merchants.'
+      ]
+    },
+    {
+      id: 'corin', isle: 6, den: 'leap2', name: 'Corin', craft: 'the lamp-lighter', look: [0xb0503a, 'cap', 0x2f4f7a, 0xe8b890],
+      work: 'There are 64 lamps along the strand, and I have lit 22 of them. To know how many are left I count back: two tens, to 54 and 44, then two ones, to 43 and 42. So 42 lamps to go.',
+      wonders: [
+        'To check a take-away sum, add back. If 64 take away 22 is 42, then 42 and 22 must make 64 again. Adding and taking away undo each other.',
+        'A thermometer is a number line stood on its end. Below zero its numbers carry a minus sign: minus 5 is colder than minus 2, though 5 is more than 2.'
+      ]
+    },
+    {
+      id: 'pell', isle: 6, den: 'leap3', name: 'Pell', craft: 'the shell-seller', look: [0xe0b04a, 'band', 0xff8fb0, 0xa8724e],
+      work: 'A string of shells costs 98 pebbles, and nobody likes counting out 98. So you hand me a hundred and I hand 2 back. Adding 98 is adding 100 and then taking 2 away.',
+      wonders: [
+        'The Romans wrote 9 as IX: one before ten. Four was IV, one before five. It is the trick of leaping past and stepping back, and it is two thousand years old.',
+        'Shopkeepers used to give change by counting on, from the price up to the coin you handed over. From 98 up to 100 is 2, and that is your change.'
+      ]
+    },
+    {
+      id: 'isla', isle: 6, den: 'leap4', name: 'Isla', craft: 'the sail-maker', look: [0xf0e6d0, 'wrap', 0x4f7fe0, 0x8a5a3c],
+      work: 'A sail must reach from mark 47 on the mast up to mark 82. I count up: 3 to reach 50, then 30 more to 80, then 2 more. 3 and 30 and 2 make 35, so I cut the cloth 35 marks long.',
+      wonders: [
+        'A difference does not mind which way you walk. From 47 up to 82 is 35, and from 82 back down to 47 is 35 as well.',
+        'The highest mountain on Earth stands 8,849 metres above the sea, and the deepest trench lies about 10,900 metres below it. From one to the other is nearly 20 kilometres.'
+      ]
+    },
+    {
+      id: 'gwen', isle: 6, den: 'leap5', name: 'Gwen', craft: 'the harbour-master', look: [0x33507e, 'hood', 0xf2e6cc, 0xd9a878],
+      work: 'When the boats bring in 88 fish I chalk up about 90. It lies between 80 and 90, and it is only 2 from 90 but 8 from 80. The nearest ten is near enough for a chalkboard.',
+      wonders: [
+        'People round numbers all day long. A crowd of 48,712 becomes about 50,000 in the news, and a walk of 1,950 steps becomes about 2,000.',
+        'A number that ends in 5 stands exactly halfway between two tens. Most people agree to round it up, so 85 becomes 90. That is a rule of manners, not of distance.'
+      ]
+    },
+    {
+      id: 'morwen', isle: 6, den: null, name: 'Morwen', craft: 'keeper of the staff', look: [0x2f5fae, 'tall', 0x1b3a70, 0xc98a62],
+      work: 'This is the Tide Staff: 20 marks up a pole, like a pier stood on its end. At low tide the golden ring rests on mark 4. The tide lifts it 12 marks, and 4 and 12 make 16. Then the sea goes out, and 16 take away 12 leaves 4 again.',
+      wonders: [
+        'They say the Elder of the Tides breathes in for six hours and out for six, and that the sea follows its breath up the strand and back down again.',
+        'On many shores the sea rises and falls twice every day. Harbours read it from a staff like ours, and in one bay in Canada it can climb 16 metres between low tide and high.'
+      ]
     }
   ];
   folk.byId = {};
@@ -350,6 +400,10 @@
   folk.BOUGH = { baskets: 3, gourds: 12 };
   /* The Mere is cut into this many strips, and every strip into this many squares: a hundred squares in all. */
   folk.MERE = { strips: 10, squares: 10 };
+  /* The Tide Staff has this many marks, and its golden ring goes up from the low mark to the high one and down again. */
+  folk.TIDE = { marks: 20, low: 4, high: 16 };
+  /* Where the ring stands after so many seconds: it climbs from the low mark to the high one and sinks again, once every 48 seconds. */
+  folk.tideAt = function (t) { var T = folk.TIDE; return T.low + (T.high - T.low) * (0.5 - 0.5 * Math.cos(t * Math.PI * 2 / 48)); };
 
   /* A saved game's record of the villagers: who has been met, and which wonders have been heard. */
   folk.fresh = function () { return { met: [], wonders: [] }; };
@@ -376,9 +430,9 @@
      number k is 2k - 1 tenths of the way round, going left. On Meadow Isle that is said in fractions of the ring, on Cinder
      Isle in metres (the ring is 440 metres round, 44 to a tenth), in Lantern Wood in turns about Heart Hill,
      in Saffron Sands in percent of the way round, in Jade Jungle as a number of tenths that the child must find,
-     and in Frostfell as a decimal of the ring. */
+     in Frostfell as a decimal of the ring, and in Longstrand as a mark on a number line that runs once round the ring. */
   var TENTHS = folk.TENTHS = ['', '1/10', '1/5', '3/10', '2/5', '1/2', '3/5', '7/10', '4/5', '9/10'];
-  var PATH_IN = ['the beach path', 'the path from the black road', 'the path from the black road', 'the path from the black road', 'the path from the black road', 'the path from the black road'];
+  var PATH_IN = ['the beach path', 'the path from the black road', 'the path from the black road', 'the path from the black road', 'the path from the black road', 'the path from the black road', 'the path from the black road'];
   /* What a den is on each isle, for the things villagers say about them. */
   var DEN = [
     { one: 'bridge', left: 'bridge is still broken. ', watch: 'keep watch at a broken bridge. Mend a bridge', cannot: 'while the bridge has a hole in it.', done: 'The bridge is whole!', until: 'this bridge is mended' },
@@ -386,7 +440,8 @@
     { one: 'ring', left: 'ring is still dark. ', watch: 'tend a ring of lanterns that has gone dark. Light a ring', cannot: 'while its lanterns are dark.', done: 'Every lantern is alight!', until: 'these lanterns are lit' },
     { one: 'court', left: 'court still has a floor to lay. ', watch: 'keep watch at a tile court with a floor left unlaid. Lay the tiles of a court', cannot: 'while its floor is unfinished.', done: 'The court is whole, and its fountain runs!', until: 'this floor is laid' },
     { one: 'balance', left: 'balance still has pods to open. ', watch: 'keep watch at a balance whose pods are still shut. Open the pods of a balance', cannot: 'while its pods are shut.', done: 'The pods are open, and the balance is in flower!', until: 'these pods are open' },
-    { one: 'bridge', left: 'bridge is still broken. ', watch: 'keep watch at a broken bridge. Mend a bridge', cannot: 'while the bridge has a hole in it.', done: 'The bridge is whole!', until: 'this bridge is mended' }
+    { one: 'bridge', left: 'bridge is still broken. ', watch: 'keep watch at a broken bridge. Mend a bridge', cannot: 'while the bridge has a hole in it.', done: 'The bridge is whole!', until: 'this bridge is mended' },
+    { one: 'pier', left: 'pier is still dark. ', watch: 'keep watch at a pier whose lanterns are dark. Light the lanterns of a pier', cannot: 'while its lanterns are dark.', done: 'Every lantern on the pier is alight!', until: 'these lanterns are lit' }
   ];
   folk.ROUND = 440;            // metres round the ring path, to the nearest ten: the dens stand 70 metres from the middle
   /* Where the villagers of an isle send the child next, as the saved game st stands.
@@ -412,19 +467,21 @@
       'Every bridge on Cinder Isle is mended. Black roads lead west to Meadow Isle, and east from the far shore to Frostfell.',
       'Every ring in Lantern Wood is alight. Black roads lead east to Meadow Isle, and west from the far shore to Saffron Sands.',
       'Every court in Saffron Sands is whole. Black roads lead east to Lantern Wood, and west from the far shore to Jade Jungle.',
-      'Every pod in Jade Jungle is open. The black road leads back east to Saffron Sands.',
-      'Every bridge in Frostfell is mended. The black road leads back west to Cinder Isle.'][isle];
+      'Every pod in Jade Jungle is open. Black roads lead east to Saffron Sands, and west from the far shore to Longstrand.',
+      'Every bridge in Frostfell is mended. The black road leads back west to Cinder Isle.',
+      'Every lantern in Longstrand is alight. The black road leads back east to Jade Jungle.'][isle];
     if (den.kind === 'elder') return ['The Elder sleeps on the spire in the middle of the lagoon. Follow the beach path straight on, up to the rim: the causeway begins there.',
       'The Forge Elder sleeps on the spire in the middle of the crater. Follow the path from the black road straight on, up to the rim: the causeway begins there.',
       'The Great Ring lies on the terrace of Heart Hill. Follow the path from the black road straight on, and up the hill.',
       'The Great Court lies on the terrace of the Sun Stair. Follow the path from the black road straight on, and up the hill.',
       'The Great Balance stands on the terrace of Canopy Hill. Follow the path from the black road straight on, and up the hill.',
-      'The Elder of the Frost sleeps on the spire in the middle of the frozen lagoon. Follow the path from the black road straight on, up to the rim: the causeway begins there.'][isle] +
+      'The Elder of the Frost sleeps on the spire in the middle of the frozen lagoon. Follow the path from the black road straight on, up to the rim: the causeway begins there.',
+      'The Great Pier stands on the terrace of the High Dune. Follow the path from the black road straight on, and up the dune.'][isle] +
       (g.also ? ' One keeper is still waiting, at ' + g.also.name + '.' : '');
     var tenths = 2 * den.slot + 1, shortLeft = tenths <= 5, t = shortLeft ? tenths : 10 - tenths;
     var short = shortLeft ? 'left' : 'right', long = shortLeft ? 'right' : 'left';
     var shortOk = shortLeft ? g.left : g.right, longOk = shortLeft ? g.right : g.left;
-    var lead = g.awake ? ['The Elder', 'The Forge Elder', 'The Elder of the Wood', 'The Elder of the Sands', 'The Elder of the Jungle', 'The Elder of the Frost'][isle] + ' is awake, but one ' + DEN[isle].left : '';
+    var lead = g.awake ? ['The Elder', 'The Forge Elder', 'The Elder of the Wood', 'The Elder of the Sands', 'The Elder of the Jungle', 'The Elder of the Frost', 'The Elder of the Tides'][isle] + ' is awake, but one ' + DEN[isle].left : '';
     var meet = 'Where ' + PATH_IN[isle] + ' crosses the ring path, go ', name = den.name;
     /* Half way round: the two ways are the same length, so take whichever can be walked. */
     var half = g.left && g.right ? 'either way' : (g.left ? 'left' : 'right'), shut = g.left && g.right ? '' : ' A bridge to the ' + (g.left ? 'right' : 'left') + ' is still broken.';
@@ -448,6 +505,12 @@
       if (words) return lead + meet + (t === 5 ? 'either way: ' + name + ' is half way round the ring path.' : short + ': ' + name + ' is ' + TENTHS[t] + ' of the way round. The other way round is ' + TENTHS[10 - t] + '.');
       return lead + meet + (t === 5 ? 'either way: ' + name + ' is 50 percent of the way round, which is one half.'
         : short + ': ' + name + ' is ' + t * 10 + ' percent of the way round. The other way round is ' + (10 - t) * 10 + ' percent: together they make 100.');
+    }
+    if (isle === 6) {            // the ring path as a pier of 100 marks that begins and ends at the crossing: left counts on from 0, right counts back from 100
+      var mark = tenths * 10, pier = 'Count the ring as a pier of 100 marks from there: ';
+      if (t === 5) return lead + meet + 'either way. ' + pier + name + ' stands at 50, which is 50 on from 0 or 50 back from 100.';
+      return lead + meet + short + '. ' + pier + name + ' stands at ' + mark + ', ' + (shortLeft ? mark + ' on from 0' : (100 - mark) + ' back from 100') +
+        '. The other way is ' + (shortLeft ? (100 - mark) + ' back' : mark + ' on') + '.';
     }
     if (isle === 5) {            // a decimal of the ring: the two ways round make 1
       if (t === 5) return lead + meet + half + ': ' + name + ' is 0.5 of the way round, which is one half: 0.5 of the ring to the left and 0.5 to the right.' + shut;
@@ -547,7 +610,8 @@
   }
 
   /* ---------- a house, in each isle's own manner, with a window and a lamp that come on when someone is home ---------- */
-  var LAMP = [0xffb860, 0xff9a5a, 0xc8ff9a, 0xffc878, 0xa8ffd0, 0xbfeaff];
+  var LAMP = [0xffb860, 0xff9a5a, 0xc8ff9a, 0xffc878, 0xa8ffd0, 0xbfeaff, 0xffd98a];
+  var HUT = [0x3f8f96, 0xd9523a, 0xe0b04a, 0x4f7fe0, 0xd97fa0, 0x5a9450];      // the paint on the huts of Tidemark: no two next to each other are alike
   function house(isle, x, z, faceX, faceZ) {
     var y = W.groundAt(x, z), g = new THREE.Group(), win = glowMat(0x2a2f3a), lampMat = glowMat(0x3a3f48), top;
     g.position.set(x, y, z);
@@ -590,6 +654,14 @@
       box(0.8, 1.35, 0.12, flat(0x3f5f8a, { map: H.woodTex }), 0, 0.68, 1.47, g);
       box(0.55, 0.5, 0.1, win, 1.0, 1.3, 1.47, g);
       top = 3.9;
+    } else if (isle === 6) {     // a hut of white boards with a band of paint round its foot, a painted door and a tarred roof
+      var paint = HUT[Math.abs(Math.round(x * 0.35 + z * 0.61)) % HUT.length];
+      box(3.2, 4.6, 2.8, flat(0xf0e8d6, { map: H.woodTex }), 0, -0.4, 0, g);
+      box(3.28, 0.8, 2.88, flat(paint), 0, 0.3, 0, g);
+      var tar = mesh(new THREE.ConeGeometry(2.75, 1.45, 4), flat(0x4a4650), 0, 2.62, 0, g); tar.rotation.y = Math.PI / 4; tar.scale.set(1, 1, 0.92);
+      box(0.8, 1.35, 0.12, flat(paint, { map: H.woodTex }), 0, 0.68, 1.42, g);
+      box(0.55, 0.5, 0.1, win, 1.0, 1.3, 1.42, g);
+      top = 3.5;
     } else {                     // a hollow stump under a toadstool cap
       mesh(new THREE.CylinderGeometry(1.45, 1.75, 4.9, 12), flat(0x6a5238), 0, -0.25, 0, g);
       mesh(new THREE.SphereGeometry(2.45, 14, 8, 0, H.TAU, 0, Math.PI * 0.5), flat(0xb5563c), 0, 2.1, 0, g).scale.y = 0.62;
@@ -646,6 +718,27 @@
       parts.push([geo, i === 2 ? H.iceColor(10) : (i === 4 && j === 6 ? H.iceColor(100) : (i % 2 ? 0xcfe6f2 : 0xe8f4fb))]);
     }
     inlay(parts, 0.075, g);
+  }
+  /* The Tide Staff: a tall pole standing in a round well, painted in twenty bands and read from the bottom like a pier
+     stood on its end. Every fifth band is red, so that the marks can be counted. A golden ring on the pole goes up and
+     down with the tide: from mark 4 at low water up 12 marks to 16 at high water, and 12 back down. */
+  var BAND = 0.23, FOOT = 0.62;
+  function buildStaff(v) {
+    var g = v.group, T = folk.TIDE, i;
+    mesh(new THREE.CylinderGeometry(5.05, 5.25, 0.5, 40), flat(0xd8cfb8), 0, -0.25, 0, g);
+    mesh(new THREE.CylinderGeometry(1.75, 1.9, 0.56, 20), flat(0xbdb39c), 0, 0.28, 0, g);
+    mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.05, 20), glowMat(0x3f8fb0), 0, 0.57, 0, g);
+    for (i = 0; i < T.marks; i++) {
+      mesh(new THREE.CylinderGeometry(0.13, 0.13, BAND - 0.03, 10), flat((i + 1) % 5 === 0 ? 0xd9523a : (i % 2 ? 0xf4f0e4 : 0x3f7fd0)), 0, FOOT + (i + 0.5) * BAND, 0, g);
+      mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.03, 10), flat(0x2a3050), 0, FOOT + (i + 1) * BAND, 0, g);      // the mark at the top of each band
+    }
+    mesh(new THREE.OctahedronGeometry(0.14, 0), glowMat(0xffe9a8), 0, FOOT + T.marks * BAND + 0.3, 0, g).add(H.halo(0xffd98a, 3, 0.45));
+    v.ring = mesh(new THREE.TorusGeometry(0.3, 0.07, 6, 16), glowMat(0xffd24a), 0, FOOT + T.low * BAND, 0, g);
+    v.ring.rotation.x = Math.PI / 2;
+    v.ring.userData.live = true;                   // it rises and falls
+    v.float = mesh(new THREE.SphereGeometry(0.22, 8, 6), flat(0xd9523a), 0.8, 0.62, 0.3, g);      // the float on the water that the ring is tied to
+    v.float.userData.live = true;
+    var p = g.localToWorld(new THREE.Vector3(0, 0, 0)); H.addCollider(p.x, p.z, 1.95, v.y + 1.2);
   }
   /* The Twin Bells: a high bell that rings on every 3rd beat and a low bell on every 4th, and a ring of twelve stones
      that light in turn, one for each beat. Stones in the 3 times table carry a copper stud, those in the 4 times table a dark one. */
@@ -767,7 +860,7 @@
     v.group.rotation.y = Math.atan2(c0.x - G.x, c0.z - G.z);         // its own +z points along the lane
     H.scene.add(v.group);
     v.group.updateMatrixWorld(true);
-    if (V.isle === 0) buildFold(v); else if (V.isle === 1) buildBells(v); else if (V.isle === 2) buildRose(v); else if (V.isle === 3) buildPosts(v); else if (V.isle === 4) buildBough(v); else buildMere(v);
+    if (V.isle === 0) buildFold(v); else if (V.isle === 1) buildBells(v); else if (V.isle === 2) buildRose(v); else if (V.isle === 3) buildPosts(v); else if (V.isle === 4) buildBough(v); else if (V.isle === 5) buildMere(v); else buildStaff(v);
     H.mergeStatic(v.group);                        // whatever in the landmark does not move is drawn as one
     HOUSE_DEG.forEach(function (deg) { var p = onGreen(V.isle, deg, HOUSE_R); v.houses.push(house(V.isle, p.x, p.z, G.x, G.z)); });
     /* A signpost where the lane leaves the path. */
@@ -791,6 +884,7 @@
     if (den.ring) { p = den.ring.at([141, H.RING.R + 2.9]); return { x: p.x, z: p.z, lookX: den.ring.x, lookZ: den.ring.z }; }
     if (den.court) { p = den.court.at(6.86, -8.47); return { x: p.x, z: p.z, lookX: den.court.x, lookZ: den.court.z }; }
     if (den.balance) { p = den.balance.at(6.86, -8.47); return { x: p.x, z: p.z, lookX: den.balance.x, lookZ: den.balance.z }; }
+    if (den.pier) { p = den.pier.at(6.86, -8.47); return { x: p.x, z: p.z, lookX: den.pier.x, lookZ: den.pier.z }; }
     vx = -b.dir.z; vz = b.dir.x; k = side ? -1 : 1;
     return { x: (side ? b.B.x : b.A.x) - k * b.dir.x * 3.4 + k * vx * 5.4, z: (side ? b.B.z : b.A.z) - k * b.dir.z * 3.4 + k * vz * 5.4, lookX: s.x, lookZ: s.z };
   }
@@ -998,6 +1092,10 @@
     /* The Bough Balance stirs a little in the air, and always comes back to level. */
     swayT += dt;
     villages[4].bough.rotation.z = Math.sin(swayT * 0.9) * 0.012;
+    /* The Tide Staff's ring climbs 12 marks and sinks 12, and the float on the water bobs. */
+    v = villages[6];
+    v.ring.position.y = FOOT + folk.tideAt(swayT) * BAND;
+    v.float.position.y = 0.62 + Math.sin(swayT * 1.3) * 0.04;
     /* Smoke from the chimneys of those who are home. */
     smokeT -= dt;
     if (smokeT <= 0 && !title) {
@@ -1007,5 +1105,5 @@
     }
   };
   /* For testing: where the beat and the vane stand. */
-  folk.clock = function () { return { beat: beat, vane: vaneStep }; };
+  folk.clock = function () { return { beat: beat, vane: vaneStep, tide: folk.tideAt(swayT) }; };
 })(typeof window !== 'undefined' ? window : globalThis);

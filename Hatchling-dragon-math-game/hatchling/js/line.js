@@ -1,6 +1,7 @@
 /* The rules of a pier, for the Leap power. Nothing here needs a browser.
 
-   A pier is a number line to walk on. Its deck has a mark for every step, and a post stands at every round number.
+   A pier is a number line to walk on. It crosses a long pool (world.js), so whatever leaves it lands in the water.
+   Its deck has a mark for every step, and a post stands at every round number.
    The hatchling stands on one mark, and lanterns hang at others. On the bench lie jump tiles: +10 goes ten forward,
    −1 goes one back. The child chooses tiles, and the leap is their sum. At the word, the hatchling leaps that far
    along the pier. If it lands on a dark lantern, the lantern lights and the hatchling stays there: the next leap
@@ -27,7 +28,7 @@
    wander past the lantern or off the pier.
 
    Refused, and never counted: a tile that is not on offer; a tile more than the leap may hold; a leap with no
-   tiles, or with tiles that add up to nothing; a leap that would land in the sea, past either end of the pier;
+   tiles, or with tiles that add up to nothing; a leap that would land in the water, past either end of the pier;
    a leap onto a lantern that is already alight; and anything at all once the pier is done.
 
    A miss, counted in `mistakes`: a leap that lands on the pier, but not on a dark lantern that will light. It says
@@ -73,7 +74,14 @@
      neither  it was refused: lineRefused(res). Nothing moves, and nothing is counted.
    The third hint is a worked example: three pictures of another pier, set out at the top of strand.js and drawn
    from the same lineMarks.
-   Never show where the leap as it stands would land before it is made. Working that out is the sum. */
+   Never show where the leap as it stands would land before it is made. Working that out is the sum.
+
+   How these notes were settled (leap.js for the visit, world.js for the pier, ui.js for the bench and the example):
+   the whole pier is always in view and always the same length, so its planks are broad where the marks are few and
+   narrow where they are many, and every fifth and tenth plank is longer, as on a ruler. A leap is made tile by tile,
+   in the order the tiles were chosen, so that each jump is seen to land; if a jump on the way would come down off the
+   pier, the leap is made in one. Dragon sight draws its hops as arcs. Numbers are tags written over the picture: the
+   posts' are thinned to every second, fifth or tenth where the screen is too narrow for them all. */
 (function (root) {
   'use strict';
   var H = root.H = root.H || {};
@@ -375,7 +383,7 @@
     if (res.why === 'cap') return 'One leap holds ' + (res.cap === 1 ? '1 tile' : res.cap + ' tiles') + ' at most here. Take a tile back first.';
     if (res.why === 'empty') return 'Choose some jump tiles first.';
     if (res.why === 'still') return 'Those tiles add up to nothing, so the leap would go nowhere. Nothing changes.';
-    if (res.why === 'off') return 'That leap would land in the sea, past the end of the pier. Nothing changes.';
+    if (res.why === 'off') return 'That leap would land in the water, past the end of the pier. Nothing changes.';
     if (res.why === 'lit') return 'That lantern is already alight. Nothing changes.';
     return '';
   };

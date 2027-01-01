@@ -1,10 +1,10 @@
 // Checks the pure parts of The Hatchling: every den variant on the first five isles is solvable under the puzzle rules
-// (Frostfell's are solved in check_frost.js),
+// (Frostfell's are solved in check_frost.js and Longstrand's in check_strand.js),
 // the holes fit on their bridges, every carving in a lantern ring is true to its label,
 // and the heights of the isles are what the design assumes.
 const path = require('path');
 const dir = process.argv[2] || path.join(__dirname, '..');
-['util.js', 'frac.js', 'ring.js', 'ratio.js', 'balance.js', 'dens.js', 'wood.js', 'sand.js', 'jungle.js', 'frost.js', 'isles.js', 'terrain.js', 'music.js', 'shop.js', 'folk.js', 'cloud.js', 'ending.js', 'replay.js'].forEach(f => require(path.join(dir, 'js', f)));
+['util.js', 'frac.js', 'ring.js', 'ratio.js', 'balance.js', 'dens.js', 'wood.js', 'sand.js', 'jungle.js', 'frost.js', 'line.js', 'strand.js', 'isles.js', 'terrain.js', 'music.js', 'shop.js', 'folk.js', 'cloud.js', 'ending.js', 'replay.js'].forEach(f => require(path.join(dir, 'js', f)));
 const H = globalThis.H, F = H.F, W = H.W;
 let fails = 0;
 const ok = (cond, msg) => { if (!cond) { fails++; console.log('FAIL: ' + msg); } };
@@ -559,11 +559,11 @@ ok(Math.abs(W.toWorld(1, 0, 99).x - 201) < 1e-9 && Math.abs(W.toWorld(1, 0, 99).
   console.log('fourth road ends: ground', g(R4.ax, R4.az).toFixed(2), g(R4.bx, R4.bz).toFixed(2), 'deck', R4.y, '| 3 m out', g(R4.ax + 3, 0).toFixed(2), g(R4.bx - 3, 0).toFixed(2), '| mid', g(-750, 0).toFixed(2));
   ok(g(R4.ax, R4.az) >= R4.y && g(R4.bx, R4.bz) >= R4.y, 'the fourth road ends hang in the air');
   ok(g(R4.ax + 3, 0) < R4.y && g(R4.bx - 3, 0) < R4.y && g(R4.ax + 3, 0) > 0 && g(R4.bx - 3, 0) > 0 && g(-750, 0) < -4, 'the fourth road does not meet the beaches cleanly');
-  ok(W.isleOf(-751) === 4 && W.isleOf(-749) === 3 && W.isleOf(-1060) === 4 && W.splitNear(-748) === W.SPLIT_J && W.splitNear(-452) === W.SPLIT_S && W.splitNear(-140) === W.SPLIT_W && W.splitNear(160) === W.SPLIT_X, 'isleOf, furthest west, or the line nearest a walker');
+  ok(W.isleOf(-751) === 4 && W.isleOf(-749) === 3 && W.isleOf(-1049) === 4 && W.isleOf(-1051) === 6 && W.splitNear(-748) === W.SPLIT_J && W.splitNear(-452) === W.SPLIT_S && W.splitNear(-140) === W.SPLIT_W && W.splitNear(160) === W.SPLIT_X, 'isleOf, furthest west, or the line nearest a walker');
   ok(Math.abs(W.toWorld(4, 0, 99).x + 801) < 1e-9 && Math.abs(W.toWorld(4, 0, 99).z) < 1e-9, 'Jade Jungle does not face the road');
   const back4 = W.toLocal(4, W.toWorld(4, 12, -34).x, W.toWorld(4, 12, -34).z);
   ok(Math.abs(back4.x - 12) < 1e-9 && Math.abs(back4.z + 34) < 1e-9, 'toLocal and toWorld do not undo each other in Jade Jungle');
-  ok(W.X0 + W.NX * W.CELL === W.ISLES[5].cx + 165 && W.X0 <= W.ISLES[4].cx - 160 && W.X0 + W.NX0 * W.CELL === 465, 'the sampled ground does not reach from the far side of Jade Jungle to the far side of Frostfell');
+  ok(W.X0 + W.NX * W.CELL === W.ISLES[5].cx + 165 && W.X0 === W.ISLES[6].cx - 165 && W.NXW === 200 * W.WEST.length && W.X0 + W.NXW * W.CELL === -1065 && W.X0 + (W.NXW + W.NX0) * W.CELL === 465, 'the sampled ground does not reach from the far side of Longstrand to the far side of Frostfell, or the corners the first five isles had are not where they were');
   /* The far spur of Saffron Sands: from its third court down to the beach where the fourth road begins. */
   let farSlope = 0, onIt = true, wasNot = true;
   for (let lz = -78.5; lz > -100.5; lz -= 0.5) {
@@ -579,7 +579,7 @@ ok(Math.abs(W.toWorld(1, 0, 99).x - 201) < 1e-9 && Math.abs(W.toWorld(1, 0, 99).
   }
   const farJ = W.toWorld(4, 0, -90);
   console.log('steepest slope on the far spur of Saffron Sands', farSlope.toFixed(2));
-  ok(farSlope < 0.8 && onIt && wasNot && sameElsewhere && !W.onPath(farJ.x, farJ.z), 'the far spur of Saffron Sands is not a new path that can be walked, or other paths changed, or Jade Jungle has a far spur to nowhere');
+  ok(farSlope < 0.8 && onIt && wasNot && sameElsewhere && W.onPath(farJ.x, farJ.z) && !W.onPathFirst(4, farJ.x, farJ.z), 'the far spur of Saffron Sands is not a new path that can be walked, or other paths changed, or Jade Jungle has no far spur of its own');
   /* The ground of the four older isles, sampled every metre and a half, is what it was before Jade Jungle was added. */
   const print = (x0, x1) => {
     const parts = [];
@@ -594,7 +594,7 @@ ok(Math.abs(W.toWorld(1, 0, 99).x - 201) < 1e-9 && Math.abs(W.toWorld(1, 0, 99).
 (function () {
   const F = W.ISLES[5], loc = (i, lx, lz) => { const p = W.toWorld(i, lx, lz); return g(p.x, p.z); };
   ok(F.name === 'Frostfell' && F.frost && !F.whole && !F.lava && F.cx === 600 && W.isleOf(449.9) === 1 && W.isleOf(450) === 5 && W.isleOf(700) === 5, 'Frostfell is not the sixth isle, a ring isle east of Cinder Isle');
-  ok(W.ROW.map(I => I.id).join() === '4,3,2,0,1,5' && W.SPLITS.join() === '-750,-450,-150,150,450', 'the isles do not stand in their row, with a line half way between neighbours');
+  ok(W.ROW.map(I => I.id).join() === '6,4,3,2,0,1,5' && W.SPLITS.join() === '-1050,-750,-450,-150,150,450', 'the isles do not stand in their row, with a line half way between neighbours');
   ok(Math.abs(g(W.ROAD5.ax, 0) - W.ROAD5.y) < 0.35 && Math.abs(g(W.ROAD5.bx, 0) - W.ROAD5.y) < 0.35, 'the fifth road does not meet dry land at both ends');
   // Cinder Isle's far spur: down from the ring path beside the lava channel, then along the beach to the dam where the road begins
   const spur = [];
@@ -634,6 +634,83 @@ ok(Math.abs(W.toWorld(1, 0, 99).x - 201) < 1e-9 && Math.abs(W.toWorld(1, 0, 99).
   for (let x = -1060; x <= 460; x += 1.5) for (let z = -160; z <= 160; z += 1.5) parts.push(W.groundAt(x, z).toFixed(6) + ',' + W.groundAt0(x, z).toFixed(6));
   const print = require('crypto').createHash('sha256').update(parts.join(';')).digest('hex').slice(0, 16);
   ok(print === '2a8821e6048ff369', 'the ground of one of the five older isles has moved (' + print + ')');
+})();
+
+// ---------- Longstrand: the road to it from Jade Jungle's far shore, its ground, its pools, and proof that the six older isles did not move ----------
+(function () {
+  const L = W.ISLES[6], P = W.PIER, loc = (i, lx, lz) => { const p = W.toWorld(i, lx, lz); return g(p.x, p.z); }, feel = (i, lx, lz) => { const p = W.toWorld(i, lx, lz); return W.gradAt(p.x, p.z).mag; };
+  ok(L.name === 'Longstrand' && L.strand && L.whole && !L.lava && L.cx === -1200 && W.isleOf(-1050.1) === 6 && W.isleOf(-1049.9) === 4 && W.isleOf(-1300) === 6, 'Longstrand is not the seventh isle, a whole isle west of Jade Jungle');
+  ok(Math.abs(W.toWorld(6, 0, 99).x + 1101) < 1e-9 && Math.abs(W.toWorld(6, 0, 99).z) < 1e-9, 'Longstrand does not face the road');
+  const back6 = W.toLocal(6, W.toWorld(6, 12, -34).x, W.toWorld(6, 12, -34).z);
+  ok(Math.abs(back6.x - 12) < 1e-9 && Math.abs(back6.z + 34) < 1e-9, 'toLocal and toWorld do not undo each other in Longstrand');
+  const R6 = W.ROAD6;
+  ok(R6.isle === 6 && R6.from === 4 && W.ROADS[5] === R6 && g(R6.ax, 0) >= R6.y && g(R6.bx, 0) >= R6.y, 'the sixth road ends hang in the air');
+  ok(g(R6.ax + 3, 0) < R6.y && g(R6.bx - 3, 0) < R6.y && g(R6.ax + 3, 0) > 0 && g(R6.bx - 3, 0) > 0 && g(-1050, 0) < -4, 'the sixth road does not meet the beaches cleanly');
+  // Jade Jungle's far spur: from its third balance down to the beach where the sixth road begins. It is steep where it
+  // comes down off the balance's level floor, but nowhere does it need climbing (a slope of 0.9, as a walker feels it).
+  let steep = 0, onIt = true, wasNot = true;
+  for (let lz = -78.5; lz > -100.5; lz -= 0.25) for (const off of [-1.1, 0, 1.1]) {
+    const p = W.toWorld(4, off - Math.sin(lz * 0.3) * 0.5, lz);
+    steep = Math.max(steep, W.gradAt(p.x, p.z).mag);
+    if (!off) { onIt = onIt && W.onPath(p.x, p.z); wasNot = wasNot && !W.onPathFirst(4, p.x, p.z); }
+  }
+  let sameElsewhere = true, plain = true;
+  for (let lx = -104; lx <= 104; lx += 2) for (let lz = -104; lz <= 104; lz += 2) {
+    const p = W.toWorld(4, lx, lz), q = W.toWorld(6, lx, lz);
+    if (!(Math.abs(lx) < 2.5 && lz < -78 && lz > -101.5) && W.onPath(p.x, p.z) !== W.onPathFirst(4, p.x, p.z)) sameElsewhere = false;
+    if (W.onPath(q.x, q.z) !== W.onPathFirst(6, q.x, q.z)) sameElsewhere = false;                 // Longstrand has no path yet that it did not begin with
+    if (typeof W.onPath(p.x, p.z) !== 'boolean' || typeof W.onPath(q.x, q.z) !== 'boolean') plain = false;
+  }
+  console.log('--- the way to Longstrand ---');
+  console.log('steepest slope on Jade Jungle\'s far spur, as a walker feels it', steep.toFixed(2), '| road ends', g(R6.ax, 0).toFixed(2), g(R6.bx, 0).toFixed(2));
+  ok(steep < 0.9 && onIt && wasNot && sameElsewhere && plain, 'Jade Jungle\'s far spur is not a new path that can be walked without climbing, or other paths changed, or a path is neither there nor not there');
+  ok(W.ISLES.filter(I => I.onward).map(I => I.id).join() === '2,3,4' && !W.onPath(W.toWorld(6, 0, -90).x, W.toWorld(6, 0, -90).z), 'the isles with a far spur are not the whole isles a road leaves from, or Longstrand has a far spur to nowhere');
+  // Longstrand's own ground: the way in, the ring path and the way up the dune can all be walked without climbing
+  let walk = 0;
+  for (let lz = 99; lz >= 11; lz -= 0.25) for (const off of [-1.1, 0, 1.1]) walk = Math.max(walk, feel(6, off - Math.sin(lz * 0.3) * 0.5, lz));
+  for (let d = 0; d < 360; d += 0.5) [-1.1, 0, 1.1].forEach(off => { walk = Math.max(walk, feel(6, Math.cos(d * Math.PI / 180) * (W.DECK_R + off), Math.sin(d * Math.PI / 180) * (W.DECK_R + off))); });
+  ok(W.poolWalk.length > 60 && W.poolWalk.every(q => { const p = W.toWorld(6, q[0], q[1]); walk = Math.max(walk, W.gradAt(p.x, p.z).mag); return W.onPoolWalk(q[0], q[1]) && W.onPath(p.x, p.z) && Math.abs(Math.hypot(q[2], q[3]) - 1) < 1e-9; }), 'the walk round the Great Pier\'s pool is not a path all the way round');
+  ok(!W.onPoolWalk(W.GREAT.x, W.GREAT.z - P.MID) && !W.onPoolWalk(W.GREAT.x + P.POOL - 1, W.GREAT.z - P.MID) && W.onPoolWalk(W.GREAT.x + P.POOL + 1.4, W.GREAT.z - P.MID) && W.onPoolWalk(W.GREAT.x, W.GREAT.z - P.MID - P.BANK - 1.4), 'the walk round the pool crosses the pool');
+  console.log('Longstrand: steepest slope on its paths', walk.toFixed(2), '| beach', loc(6, 0, 99).toFixed(2), 'ring', loc(6, 0, 70).toFixed(2), 'terrace', loc(6, 0, 27).toFixed(2), 'top', loc(6, 0, 0).toFixed(2), '| Gull Rock', g(W.GULL.x, W.GULL.z).toFixed(1));
+  ok(walk < 0.8, 'Longstrand: a path has a slope that needs climbing (' + walk.toFixed(2) + ')');
+  ok(Math.abs(loc(6, 0, 0) - W.RIM_H) < 0.01 && Math.abs(loc(6, 0, 27) - 10) < 0.01 && loc(6, 0, 99) > 1.5 && loc(6, 0, 99) < 2.6 && loc(6, 0, 125) < -4, 'Longstrand: the hilltop, the terrace, the beach or the sea bed is not where it should be');
+  ok(g(W.GULL.x, W.GULL.z) > 15, 'Longstrand: Gull Rock is not a tall rock');
+  // every pier lies on level ground with its pool, and leaves the ring path in front of it clear
+  const sites = W.CH.map(c => ({ x: c.cx * W.DECK_R, z: c.cz * W.DECK_R, fx: -c.cx, fz: -c.cz, h: L.pads[0].h })).concat([{ x: W.GREAT.x, z: W.GREAT.z, fx: 0, fz: -1, h: 10 }]);
+  sites.forEach((s, k) => {
+    let lo = Infinity, hi = -Infinity;
+    for (let u = -P.POOL - 0.6; u <= P.POOL + 0.6; u += 0.5) for (let v = P.MID - P.BANK - 0.6; v <= P.MID + P.BANK + 0.6; v += 0.5) {
+      const h = loc(6, s.x - s.fz * u + s.fx * v, s.z + s.fx * u + s.fz * v);
+      lo = Math.min(lo, h); hi = Math.max(hi, h);
+    }
+    ok(hi - lo < 0.08 && Math.abs(lo - s.h) < 0.08, 'Longstrand: the pool at place ' + k + ' does not lie level (' + lo.toFixed(2) + ' to ' + hi.toFixed(2) + ')');
+    const stand = loc(6, s.x - s.fz * 0.95 + s.fx * -9.05, s.z + s.fx * 0.95 + s.fz * -9.05);
+    ok(Math.abs(stand - s.h) < 0.5, 'Longstrand: the child does not stand level with the pier at place ' + k);
+  });
+  ok(P.HALF < P.POOL && P.MID - P.BANK - 0.2 >= 1.5 && P.WIDE / 2 < P.BANK && 2 * P.HALF / (H.LINE.MARKS - 1) >= 0.12 && P.DECK > 0.3, 'a pier does not fit its pool, or its pool lies across the ring path, or its planks are too thin to see');
+  // the village green is level, with gentle banks
+  const G = W.GREENS[6];
+  let glo = Infinity, ghi = -Infinity, bank = 0;
+  for (let a = 0; a < 360; a += 15) {
+    for (let r = 0; r <= G.r0 - 0.5; r += 2) { const h = g(G.x + Math.cos(a * Math.PI / 180) * r, G.z + Math.sin(a * Math.PI / 180) * r); glo = Math.min(glo, h); ghi = Math.max(ghi, h); }
+    for (let r = G.r0; r < G.r1; r += 1) {
+      const x0 = G.x + Math.cos(a * Math.PI / 180) * r, z0 = G.z + Math.sin(a * Math.PI / 180) * r, x1 = G.x + Math.cos(a * Math.PI / 180) * (r + 1), z1 = G.z + Math.sin(a * Math.PI / 180) * (r + 1);
+      bank = Math.max(bank, Math.abs(g(x1, z1) - g(x0, z0)));
+    }
+  }
+  console.log('Longstrand green: height', G.h, 'level to within', (ghi - glo).toFixed(3), '| steepest bank', bank.toFixed(2));
+  ok(ghi - glo < 0.12 && G.h > 2.6, 'Longstrand: the village green is not level, or lies too near the sea');
+  ok(bank < 0.7, 'Longstrand: the banks of the village green are too steep to walk');
+  // the ground of the six older isles, as it is and as it was before the greens were levelled. This print was the same
+  // from the code as it stood before Longstrand was added.
+  const parts = [];
+  for (let x = -1060; x <= 760; x += 1.5) for (let z = -160; z <= 160; z += 1.5) parts.push(W.groundAt(x, z).toFixed(6) + ',' + W.groundAt0(x, z).toFixed(6));
+  const print = require('crypto').createHash('sha256').update(parts.join(';')).digest('hex').slice(0, 16);
+  ok(print === 'e51f4a02beb38663', 'the ground of one of the six older isles has moved (' + print + ')');
+  // the page says what it is in fewer than 600 characters
+  const html = require('fs').readFileSync(path.join(dir, 'index.html'), 'utf8'), about = (html.match(/<meta name="claude:search" content="([^"]*)">/) || [])[1] || '';
+  ok(about.length > 300 && about.length < 600 && /seven islands/.test(about) && about.indexOf(String.fromCharCode(8212)) < 0, 'the page\'s description of itself is too long, or out of date (' + about.length + ' characters)');
+  ok(/follow the black roads to six more isles/.test(html) && /Longstrand teaches adding and subtracting/.test(html) && /In Longstrand level 1 keeps to numbers up to 100/.test(html), 'the page does not tell of Longstrand');
 })();
 
 // ---------- Lantern Wood: the rules of a ring ----------
@@ -998,7 +1075,7 @@ ok(Math.abs(W.toWorld(1, 0, 99).x - 201) < 1e-9 && Math.abs(W.toWorld(1, 0, 99).
 })();
 
 // ---------- the music: every note it can ever play is one of C D E G A, and every chord is in C major ----------
-[H.music.MEADOW, H.music.CINDER, H.music.WOOD, H.music.SAND, H.music.JUNGLE, H.music.FROST].forEach(P => {
+[H.music.MEADOW, H.music.CINDER, H.music.WOOD, H.music.SAND, H.music.JUNGLE, H.music.FROST, H.music.STRAND].forEach(P => {
   const five = [0, 2, 4, 7, 9], seven = [0, 2, 4, 5, 7, 9, 11];
   if (!P.bell) ok(P.scale[0] - 12 >= 40 && P.scale[P.scale.length - 1] <= 84, P.name + ': the harp goes too low or too high');
   ok(P.scale.every(m => five.includes(m % 12)) && P.scale.every((m, i) => i === 0 || m > P.scale[i - 1]), P.name + ': the scale has a note outside C D E G A, or is out of order');
@@ -1012,7 +1089,7 @@ ok(Math.abs(W.toWorld(1, 0, 99).x - 201) < 1e-9 && Math.abs(W.toWorld(1, 0, 99).
   });
 });
 const lowest = Math.min.apply(null, H.music.MEADOW.scale), highest = Math.max.apply(null, H.music.MEADOW.scale);
-console.log('music: Meadow', H.music.MEADOW.phrases.length, 'phrases, Cinder', H.music.CINDER.phrases.length, 'phrases, Lantern Wood', H.music.WOOD.phrases.length, 'phrases, Saffron Sands', H.music.SAND.phrases.length, 'phrases, Jade Jungle', H.music.JUNGLE.phrases.length, 'phrases, Frostfell', H.music.FROST.phrases.length, 'phrases, harp range', lowest - 12, 'to', highest);
+console.log('music: Meadow', H.music.MEADOW.phrases.length, 'phrases, Cinder', H.music.CINDER.phrases.length, 'phrases, Lantern Wood', H.music.WOOD.phrases.length, 'phrases, Saffron Sands', H.music.SAND.phrases.length, 'phrases, Jade Jungle', H.music.JUNGLE.phrases.length, 'phrases, Frostfell', H.music.FROST.phrases.length, 'phrases, Longstrand', H.music.STRAND.phrases.length, 'phrases, harp range', lowest - 12, 'to', highest);
 ok(lowest - 12 >= 40 && highest <= 84, 'the harp goes too low or too high');
 
 // ---------- the traders' stalls: the stock, and the rules of buying ----------
@@ -1028,10 +1105,10 @@ ok(lowest - 12 >= 40 && highest <= 84, 'the harp goes too low or too high');
   // what can be earned: 50 sparks lie about each isle, each den pays up to 10, each wonder 2 and each Elder 25
   const LYING = 50 * W.ISLES.length, count = k => S.STOCK.filter(it => it.kind === k).length, earnable = LYING + 10 * H.DENS.length + S.EARN.wonder * H.folk.WONDERS + S.EARN.elder * W.ISLES.length;
   console.log('shop:', S.STOCK.length, 'things,', total, 'sparks in all, of', earnable, 'that can be earned | by kind', kinds.map(k => k + ' ' + count(k)).join(', '));
-  ok(S.STOCK.length === 51 && count('clothes') === 14 && count('glider') === 6 && count('dragon') === 9 && count('fire') === 6 && count('familiar') === 7 && count('nest') === 9, 'the shop is 14 clothes, 6 gliders, 9 dragon things, 6 fires, 7 familiars and 9 things for the nest');
+  ok(S.STOCK.length === 58 && count('clothes') === 16 && count('glider') === 7 && count('dragon') === 10 && count('fire') === 7 && count('familiar') === 8 && count('nest') === 10, 'the shop is 16 clothes, 7 gliders, 10 dragon things, 7 fires, 8 familiars and 10 things for the nest');
   ok(total > earnable, 'the shop must cost more than can be earned, so that there is a choice to make');
   ok(total - earnable <= 40, 'but not much more: a child who does everything can afford nearly all of it (short by ' + (total - earnable) + ')');
-  ok(S.EARN.wonder === 2 && S.EARN.elder === 25 && H.folk.WONDERS === 72 && LYING === 300 && H.DENS.length === 36 && earnable === 954, 'the sums on the page: 300 + 360 + 144 + 150 = 954');
+  ok(S.EARN.wonder === 2 && S.EARN.elder === 25 && H.folk.WONDERS === 84 && LYING === 350 && H.DENS.length === 42 && earnable === 1113, 'the sums on the page: 350 + 420 + 168 + 175 = 1113');
   ok(require('fs').readFileSync(path.join(dir, 'index.html'), 'utf8').indexOf('1 for each of the ' + LYING + ' lying about the isles') > 0, 'the grown-ups are told how many sparks lie about');
   ok(require('fs').readFileSync(path.join(dir, 'index.html'), 'utf8').indexOf('That is ' + earnable + ' in all') > 0, 'the grown-ups are told the same total');
 
@@ -1044,9 +1121,9 @@ ok(lowest - 12 >= 40 && highest <= 84, 'the harp goes too low or too high');
   const full = { sparks: Array.from({ length: LYING }, (x, i) => i), bonus: 10 * H.DENS.length, awake: W.ISLES.map(() => true), folk: { wonders: Array.from({ length: H.folk.WONDERS }, (x, i) => 'w' + i) } };
   ok(S.earned(full) === earnable, 'a game with everything found, every den gold, every wonder heard and every Elder awake has earned it all');
   ok(S.STOCK.filter(it => it.perk).length === 1 && S.STOCK.every(it => it.perk || it.price < S.byId.moth.price), 'the helper familiar is the dearest thing');
-  ok(S.where(0) === 'on Meadow Isle' && S.where(1) === 'on Cinder Isle' && S.where(2) === 'in Lantern Wood' && S.where(3) === 'in Saffron Sands' && S.where(4) === 'in Jade Jungle' && S.where(5) === 'in Frostfell', 'an isle is on, a wood or a desert or a jungle or a fell is in');
+  ok(S.where(0) === 'on Meadow Isle' && S.where(1) === 'on Cinder Isle' && S.where(2) === 'in Lantern Wood' && S.where(3) === 'in Saffron Sands' && S.where(4) === 'in Jade Jungle' && S.where(5) === 'in Frostfell' && S.where(6) === 'in Longstrand', 'an isle is on, a wood or a desert or a jungle or a fell is in');
   const STALLS = W.ISLES.map(I => I.id);                                                                  // every isle has a trader's stall
-  ok(STALLS.join() === '0,1,2,3,4,5', 'six isles, six stalls');
+  ok(STALLS.join() === '0,1,2,3,4,5,6', 'seven isles, seven stalls');
   STALLS.forEach(isle => ok(S.STOCK.filter(it => S.soldAt(it, isle)).length >= 7 && S.STOCK.some(it => S.soldAt(it, isle) && it.price <= 8), 'each stall needs a good spread, and something cheap'));
   ok(S.STOCK.every(it => it.at == null || STALLS.includes(it.at)) && S.STOCK.filter(it => it.kind === 'fire').every(it => !!S.FIRE[it.id]), 'everything is sold at a stall that exists, and every fire has its colours');
   ok(kinds.every(k => STALLS.every(isle => S.STOCK.some(it => it.kind === k && S.soldAt(it, isle)))), 'each stall sells something of every kind');
@@ -1055,8 +1132,9 @@ ok(lowest - 12 >= 40 && highest <= 84, 'the harp goes too low or too high');
   ok(wood.length === 7 && new Set(wood.map(it => it.kind)).size === kinds.length && wood.filter(it => it.kind === 'clothes').length === 2, 'Lantern Wood sells seven things: two to wear, and one of every other kind');
   ok(/three quarters of a full turn/.test(S.byId.owl.note) && /an eighth of a turn/.test(S.byId['nest-vane'].note), 'the wood\'s owl and its vane speak of turns, as the wood does');
   ok(S.byId['tail-lantern'].slot === S.byId.ribbon.slot, 'the tail lantern hangs where the tail ribbon would be tied');
-  const frostWares = S.STOCK.filter(it => it.at === 5);
+  const frostWares = S.STOCK.filter(it => it.at === 5), strandWares = S.STOCK.filter(it => it.at === 6);
   ok(frostWares.length === 7 && new Set(frostWares.map(it => it.kind)).size === kinds.length && frostWares.filter(it => it.kind === 'clothes').length === 2 && S.byId.icicles.slot === S.byId.scarf.slot && /Ten small icicles/.test(S.byId.icicles.note), 'Frostfell sells seven things: two to wear, and one of every other kind');
+  ok(strandWares.length === 7 && new Set(strandWares.map(it => it.kind)).size === kinds.length && strandWares.filter(it => it.kind === 'clothes').length === 2 && S.byId.shells.slot === S.byId.scarf.slot && /Seven shells/.test(S.byId.shells.note) && /3 pink ones and 4 white/.test(S.byId.shells.note) && /three steps on, one step back/.test(S.byId.crab.note) && /3 patches/.test(S.byId['leaf-sail'].note), 'Longstrand sells seven things: two to wear, and one of every other kind, and their numbers add up');
 
   const st = S.fresh();
   ok(S.whyNot(st, 'cloak-green', 0, 4) === 'poor' && S.whyNot(st, 'cloak-green', 1, 99) === 'elsewhere' && S.whyNot(st, 'cloak-green', null, 99) === 'elsewhere' && S.whyNot(st, 'nothing', 0, 99) === 'unknown', 'whyNot');
@@ -1076,13 +1154,13 @@ ok(lowest - 12 >= 40 && highest <= 84, 'the harp goes too low or too high');
   // things for the nest: each stands in a place of its own, so all of them can be out at once
   const nest = S.STOCK.filter(it => it.kind === 'nest'), sn = S.fresh();
   ok(new Set(nest.map(it => it.slot)).size === nest.length && nest.every(it => it.id.indexOf('nest-') === 0 && it.slot.indexOf('nest-') === 0 && !it.perk), 'every thing for the nest has a slot of its own');
-  ok(nest.filter(it => it.at === 0).length === 4 && [1, 2, 3, 4, 5].every(isle => nest.filter(it => it.at === isle).length === 1), 'four things for the nest are sold beside it on Meadow Isle, and one at each of the other stalls');
+  ok(nest.filter(it => it.at === 0).length === 4 && [1, 2, 3, 4, 5, 6].every(isle => nest.filter(it => it.at === isle).length === 1), 'four things for the nest are sold beside it on Meadow Isle, and one at each of the other stalls');
   ok(S.nestOwned(sn) === 0, 'a new game owns nothing for the nest');
   nest.forEach(it => ok(S.buy(sn, it.id, it.at, it.price) && sn.worn[it.slot] === it.id, it.id + ' can be bought where it is sold, and is put out'));
-  ok(S.nestOwned(sn) === 9 && Object.keys(sn.worn).length === 9 && sn.spent === nest.reduce((t, it) => t + it.price, 0), 'all nine stand at the nest together');
+  ok(S.nestOwned(sn) === 10 && Object.keys(sn.worn).length === 10 && sn.spent === nest.reduce((t, it) => t + it.price, 0), 'all ten stand at the nest together');
   ok(S.toggle(sn, 'nest-rug') && !sn.worn['nest-rug'] && sn.owned['nest-rug'] && S.toggle(sn, 'nest-rug') && sn.worn['nest-rug'] === 'nest-rug', 'a thing for the nest can be packed away and put out again');
   ok(JSON.stringify(S.mend(JSON.parse(JSON.stringify(sn)))) === JSON.stringify(sn), 'a saved nest comes back as it was');
-  ok(S.buy(sn, 'scarf', 0, 99) && S.nestOwned(sn) === 9, 'clothes are not counted as things for the nest');
+  ok(S.buy(sn, 'scarf', 0, 99) && S.nestOwned(sn) === 10, 'clothes are not counted as things for the nest');
   console.log('nest:', nest.length, 'things,', nest.reduce((t, it) => t + it.price, 0), 'sparks in all:', nest.map(it => it.name + ' ' + it.price).join(', '));
 
   // the scale shelf shows what the saved game holds
@@ -1093,8 +1171,19 @@ ok(lowest - 12 >= 40 && highest <= 84, 'the harp goes too low or too high');
   const rows = S.shelf(game);
   ok(rows.length === W.ISLES.length && rows.every((r, i) => r.isle === i && r.name === W.ISLES[i].name && r.medals.length === 5), 'the shelf has a row of five for every isle, under the isle\'s own name');
   ok(rows[0].medals.join() === 'gold,silver,bronze,,gold' && rows[3].medals.join() === ',,silver,,' && rows[1].medals.every(m => m === null), 'the shelf shows each den\'s scale in its place, and nothing for an Elder\'s causeway');
-  ok(rows[0].awake && !rows[1].awake && rows[2].awake && !rows[3].awake && !rows[4].awake && !rows[5].awake, 'the shelf knows which Elders are awake, and takes a short list from an old save');
+  ok(rows[0].awake && !rows[1].awake && rows[2].awake && !rows[3].awake && !rows[4].awake && !rows[5].awake && !rows[6].awake, 'the shelf knows which Elders are awake, and takes a short list from an old save');
   ok(S.shelf({}).every(r => !r.awake && r.medals.every(m => m === null)), 'an empty game gives an empty shelf');
+
+  // the shelf has room for every isle there is and for more to come: up to sixteen rows, in one bay or two
+  for (let n = 1; n <= 16; n++) {
+    const pl = S.shelfPlan(n), places = Array.from({ length: n }, (x, r) => S.shelfRow(pl, r));
+    ok(pl.bays * pl.per >= n && pl.per <= 8 && (n <= 8) === (pl.bays === 1), n + ' rows: the shelf has too few places, or too many rows in a bay');
+    ok(0.2576 * pl.size <= pl.step + 1e-9 && 0.23 * pl.size <= 0.3 * pl.fx + 1e-9 && pl.size >= 0.7 && pl.size <= 1, n + ' rows: a scale touches the one beside it or below it, or is too small to tell gold from silver');
+    ok(places.every(q => q.y > 0.35 && q.y < 1.87 && Math.abs(q.x) + 1.1 * pl.fx <= pl.half + 1e-9) && new Set(places.map(q => q.x + ',' + q.y.toFixed(3))).size === n, n + ' rows: a row is off the board, or two rows share a place');
+  }
+  ok(JSON.stringify(S.shelfPlan(5)) === JSON.stringify({ rows: 5, bays: 1, per: 5, step: 0.31, fx: 1, half: 1.1, size: 1 }) && S.shelfRow(S.shelfPlan(5), 4).y === 1.86 - 4 * 0.31, 'a shelf of five rows is the shelf it always was');
+  ok(S.shelfPlan(W.ISLES.length).bays === 1 && S.shelfPlan(9).bays === 2 && S.shelfRow(S.shelfPlan(11), 5).x < 0 && S.shelfRow(S.shelfPlan(11), 6).x > 0 && S.shelfRow(S.shelfPlan(11), 6).y === 1.86, 'seven isles fit in one bay, and a ninth starts a second bay from the top');
+  ok(S.mendAway({ x: -1290, z: 10 }) !== null && S.mendAway({ x: 690, z: -5 }) !== null && S.mendAway({ x: -1400, z: 0 }) === null && S.mendAway({ x: 800, z: 0 }) === null, 'a way back to Longstrand or to Frostfell is kept, and one past the last shore is dropped');
 
   // the rug: 2 sky squares for every 3 sun squares, as its label says
   let sky = 0, sun = 0;
@@ -1117,13 +1206,13 @@ ok(lowest - 12 >= 40 && highest <= 84, 'the harp goes too low or too high');
 // ---------- the ending: when it is owed, what it says, and where a ride sets the child down ----------
 {
   const E = H.ending, LONG = '\u2014', n = W.ISLES.length;
-  ok(E.isles() === n && n === 6, 'an Elder for each of the six isles');
+  ok(E.isles() === n && n === 7, 'an Elder for each of the seven isles');
   ok(H.ISLE_TEXT.every(t => typeof t.did === 'string' && t.did.length > 3), 'every isle says what the child did with its breath, for the Elders\' words');
   const none = { awake: W.ISLES.map(() => false) }, four = { awake: W.ISLES.map((I, i) => i < n - 1) }, five = { awake: W.ISLES.map(() => true) };      // none awake, all but the last, and all
   ok(!E.all(none) && !E.all(four) && E.all(five) && !E.all({}) && !E.all({ awake: [true, true] }) && !E.all({ awake: [true, true, true, true, true] }), 'every Elder must be awake, however short an old save\'s list');
   ok(!E.due(four) && E.due(five) && E.due(Object.assign({ ended: 0 }, five)) && !E.due(Object.assign({ ended: n }, five)), 'the Gathering is owed once, when the last Elder wakes');
   ok(E.due(Object.assign({ ended: n - 1 }, five)) && E.seen({ ended: 4 }) && !E.seen({}) && !E.seen({ ended: 0 }), 'a game that saw an ending with fewer isles is owed the next one, and keeps its rides meanwhile');
-  ok(!E.due({ ended: 5, awake: [true, true, true, true, true, false] }) && E.seen({ ended: 5, awake: [true, true, true, true, true, false] }), 'a game that saw the Gathering of five isles owes nothing until Frostfell\'s Elder wakes too');
+  ok(!E.due({ ended: 5, awake: [true, true, true, true, true, false] }) && E.seen({ ended: 5, awake: [true, true, true, true, true, false] }) && !E.due({ ended: 6, awake: [true, true, true, true, true, true, false] }) && E.seen({ ended: 6, awake: [true, true, true, true, true, true] }) && E.due({ ended: 6, awake: [true, true, true, true, true, true, true] }), 'a game that saw the Gathering of five isles, or of six, owes nothing until the newer Elders wake too, and then owes the Gathering of seven');
   ok(E.mend(undefined) === 0 && E.mend('5') === 0 && E.mend(-2) === 0 && E.mend(NaN) === 0 && E.mend(3.7) === 3 && E.mend(99) === n, 'a saved count of Elders is mended, not trusted');
   // the card adds up from the saved game
   const game = { name: 'Zuzu', time: 5400, awake: W.ISLES.map(() => true), sparks: [1, 2, 3], bonus: 20, dens: {}, folk: { wonders: ['a', 'b'] } };
@@ -1133,8 +1222,8 @@ ok(lowest - 12 >= 40 && highest <= 84, 'the harp goes too low or too high');
   ok(E.tally({}).scales === 0 && E.tally({}).problems === 0 && E.tally({ dens: { den1: { beatsDone: 99, medal: 'platinum' } } }).problems === H.DENS[0].beats.length && E.tally({ dens: { den1: { medal: 'platinum' } } }).scales === 0, 'an empty or damaged game is counted, not trusted');
   const w = E.words(game), said = [w.coming, w.praise, w.gift, w.after, w.title, w.card];
   ok(said.every(x => typeof x === 'string' && x.length > 10 && x.indexOf(LONG) < 0 && !/undefined|NaN|  /.test(x)), 'the words of the Gathering read cleanly');
-  ok(w.praise === 'Six isles. Six breaths. One dragon. You cut and joined, forged, aimed, measured, weighed and ' + H.ISLE_TEXT[5].did + ', and every answer was your own.', 'the Elders name what was done with each breath, in the order of the isles');
-  ok(w.gift.indexOf('Zuzu') === 0 && w.after.indexOf('Zuzu') > 0 && w.card.indexOf(allBeats + ' problems') > 0 && w.card.indexOf('30 of 30 scales') > 0 && w.card.indexOf('90 minutes') > 0, 'the card carries the hatchling\'s name and the real numbers');
+  ok(w.praise === 'Seven isles. Seven breaths. One dragon. You cut and joined, forged, aimed, measured, weighed, ' + H.ISLE_TEXT[5].did + ' and ' + H.ISLE_TEXT[6].did + ', and every answer was your own.', 'the Elders name what was done with each breath, in the order of the isles');
+  ok(w.gift.indexOf('Zuzu') === 0 && w.after.indexOf('Zuzu') > 0 && w.card.indexOf(allBeats + ' problems') > 0 && w.card.indexOf('35 of 35 scales') > 0 && w.card.indexOf('90 minutes') > 0, 'the card carries the hatchling\'s name and the real numbers');
   ok(w.rows.length === n && w.rows.every((r, i) => r.name === W.ISLES[i].name && r.medals.length === 5 && r.awake && r.power && r.line), 'the card has a row for every isle');
   ok(E.words({ name: 'Pip', awake: [], dens: {} }).card.indexOf('1 problems') < 0 && /0 problems/.test(E.words({ name: 'Pip', awake: [], dens: {} }).card), 'the card counts nothing without stumbling');
   console.log('ending: the Elders say "' + w.praise + '"');
@@ -1162,7 +1251,7 @@ ok(lowest - 12 >= 40 && highest <= 84, 'the harp goes too low or too high');
   ok(/H\.medalFor\(ds\.mistakes, ds\.maxHint\)/.test(require('fs').readFileSync(path.join(dir, 'js', 'main.js'), 'utf8')), 'a scale is given by the same rule as a mark');
 
   // which dens can be played again
-  ok(skill.length === 30 && elders.length === 6 && skill.every(d => d.beats.length === 2 && d.beats.every(b => b.variants.length === L)), 'every skill den has two problems, each written at all five levels');
+  ok(skill.length === 35 && elders.length === 7 && skill.every(d => d.beats.length === 2 && d.beats.every(b => b.variants.length === L)), 'every skill den has two problems, each written at all five levels');
   ok(skill.every(d => R.can(d, rec(2, 'gold')) && R.can(d, rec(0, 'bronze')) && R.can(d, rec(4, 'silver'))), 'any skill den with its scale can be played again');
   ok(elders.every(d => !R.can(d, rec(2, 'gold')) && R.next(d, rec(2, 'gold')) === -1 && R.label(d, rec(2, 'gold')) === null && R.keep({}, d, rec(2, 'gold'), 3, 'gold') === null), 'an Elder\'s den is never played again');
   ok([rec(2, null), rec(null, 'gold'), rec(undefined, 'gold'), rec(7, 'gold'), rec(-1, 'gold'), rec(1.5, 'gold'), rec('2', 'gold'), rec(NaN, 'gold'), rec(2, 'platinum'), rec(2, true), undefined, null, {}]
@@ -1272,13 +1361,13 @@ ok(lowest - 12 >= 40 && highest <= 84, 'the harp goes too low or too high');
   // how far the replays have got, for the journal
   {
     const g = gameWith(2, 'silver');
-    ok(same(R.count(g), { beaten: 30, of: 150, marks: 0 }) && R.sum(g) === '' && same(R.count({}), { beaten: 0, of: 150, marks: 0 }) && R.sum({}) === '' && R.sum(undefined) === '', 'before any den is played again the journal says nothing of it');
+    ok(same(R.count(g), { beaten: 35, of: 175, marks: 0 }) && R.sum(g) === '' && same(R.count({}), { beaten: 0, of: 175, marks: 0 }) && R.sum({}) === '' && R.sum(undefined) === '', 'before any den is played again the journal says nothing of it');
     R.keep(g.marks, den1, g.dens.den1, 3, 'gold'); R.keep(g.marks, den1, g.dens.den1, 4, 'bronze'); R.keep(g.marks, skill[7], g.dens[skill[7].id], 3, 'silver'); R.keep(g.marks, den1, g.dens.den1, 3, 'silver');
-    ok(same(R.count(g), { beaten: 33, of: 150, marks: 3 }) && R.sum(g) === 'With dens played again, 33 of 150 levels of numbers are beaten.', 'levels beaten are counted once each, scales included');
+    ok(same(R.count(g), { beaten: 38, of: 175, marks: 3 }) && R.sum(g) === 'With dens played again, 38 of 175 levels of numbers are beaten.', 'levels beaten are counted once each, scales included');
     ok(H.cloud.print(g) !== H.cloud.print(gameWith(2, 'silver')), 'a mark changes the saved game\'s fingerprint, so it is saved');
     const full = gameWith(0, 'gold');
     skill.forEach(d => { for (let i = 1; i < L; i++) R.keep(full.marks, d, full.dens[d.id], i, 'gold'); });
-    ok(R.count(full).beaten === 150 && R.count(full).marks === 120 && H.shop.earned(full) === H.shop.earned(gameWith(0, 'gold')), 'every level of every den beaten earns no sparks: the shop stays in balance');
+    ok(R.count(full).beaten === 175 && R.count(full).marks === 140 && H.shop.earned(full) === H.shop.earned(gameWith(0, 'gold')), 'every level of every den beaten earns no sparks: the shop stays in balance');
   }
 
   // the words
@@ -1306,14 +1395,14 @@ ok(lowest - 12 >= 40 && highest <= 84, 'the harp goes too low or too high');
   const page = require('fs').readFileSync(path.join(dir, 'index.html'), 'utf8');
   ok(page.indexOf('js/replay.js') > page.indexOf('js/weigh.js') && page.indexOf('js/replay.js') < page.indexOf('js/main.js'), 'the page loads the replay rules before the game starts');
   ok(/Any finished den, except an Elder's, can be played again from its stone/.test(page) && /it never changes the scale, the sparks or the dragon/.test(page), 'the grown-ups are told how playing again works');
-  console.log('playing again:', runs, 'runs of four replays (25 dens, 5 first levels, 3 scales), each in the promised order with nothing earned changed | longest offer: "' + longest + '" (' + longest.length + ' letters)');
+  console.log('playing again:', runs, 'runs of four replays (' + skill.length + ' dens, 5 first levels, 3 scales), each in the promised order with nothing earned changed | longest offer: "' + longest + '" (' + longest.length + ' letters)');
 }
 
 // ---------- the villages: who lives where, what they say, and the ways they point ----------
 {
   const K = H.folk, LONG = '\u2014', HATS = ['puff', 'straw', 'cap', 'hood', 'band', 'wrap', 'leaf', 'tall'];
-  ok(K.VILLAGES.length === W.ISLES.length && K.VILLAGES.length === 6 && K.VILLAGES.every((V, i) => V.isle === i && V.name.length > 3 && V.sign.indexOf(V.name + '. ') === 0 && V.sign.indexOf(LONG) < 0), 'six villages, one on each isle, each with a sign that begins with its name');
-  ok(K.FOLK.length === 36 && new Set(K.FOLK.map(v => v.id)).size === 36 && new Set(K.FOLK.map(v => v.name)).size === 36 && new Set(K.FOLK.map(v => v.craft)).size === 36, '36 villagers, no two alike');
+  ok(K.VILLAGES.length === W.ISLES.length && K.VILLAGES.length === 7 && K.VILLAGES.every((V, i) => V.isle === i && V.name.length > 3 && V.sign.indexOf(V.name + '. ') === 0 && V.sign.indexOf(LONG) < 0), 'seven villages, one on each isle, each with a sign that begins with its name');
+  ok(K.FOLK.length === 42 && new Set(K.FOLK.map(v => v.id)).size === 42 && new Set(K.FOLK.map(v => v.name)).size === 42 && new Set(K.FOLK.map(v => v.craft)).size === 42, '42 villagers, no two alike');
   W.ISLES.map(I => I.id).forEach(isle => {
     const mine = K.FOLK.filter(v => v.isle === isle), dens = H.densOn(isle, 'den');
     ok(mine.length === 6 && mine.filter(v => !v.den).length === 1 && !mine[5].den, 'isle ' + isle + ' has five watchers and one keeper of the green, listed last');
@@ -1328,7 +1417,7 @@ ok(lowest - 12 >= 40 && highest <= 84, 'the harp goes too low or too high');
     ok(Array.isArray(v.look) && v.look.length === 4 && HATS.includes(v.look[1]) && (v.look[1] === 'tall') === !v.den, v.id + ' has a look, and only keepers wear the tall hat');
     ok(K.byId[v.id] === v, v.id + ' can be found by name');
   });
-  ok(K.WONDERS === 72, '72 wonders in all');
+  ok(K.WONDERS === 84, '84 wonders in all');
   ok(new Set(texts.map(t => t[1])).size === texts.length, 'no two things said are the same');
   texts.forEach(([id, t]) => ok(t.length >= 70 && t.length <= 240 && t.indexOf(LONG) < 0 && /[.!?]$/.test(t) && !/\s\s|undefined/.test(t), id + ': "' + t.slice(0, 34) + '..." is plain and fits the panel (' + t.length + ')'));
   K.FOLK.filter(v => v.isle === 2).forEach(v => ok(!/degree|\d/.test(K.work(v, true)), v.id + ' can tell of their craft without degrees, for level 1'));
@@ -1337,7 +1426,7 @@ ok(lowest - 12 >= 40 && highest <= 84, 'the harp goes too low or too high');
   K.FOLK.forEach(v => ok(K.work(v, false) === v.work && (v.isle === 2 || v.isle === 3 || !v.work1), v.id + ' has one wording of their craft, or two in Lantern Wood and Saffron Sands'));
   // a legend says that it is one
   const legends = texts.filter(t => /^They say/.test(t[1])).map(t => t[0]);
-  ok(legends.join() === 'hobb,orla,rosa,zahir,ama,edda', 'each keeper of a green tells one legend, and it begins "They say" (' + legends.join() + ')');
+  ok(legends.join() === 'hobb,orla,rosa,zahir,ama,edda,morwen', 'each keeper of a green tells one legend, and it begins "They say" (' + legends.join() + ')');
   // the numbers in what is said
   ok(/2, 3, 4, 6 and 12/.test(K.byId.hobb.work) && K.FOLD.join() === '2,3,4,6,12' && K.FOLD.every(d => 12 % d === 0), 'the Fold is cut into halves, thirds, quarters, sixths and twelfths, and its keeper says so');
   let together = [];
@@ -1354,6 +1443,13 @@ ok(lowest - 12 >= 40 && highest <= 84, 'the harp goes too low or too high');
     'the Mere is 10 strips of 10 squares, and its keeper says what a strip and a square are worth');
   ok(/0\.7 of it is gone/.test(K.byId.inga.work) && /12 of them/.test(K.byId.aksel.work) && /0\.34 of the way/.test(K.byId.runa.work) && /5 tenths is half of 10 tenths/.test(K.byId.sten.work) && /1\.3 metres deep/.test(K.byId.marit.work), 'the sums in the crafts of Pointmere come out');
   K.FOLK.filter(v => v.isle === 5).forEach(v => ok(!/\d\.\d+[.,]/.test(v.work + ' ' + v.wonders.join(' ')), v.id + ' never ends a decimal with a full stop or a comma, so no child has to wonder which dot is which'));
+  ok(K.TIDE.marks === 20 && K.TIDE.low === 4 && K.TIDE.high === 16 && Math.abs(K.tideAt(0) - 4) < 1e-9 && Math.abs(K.tideAt(24) - 16) < 1e-9 && Math.abs(K.tideAt(48) - 4) < 1e-9 && K.tideAt(12) > 4 && K.tideAt(12) < 16 &&
+    /20 marks/.test(K.byId.morwen.work) && /4 and 12 make 16/.test(K.byId.morwen.work) && /16 take away 12 leaves 4/.test(K.byId.morwen.work) && /20 marks/.test(K.VILLAGES[6].sign) && /climbs 12 marks/.test(K.VILLAGES[6].sign) && /from 4 up to 16/.test(K.VILLAGES[6].sign),
+    'the Tide Staff has 20 marks and its ring goes from 4 up to 16 and down again, and its keeper and its sign say so');
+  ok(45 + 32 === 77 && /45 cockles/.test(K.byId.kerra.work) && /32 more/.test(K.byId.kerra.work) && /77 cockles/.test(K.byId.kerra.work) && 64 - 22 === 42 && /64 lamps/.test(K.byId.corin.work) && /lit 22/.test(K.byId.corin.work) && /42 lamps to go/.test(K.byId.corin.work) &&
+    /costs 98/.test(K.byId.pell.work) && /adding 100 and then taking 2 away/.test(K.byId.pell.work) && 82 - 47 === 35 && 3 + 30 + 2 === 35 && /mark 47/.test(K.byId.isla.work) && /mark 82/.test(K.byId.isla.work) && /35 marks long/.test(K.byId.isla.work) &&
+    90 - 88 === 2 && 88 - 80 === 8 && /88 fish/.test(K.byId.gwen.work) && /only 2 from 90 but 8 from 80/.test(K.byId.gwen.work), 'the sums in the crafts of Tidemark come out');
+  ok(8849 + 10900 > 19000 && 8849 + 10900 < 20000 && /nearly 20 kilometres/.test(K.byId.isla.wonders[1]) && /35/.test(K.byId.isla.wonders[0]) && /64 take away 22 is 42/.test(K.byId.corin.wonders[0]), 'the sums in the wonders of Tidemark come out');
   // a saved game's record of them
   ok(JSON.stringify(K.mend({ met: ['bram', 'nobody', 'bram'], wonders: ['bram.0', 'bram.7', 'x.0', 'bram.0'] })) === JSON.stringify({ met: ['bram'], wonders: ['bram.0'] }), 'a saved record keeps only what exists, once');
   ok([undefined, null, 3, { met: 3 }, { wonders: 'x' }].every(x => JSON.stringify(K.mend(x)) === JSON.stringify(K.fresh())), 'a game saved before the villages gets an empty record');
@@ -1399,6 +1495,7 @@ ok(lowest - 12 >= 40 && highest <= 84, 'the harp goes too low or too high');
         if (isle === 4 && !words) ok(short === 5 ? /where n \+ n = 10\./.test(t) : t.indexOf('where n + ' + (10 - short) + ' = 10.') > 0 && t.indexOf((10 - short) + ' tenths') > 0 && t.indexOf(' ' + short + ' tenth') < 0, den.name + ': the way is said as a number to find, and is not given away');
         if (isle === 4 && words) ok((short === 5 ? /half way/.test(t) : t.indexOf(K.TENTHS[short]) >= 0) && !/\bn\b/.test(t), den.name + ': the way is said in tenths for level 1');
         if (isle === 5) ok(t.indexOf('0.' + short + ' of the way round') >= 0 && (short === 5 ? /which is one half/.test(t) : t.indexOf('0.' + (10 - short) + ' of the ring') >= 0), den.name + ': the way is said in decimals that make 1');
+        if (isle === 6) ok(t.indexOf(den.name + ' stands at ' + tl * 10) >= 0 && (short === 5 ? /50 on from 0 or 50 back from 100/.test(t) : t.indexOf(tl < 5 ? tl * 10 + ' on from 0. The other way is ' + (100 - tl * 10) + ' back.' : (100 - tl * 10) + ' back from 100. The other way is ' + tl * 10 + ' on.') > 0), den.name + ': the way is said as a mark on a pier of 100, and as a leap on from 0 or back from 100');
       });
     });
     // every state an isle can be in, and some it cannot

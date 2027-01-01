@@ -133,7 +133,8 @@
       { sand: [203, 191, 150], path: [176, 158, 118], rock: [107, 120, 104], ground: [[98, 156, 86], [52, 114, 74], [46, 98, 80], [68, 122, 101], [82, 135, 68]] },
       { sand: [238, 220, 176], path: [244, 232, 204], rock: [176, 104, 76], ground: [[224, 178, 102], [217, 154, 91], [207, 143, 106], [230, 194, 122], [212, 160, 85]] },
       { sand: [226, 216, 170], path: [196, 164, 118], rock: [102, 117, 106], ground: [[84, 172, 84], [52, 148, 90], [44, 136, 104], [96, 182, 72], [60, 154, 98]] },
-      { sand: [233, 240, 243], path: [168, 184, 197], rock: [120, 134, 148], ground: [[241, 245, 247], [224, 235, 243], [212, 226, 219], [229, 227, 242], [242, 238, 224]] }
+      { sand: [233, 240, 243], path: [168, 184, 197], rock: [120, 134, 148], ground: [[241, 245, 247], [224, 235, 243], [212, 226, 219], [229, 227, 242], [242, 238, 224]] },
+      { sand: [244, 234, 204], path: [176, 150, 112], rock: [150, 144, 132], ground: [[222, 213, 166], [200, 203, 142], [184, 198, 140], [218, 207, 162], [203, 196, 147]] }
     ];
     for (j = 0; j < MAP; j++) for (i = 0; i < mapW; i++) {
       x = (i + 0.5) / PX + mapX0; z = (j + 0.5) / PX - SPAN / 2; h = W.groundAt(x, z); P = PAL[W.isleOf(x)];
@@ -275,10 +276,19 @@
   ui.benchSetup = function (o) {
     $('bench-title').textContent = o.title;
     $('bench-step').textContent = o.step + (H.replay.playing() < 0 ? '' : H.replay.note(H.replay.playing()));      // a den being played again says so, and at which level
-    $('bridge-tools').hidden = !!(o.ring || o.court || o.weigh); $('ring-tools').hidden = !o.ring; $('court-tools').hidden = !o.court; $('weigh-tools').hidden = !o.weigh;
-    $('btn-all').hidden = !!(o.ring || o.court || o.weigh);
+    $('bridge-tools').hidden = !!(o.ring || o.court || o.weigh || o.leap); $('ring-tools').hidden = !o.ring; $('court-tools').hidden = !o.court; $('weigh-tools').hidden = !o.weigh; $('leap-tools').hidden = !o.leap;
+    $('btn-all').hidden = !!(o.ring || o.court || o.weigh || o.leap);
     ui.hintName = o.name;
     $('bench-rune').classList.remove('plain');
+    if (o.leap) {                                // a pier: jump tiles to choose, the leap they add up to, and a way to make it
+      $('bench-rune').innerHTML = '';
+      $('bench').setAttribute('aria-label', 'Leap tools');
+      $('jumps').innerHTML = o.tiles.map(function (t) {
+        return '<button class="tool cut tile op' + (t.n < 0 ? ' shrink' : '') + '" type="button" data-n="' + t.n + '" aria-label="' + H.escapeHTML(t.say) + '">' + H.escapeHTML(t.label) + '</button>';
+      }).join('');
+      $('bench-rune').classList.add('plain');
+      return;
+    }
     if (o.weigh) {                               // a balance: things to do to both pans, numbers to add up for the weight of a pod, and a way to weigh it
       $('bench-rune').innerHTML = '';
       $('bench').setAttribute('aria-label', 'Balance tools');
@@ -325,6 +335,16 @@
   ui.benchRefresh = function (o) {
     $('bench-tip').textContent = o.tip;
     $('btn-hint').textContent = ['Ask ' + ui.hintName, 'Ask again', 'Ask once more', 'See the example again'][o.hint];
+    if (o.leap) {
+      Array.prototype.forEach.call($('jumps').children, function (b, i) { b.disabled = !o.tiles[i]; });
+      $('btn-unjump').disabled = !o.undo;
+      $('btn-leap').disabled = !o.go;
+      $('leap-sum').textContent = o.sum;
+      $('leap-plan').textContent = o.plan;
+      $('btn-reset').disabled = $('btn-hint').disabled = !o.idle;
+      $('bench-rune').innerHTML = o.rune;
+      return;
+    }
     if (o.weigh) {
       Array.prototype.forEach.call($('pan-ops').children, function (b, i) { b.disabled = !o.ops[i]; });
       Array.prototype.forEach.call($('pod-tiles').children, function (b, i) { b.disabled = !o.tiles[i]; });
@@ -438,14 +458,64 @@
       '<div class="pp"><em>Right pan</em><div class="pgrid">' + pan(p.R[0], p.R[1], 0) + '</div><small>' + H.escapeHTML(right) + '</small></div>' +
       (p.done ? '<p class="pp-done">One pod weighs ' + p.done + '</p>' : '') + '</div>';
   }
+  /* A pier for a worked example, seen from the side as a number line: a tick at every mark and a post at every round
+     number, the hatchling on its mark, the lanterns over theirs, the hops made so far as arcs with a number where each
+     one lands, and a mark picked out where the example needs one. It is drawn from the same marks as the pier itself. */
+  function pierSVG(p) {
+    var X0 = 26, X1 = 394, Y = 96, out = [], marks = H.lineMarks(p, { at: p.at, lit: p.lit }), rows = [], at = p.from, said = {};
+    function x(n) { return X0 + (X1 - X0) * H.lineX(p, n); }
+    function text(n, y, s, cls) { out.push('<text class="' + cls + '" x="' + x(n).toFixed(1) + '" y="' + y + '">' + H.escapeHTML(s) + '</text>'); }
+    /* Numbers under the line go in the first row where they do not touch one that is there already. */
+    function under(n, s, cls) {
+      var w = s.length * 7 + 6, a = x(n) - w / 2, b = x(n) + w / 2, r, j, free;
+      if (said[s]) return;
+      said[s] = true;
+      for (r = 0; r < 4; r++) {
+        free = true;
+        if (rows[r]) for (j = 0; j < rows[r].length; j += 2) if (a < rows[r][j + 1] && b > rows[r][j]) { free = false; break; }
+        if (free) break;
+      }
+      (rows[r] = rows[r] || []).push(a, b);
+      text(n, Y + 26 + r * 15, s, cls);
+    }
+    out.push('<line class="deck" x1="' + (X0 - 8) + '" y1="' + Y + '" x2="' + (X1 + 8) + '" y2="' + Y + '"/>');
+    marks.forEach(function (mk) {
+      var px = x(mk.n).toFixed(1);
+      out.push('<line class="' + (mk.post ? 'post' : 'tick') + '" x1="' + px + '" y1="' + (Y - (mk.post ? 9 : 4)) + '" x2="' + px + '" y2="' + (Y + (mk.post ? 9 : 4)) + '"/>');
+    });
+    (p.hops || []).forEach(function (h) {            // the hops, and where each one lands
+      var to = H.lineAdd(at, h), a = x(at), b = x(to), high = Math.min(50, 9 + Math.abs(b - a) * 0.5);
+      out.push('<path class="hop" d="M' + a.toFixed(1) + ' ' + (Y - 3) + ' Q' + ((a + b) / 2).toFixed(1) + ' ' + (Y - 3 - high * 2).toFixed(1) + ' ' + b.toFixed(1) + ' ' + (Y - 3) + '"/>');
+      out.push('<circle class="stone" cx="' + b.toFixed(1) + '" cy="' + Y + '" r="2.6"/>');
+      at = to;
+    });
+    marks.forEach(function (mk) {                 // what the pier itself says: the hatchling's mark and the lanterns first, then the posts
+      if (mk.text && (mk.here || mk.lamp >= 0)) under(mk.n, mk.text, mk.text === '?' ? 'ask' : 'num here');
+    });
+    if (p.from !== p.at) under(p.from, H.lineNum(p.from), 'num');
+    at = p.from;
+    (p.hops || []).forEach(function (h) { at = H.lineAdd(at, h); under(at, H.lineNum(at), 'num gold'); });
+    if (p.half != null) {
+      out.push('<line class="half" x1="' + x(p.half).toFixed(1) + '" y1="' + (Y - 16) + '" x2="' + x(p.half).toFixed(1) + '" y2="' + (Y + 12) + '"/>');
+      under(p.half, H.lineNum(p.half), 'num gold');
+    }
+    marks.forEach(function (mk) { if (mk.text && mk.post && !mk.here && mk.lamp < 0) under(mk.n, mk.text, 'num'); });
+    p.lamps.forEach(function (n, i) {
+      var lx = x(n).toFixed(1);
+      out.push('<line class="crook" x1="' + lx + '" y1="' + (Y - 9) + '" x2="' + lx + '" y2="' + (Y - 58) + '"/>');
+      out.push('<circle class="' + (p.lit && p.lit[i] ? 'lamp lit' : 'lamp') + '" cx="' + lx + '" cy="' + (Y - 64) + '" r="7"/>');
+    });
+    out.push('<polygon class="dart" points="' + [[x(p.at), Y - 15], [x(p.at) - 7, Y - 2], [x(p.at) + 7, Y - 2]].map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' ') + '"/>');
+    return '<svg class="pier-pic" viewBox="0 0 420 180" role="img" aria-label="A pier seen from the side, as a number line">' + out.join('') + '</svg>';
+  }
   /* A bar is [n, d]: n/d of a log, or n rows of d gems. A third item replaces its label ('over' marks gems left over). */
   function renderDream() {
     var f = dream.frames[dream.i], last = dream.i === dream.frames.length - 1, whole = dream.whole, scale = dream.frames.scale || 12;
     $('dream-text').textContent = f.text;
     $('dream-rows').classList.toggle('whole', whole);
-    $('dream-rows').classList.toggle('ring', !!f.ring);
+    $('dream-rows').classList.toggle('ring', !!f.ring || !!f.pier);
     $('dream-rows').classList.toggle('court', !!f.tiles || !!f.pans);
-    $('dream-rows').innerHTML = f.ring ? ringSVG(f.ring) : f.tiles ? tilesHTML(f.tiles) : f.pans ? pansHTML(f.pans) : f.rows.map(function (row) {
+    $('dream-rows').innerHTML = f.ring ? ringSVG(f.ring) : f.pier ? pierSVG(f.pier) : f.tiles ? tilesHTML(f.tiles) : f.pans ? pansHTML(f.pans) : f.rows.map(function (row) {
       var kind = row[0], bars = row[1];
       return '<div class="drow' + (kind === 'fits' && bars.length > 1 ? ' joined' : '') + '"><em>' + (whole && kind === 'wood' ? 'Rows' : (dream.dec && kind === 'wood' ? 'Ice' : ROW_NAMES[kind])) + '</em>' + bars.map(function (b) {
         var size = (whole ? b[0] * b[1] / scale : b[0] / b[1]) * (dream.frames.zoom || 1), over = b[2] === 'over', label;      // an example about very small parts is drawn bigger than life
@@ -460,12 +530,12 @@
     }).join('');
     $('dream-step').textContent = (dream.i + 1) + ' of ' + dream.frames.length;
     $('dream-prev').disabled = dream.i === 0;
-    $('dream-next').textContent = last ? (dream.ring ? 'Back to the ring' : (dream.court ? 'Back to the court' : (dream.weigh ? 'Back to the balance' : 'Back to the bridge'))) : 'Next';
+    $('dream-next').textContent = last ? (dream.ring ? 'Back to the ring' : (dream.court ? 'Back to the court' : (dream.weigh ? 'Back to the balance' : (dream.pier ? 'Back to the pier' : 'Back to the bridge')))) : 'Next';
   }
-  /* kind: true for crystal rows, 'ring' for a lantern ring, 'court' for a tile court, 'weigh' for a balance, nothing for logs. */
+  /* kind: true for crystal rows, 'ring' for a lantern ring, 'court' for a tile court, 'weigh' for a balance, 'pier' for a pier, nothing for logs. */
   ui.openDream = function (frames, name, kind) {
-    dream = { frames: frames, i: 0, whole: kind === true, dec: kind === 'frost', ring: kind === 'ring', court: kind === 'court', weigh: kind === 'weigh' };      // dec: lengths are written as decimals, and the pieces are ice
-    $('dream-h').textContent = name + (kind === 'ring' ? ' remembers another ring' : (kind === 'court' ? ' remembers another court' : (kind === 'weigh' ? ' remembers another balance' : ' remembers another bridge')));
+    dream = { frames: frames, i: 0, whole: kind === true, dec: kind === 'frost', ring: kind === 'ring', court: kind === 'court', weigh: kind === 'weigh', pier: kind === 'pier' };      // dec: lengths are written as decimals, and the pieces are ice
+    $('dream-h').textContent = name + (kind === 'ring' ? ' remembers another ring' : (kind === 'court' ? ' remembers another court' : (kind === 'weigh' ? ' remembers another balance' : (kind === 'pier' ? ' remembers another pier' : ' remembers another bridge'))));
     renderDream();
     $('dream').hidden = false;
   };
@@ -654,13 +724,17 @@
       var b = e.target.closest('button');
       if (b && !b.disabled) { sfx.init(); H.denAct('panop', b.getAttribute('data-op')); }
     });
+    $('jumps').addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (b && !b.disabled) { sfx.init(); H.denAct('tile', +b.getAttribute('data-n')); }
+    });
     $('pod-tiles').addEventListener('click', function (e) {
       var b = e.target.closest('button');
       if (b && !b.disabled) { sfx.init(); H.denAct('tile', +b.getAttribute('data-n')); }
     });
     [['btn-fuse', 'fuse'], ['btn-break', 'break'], ['btn-place', 'place'], ['btn-all', 'all'], ['btn-hint', 'hint'], ['btn-reset', 'reset'], ['btn-leave', 'leave'],
       ['btn-undo', 'undo'], ['btn-left', 'left'], ['btn-right', 'right'], ['btn-unscale', 'undo'], ['btn-lay', 'lay'],
-      ['btn-putback', 'undo'], ['btn-untile', 'untile'], ['btn-weigh', 'weigh']]
+      ['btn-putback', 'undo'], ['btn-untile', 'untile'], ['btn-weigh', 'weigh'], ['btn-unjump', 'undo'], ['btn-leap', 'leap']]
       .forEach(function (pair) { $(pair[0]).addEventListener('click', function () { sfx.init(); H.denAct(pair[1]); }); });
 
     $('dream-close').addEventListener('click', ui.closeDream);

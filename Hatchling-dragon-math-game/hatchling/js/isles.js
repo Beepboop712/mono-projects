@@ -11,7 +11,9 @@
    four: what is said when the fourth scale is earned. great: what is said as the Elder's den is finished.
    says: the Elder's words on waking, before the gift is named. awake: the heading of the card that follows.
    finale: that card's first sentence.
-   back: what a child who has not been here yet is told on coming back to the game, after "Welcome back." */
+   back: what a child who has not been here yet is told on coming back to the game, after "Welcome back."
+   use: (isles whose dens are not bridges, rings, courts or balances) what Use offers at the Elder's stone, at a den
+        not yet begun and at one half done, and what is said of a den when its scale is won. */
 (function (root) {
   'use strict';
   var H = root.H = root.H || {};
@@ -85,6 +87,19 @@
       awake: 'The Elder of the Frost is awake',
       finale: function (n) { return 'You and ' + n + ' cut and froze every piece of ice you needed, tenth by tenth, and woke the Elder of the Frost. '; },
       back: function (n) { return 'A fifth road leads on from the far shore of Cinder Isle to Frostfell, where ' + n + ' can try a new breath: Frost.'; }
+    },
+    {
+      flag: 'leap', tint: 0xbcd4ff, glow: 0x8fb8ff,
+      hello: function (n) { return 'Longstrand! ' + n + ' crouches, springs, and lands ten paces down the sand without one beat of its wings. Its Leap breath is awake. Blue lights mark the piers.'; }, helloFor: 11,
+      first: 'Follow the blue light to a pier', next: ' scales in Longstrand. Find the next pier', wake: 'Light the Great Pier to wake the Elder of the Tides',
+      elder: 'Elder of the Tides', from: ' from Longstrand', asleep: 'The Elder of the Tides, fast asleep to the sound of the sea. ',
+      four: function (n) { return 'Four scales from Longstrand! ' + n + ' feels strong enough to wake the Elder of the Tides. Climb the High Dune to the Great Pier.'; },
+      great: 'The Great Pier is alight.',
+      says: 'Well leapt, small ones. What goes forward can come back again, as the tide does, and you knew where every leap would land. Longstrand is yours to roam',
+      awake: 'The Elder of the Tides is awake',
+      finale: function (n) { return 'You and ' + n + ' leapt to every lantern you needed, forward and back, and woke the Elder of the Tides. '; },
+      back: function (n) { return 'A sixth road leads on from the far shore of Jade Jungle to Longstrand, where ' + n + ' can try a new breath: Leap.'; },
+      use: { great: 'Light the lanterns of the Great Pier', begin: 'Leap to the lanterns of ', on: 'Go on leaping at ', done: 'Every lantern on the pier is alight' }
     }
   ];
   H.ISLE_SAY = SAY;

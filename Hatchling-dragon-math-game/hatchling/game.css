@@ -66,6 +66,16 @@ ol { padding: 0; list-style: none; }
 .tag.tile.all { background: var(--white); color: var(--navy); }
 .tag.ask.room { font: 700 17px/1 var(--body); padding: 6px 11px 5px; }
 /* Balances: what lies on each pan, and a sign between them that says whether they balance */
+/* Numbers along a pier: the posts' boards, the lanterns, the mark the hatchling stands on, the mark it began on,
+   a mark it landed on by mistake, and the golden stones of dragon sight. */
+.tag.post { background: none; border: 0; color: var(--white); font: 700 14px/1 var(--body); padding: 0; text-shadow: var(--stroke); }
+.tag.lampn, .tag.here, .tag.land, .tag.from { font: 700 17px/1 var(--body); padding: 4px 8px 3px; border-width: 2px; border-radius: 10px; }
+.tag.lampn { background: var(--navy); color: var(--white); border-color: #9fb0c8; }
+.tag.lampn.lit { background: #ffe9a8; color: var(--navy); border-color: #ffb84a; }
+.tag.here { background: var(--sun); color: var(--navy); }
+.tag.land { background: #ff8a7a; color: var(--navy); }
+.tag.from { background: rgba(16, 24, 60, 0.82); color: var(--white); border-color: rgba(255, 255, 255, 0.6); font-size: 14px; padding: 3px 6px 2px; }
+.tag.stone { background: none; border: 0; color: #ffd98a; font: 700 15px/1 var(--body); padding: 0; text-shadow: var(--stroke); }
 .tag.pan { background: var(--white); color: var(--navy); font: 700 16px/1 var(--body); padding: 5px 9px 4px; border-width: 2px; border-radius: 10px; white-space: nowrap; }
 .tag.pan.eq { background: var(--navy); color: var(--sun); border-color: var(--sun); font-size: 24px; padding: 2px 11px 3px; }
 .tag.pan.eq.off { color: #ff8a7a; border-color: #ff8a7a; }
@@ -161,8 +171,12 @@ body.touch.in-den .say { bottom: auto; }
 .bench-tip { font-size: 17px; color: var(--dim); min-height: 1.25em; }
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .cutset { display: flex; align-items: center; gap: 9px; padding: 5px 7px 8px 13px; border-radius: 16px; background: rgba(8, 10, 40, 0.5); font-weight: 700; font-size: 16px; color: var(--dim); }
-#cuts, #tiles, #ops, #pan-ops, #pod-tiles { display: flex; gap: 8px; flex-wrap: wrap; }
-#tileset, #opset, #panset, #podset { flex-wrap: wrap; }
+#cuts, #tiles, #ops, #pan-ops, #pod-tiles, #jumps { display: flex; gap: 8px; flex-wrap: wrap; }
+#tileset, #opset, #panset, #podset, #jumpset, #leapset { flex-wrap: wrap; }
+#leapset .tool.go { margin-left: 6px; min-width: 96px; }
+#leap-sum { min-width: 52px; }
+.leap-plan { font: 700 14px/1.2 var(--body); color: var(--dim); max-width: 230px; }
+#jumps .tool.tile.op { min-width: 62px; white-space: nowrap; }
 .tool.tile { min-width: 58px; padding: 0 10px; font-size: 23px; }
 .tool.tile.wordy { max-width: 96px; padding: 4px 10px; font: 700 15px/1.08 var(--body); color: var(--white); text-shadow: none; white-space: normal; }
 .tool.small { min-height: 38px; padding: 0 11px; font-size: 15px; }
@@ -355,6 +369,22 @@ body.touch .keys.for-touch { display: grid; }
 .ring-pic .stone { fill: #8d988a; }
 .ring-pic .sun { fill: #ffd24a; }
 .ring-pic .dart { fill: #ff8a3d; stroke: #1a2050; stroke-width: 1.5; }
+/* A pier in a worked example: a number line seen from the side. */
+.pier-pic { width: min(520px, 86vw); height: auto; display: block; }
+.pier-pic .deck { stroke: #b08e64; stroke-width: 5; stroke-linecap: round; }
+.pier-pic .tick { stroke: #d9c49a; stroke-width: 1.2; }
+.pier-pic .post { stroke: #f2e6cc; stroke-width: 2.6; stroke-linecap: round; }
+.pier-pic .half { stroke: #ffd98a; stroke-width: 2.4; stroke-dasharray: 3 3; }
+.pier-pic .hop { fill: none; stroke: #ffd98a; stroke-width: 2; stroke-linecap: round; }
+.pier-pic .stone { fill: #ffd98a; }
+.pier-pic .crook { stroke: #8a94a0; stroke-width: 1.6; }
+.pier-pic .lamp { fill: #3a444c; stroke: #8a94a0; stroke-width: 1.5; }
+.pier-pic .lamp.lit { fill: #ffe9a8; stroke: #ffb84a; stroke-width: 3; }
+.pier-pic .dart { fill: #ff8a3d; stroke: #1a2050; stroke-width: 1.5; }
+.pier-pic .num, .pier-pic .ask { font: 700 11px var(--body); fill: #ffffff; text-anchor: middle; paint-order: stroke; stroke: #2a3558; stroke-width: 3px; }
+.pier-pic .num.here { font-size: 12px; }
+.pier-pic .num.gold { fill: #ffd98a; }
+.pier-pic .ask { font-size: 14px; fill: #ffd24a; }
 /* A tile court in a worked example: the pattern, what was done to it, and the court */
 .dream-rows.court { padding: 10px; }
 .tile-pic { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px 12px; align-items: start; justify-items: center; }
@@ -452,6 +482,20 @@ body.touch .keys.for-touch { display: grid; }
   #pan-ops .tool.tile.op.word { font-size: 15px; padding: 0 7px; }
   #pod-tiles .tool.tile { padding: 0 6px; font-size: 21px; }
   .tag.pan { font-size: 13px; padding: 4px 6px 3px; }
+  /* A pier's tools, on a narrow screen: the tiles under their name, then the leap and its button on one line. */
+  #jumpset { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 8px; align-items: center; padding: 6px 8px 8px 11px; }
+  #jump-label { grid-column: 1; grid-row: 1; }
+  #btn-unjump { grid-column: 2; grid-row: 1; min-height: 32px; }
+  #jumps { grid-column: 1 / -1; grid-row: 2; gap: 6px; }
+  #jumps .tool.tile.op { flex: 1 1 auto; min-width: 50px; padding: 0 6px; font-size: 19px; }
+  #leapset { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 5px 8px; align-items: center; padding: 6px 8px 8px 11px; }
+  #leapset .tool.go { margin-left: 0; min-width: 84px; }
+  #leap-sum { min-width: 40px; padding: 3px 7px 2px; font-size: 19px; }
+  .leap-plan { font-size: 12px; }
+  .tag.post { font-size: 12px; }
+  .tag.lampn, .tag.here, .tag.land { font-size: 14px; padding: 3px 5px 2px; }
+  .tag.from { font-size: 12px; padding: 2px 4px 1px; }
+  .tag.stone { font-size: 13px; }
   .tag.pan.eq { font-size: 19px; padding: 1px 8px 2px; }
   .pp-mid { min-width: 24px; }
   .pp-mid span { font-size: 13px; max-width: 54px; }

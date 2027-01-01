@@ -187,7 +187,7 @@ guard('the rules of a pier', function () {
   ok(!r.ok && r.miss && r.near === true && r.why === 'short' && r.i === 0 && r.to === 35 && m.mistakes === 2 && H.lineMiss(r) === 'A leap of ' + MINUS + '2 from 37 lands on 35. No lantern hangs on that mark. Leap all the way to the nearest one.',
     'a miss between two lanterns is measured against the one the leap was making for, and its words do not say which way the nearest lies');
   m.clear(); r = send(m, [1, 1, 1, 1]);
-  ok(!r.ok && r.why === 'off' && m.mistakes === 2, 'a leap past a lantern at the end of the pier would land in the sea');
+  ok(!r.ok && r.why === 'off' && m.mistakes === 2, 'a leap past a lantern at the end of the pier would land in the water');
   m.clear(); r = send(m, [1, 1, 1]);
   ok(r.ok && r.i === 1 && r.left === 0 && m.done && m.lit.join() === 'false,true' && H.lineAfter(n, m) === '37 is 3 from 40 and 7 from 30. To the nearest ten, 37 is 40.', 'the nearest lantern finishes the pier, and the other stays dark');
 
