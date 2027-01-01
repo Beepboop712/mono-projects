@@ -1,14 +1,16 @@
 // Checks Frostfell, the isle of decimals, without a browser: the rules of ice (the 'dec' mode of PuzzleModel in
 // js/frac.js, and H.decText) and every den, beat and level of the route (js/frost.js).
 // Every variant is solved by a solver that makes only moves the model allows and never places a piece that does not fit.
-// Wrong cuts and wrong joins are made on purpose and undone without starting again. The holes are measured against
-// their bridges and the ice against the work stone. Every length is shown to end as a decimal. Every den is shown to
-// force what it is there to teach, every level is held to what it may speak of, and every word a child will read is read.
+// Wrong cuts and wrong joins are made on purpose and undone without starting again, and every den is finished once
+// more after cuts, joins and breaks made at random. The holes are measured against their bridges and the ice against
+// the work stone. Every length is shown to end as a decimal. Every den is shown to force what it is there to teach.
+// Every level is held to what it may speak of, in its numbers, its words and its worked examples, and every word a
+// child will read is read.
 // It prints what failed, if anything did, then one summary line, and exits with code 1 if anything failed.
 //   node hatchling/test/check_frost.js            (add --show to see how every variant is solved)
 const path = require('path'), fs = require('fs');
 const args = process.argv.slice(2), show = args.indexOf('--show') >= 0;
-const dir = args.filter(a => a !== '--show')[0] || path.join(__dirname, '..');
+const dir = path.resolve(args.filter(a => a !== '--show')[0] || path.join(__dirname, '..'));
 let fails = 0;
 const ok = (cond, msg) => { if (!cond) { fails++; console.log('FAIL: ' + msg); } };
 const finish = line => { console.log(line + (fails ? ': ' + fails + ' FAILED' : ': all frost checks passed')); process.exit(fails ? 1 : 0); };
@@ -121,14 +123,15 @@ const sayJ = x => JSON.stringify(x);
   ok(short && !short.ok && short.kind === 'short' && c.mistakes === 1 && c.pieces.length === 2 && !('segs' in short), 'a piece of 0.25 is too short for a hole of 0.75, and that is a miss that loses nothing');
   const all = c.fuse(c.pieces.map(p => p.id)), long = c.place(all.id, 0);
   ok(!long.ok && long.kind === 'long' && c.mistakes === 2, 'a whole floe is too long for a hole of 0.75');
-  c.breakApart(all.id);
-  const fit = c.place(three.id === c.pieces[0].id ? three.id : c.pieces[0].id, 0);
+  c.breakApart(all.id);                                       // the three quarters come back as the one piece they were
+  ok(c.pieces.length === 2 && c.pieces[0].n === three.n && c.pieces[0].d === three.d && c.pieces[0].parts.length === 3, 'breaking a wrong join apart does not give back the joined piece that went into it');
+  const fit = c.place(c.pieces[0].id, 0);
   ok(fit && fit.ok && fit.done && fit.gap === 0 && fit.n === 3 && fit.d === 4 && sayJ(fit.segs) === '[[1,4],[1,4],[1,4]]' && sayJ(c.filled) === '[[3,4]]' && c.pieces.length === 1 && c.mistakes === 2,
     'three quarters frozen together fill the hole of 0.75, and say what they were made of');
   // exactly: a hundredth too short or too long does not fit, nor does one part in a thousand, and equal lengths fit however they are written
   [[[74, 100], 'short'], [[76, 100], 'long'], [[749, 1000], 'short'], [[751, 1000], 'long'], [[7, 10], 'short'], [[4, 5], 'long'], [[3, 4], 'fit'], [[75, 100], 'fit'], [[6, 8], 'fit'], [[15, 20], 'fit']].forEach(t => {
-    const x = ice([t[0]], [[75, 100]], []), res = x.place(x.pieces[0].id);
-    ok(x.judge(x.pieces.concat({ n: t[0][0], d: t[0][1] })[0], x.gaps[0]) === t[1] && res.ok === (t[1] === 'fit') && (res.ok || res.kind === t[1]) && x.mistakes === (res.ok ? 0 : 1) && x.pieces.length === (res.ok ? 0 : 1),
+    const x = ice([t[0]], [[75, 100]], []), verdict = x.judge(x.pieces[0], x.gaps[0]), res = x.place(x.pieces[0].id);
+    ok(verdict === t[1] && res.ok === (t[1] === 'fit') && (res.ok || res.kind === t[1]) && x.mistakes === (res.ok ? 0 : 1) && x.pieces.length === (res.ok ? 0 : 1),
       'a piece of ' + t[0][0] + '/' + t[0][1] + ' in a hole of 0.75 must be judged ' + t[1]);
   });
   const e = ice([[3, 10], [45, 100]], [[3, 4]], []);
@@ -205,8 +208,11 @@ function share(pieces, holes, count) {
 /* The plan a child would be glad of: the fewest cuts and breaks, then the biggest smallest part, then the fewest pieces to freeze.
    Cuts and breaks come first, and only then are pieces joined and placed. Joining first is not needed: any piece
    that joining and cutting again can make is the sum of parts that cutting alone can make, unless those parts
-   would be too small to cut. A den that could only be solved that way would be reported here as having no way. */
-function plan(v, limit) {
+   would be too small to cut. A den that could only be solved that way would be reported here as having no way.
+   No cut is planned that would make parts under SMALL metres long: the den's view refuses slivers too thin to pick
+   up (puzzle.js, under 10 cm), so a den must be solvable without them. */
+const SMALL = 0.12;           // the shortest part a den may need, in metres
+function plan(v, limit, unit) {
   const holes = v.gaps.map(g => [g[0], g[1]]);
   const keyOf = ps => ps.map(p => p[0] + '/' + p[1]).sort().join(' ');
   let level = [{ pieces: v.pieces.map(p => [p[0], p[1]]), moves: [] }];
@@ -228,7 +234,7 @@ function plan(v, limit) {
         tried.add(p[0] + '/' + p[1]);
         const rest = s.pieces.slice(0, i).concat(s.pieces.slice(i + 1)), u = unitOf(p);
         if (p[0] > 1) add(rest.concat(Array.from({ length: p[0] }, () => [1, p[1]])), { what: 'break', piece: p }, s);
-        if (u) v.cuts.forEach(k => { if (u * k <= 144) add(rest.concat(Array.from({ length: k }, () => [1, u * k])), { what: 'cut', piece: p, k: k }, s); });
+        if (u) v.cuts.forEach(k => { if (u * k <= 144 && unit / (u * k) >= SMALL - 1e-9) add(rest.concat(Array.from({ length: k }, () => [1, u * k])), { what: 'cut', piece: p, k: k }, s); });
       });
     });
     level = Array.from(next.values());
@@ -240,9 +246,10 @@ const STONE = 8.1;            // usable width of the work stone
 function stoneRows(lens) { let x = 0, rowsUsed = 1; lens.forEach(len => { if (x > 0 && x + len > STONE + 1e-6) { rowsUsed++; x = 0; } x += len + 0.2; }); return rowsUsed; }
 
 /* Carry a plan out on the model itself. detour: first make wrong cuts and wrong joins, and undo them.
+   played: a model that has been played about with already, in place of a fresh one.
    Returns what went wrong, or null, and fills in what was seen on the way. */
-function carryOut(v, p, unit, seen, detour) {
-  const m = new H.PuzzleModel(v.pieces, v.gaps, v.cuts, 'dec');
+function carryOut(v, p, unit, seen, detour, played) {
+  const m = played || new H.PuzzleModel(v.pieces, v.gaps, v.cuts, 'dec');
   const shape = () => m.pieces.map(q => q.n + '/' + q.d).join(' ');
   const look = () => {
     m.pieces.forEach(q => { if (dec([q.n, q.d]) === null) seen.endless = q.n + '/' + q.d; });
@@ -278,8 +285,11 @@ function carryOut(v, p, unit, seen, detour) {
     }
     if (m.mistakes !== 0) return 'trying a cut or a join was counted as a miss';
   }
+  /* A piece to break into mv.piece[0] parts of one size: the one that lay there, or one that was frozen back from those parts. */
+  const breakable = want => m.pieces.find(q => q.n === want[0] && q.d === want[1] && !q.parts) ||
+    m.pieces.find(q => same([q.n, q.d], want) && q.parts && q.parts.length === want[0] && q.parts.every(x => x.n === 1 && x.d === want[1]));
   for (const mv of p.moves) {
-    const q = find(mv.piece, []);
+    const q = mv.what === 'break' ? breakable(mv.piece) : find(mv.piece, []);
     if (!q) return 'no piece of ' + dec(mv.piece) + ' to ' + mv.what;
     const parts = mv.what === 'break' ? m.breakApart(q.id) : m.split(q.id, mv.k);
     if (!parts || parts.length !== (mv.what === 'break' ? mv.piece[0] : mv.k)) return 'cannot ' + mv.what + ' ' + dec(mv.piece) + (mv.k ? ' into ' + mv.k : '');
@@ -301,6 +311,47 @@ function carryOut(v, p, unit, seen, detour) {
   if (m.mistakes !== 0) return 'the solver placed a piece that did not fit';
   seen.moves = m.moves;
   return null;
+}
+
+/* Play about as a child might, with cuts, joins and breaks in no order at all, and then finish the den all the same.
+   Nothing here may be a miss, and nothing may need the den to be started again.
+   Where two holes take all the ice there is, one of them is sometimes filled on the way, with whatever pieces of
+   the moment happen to add up to it, and then what is left must be the other hole exactly. Otherwise everything
+   is taken apart, frozen back into the pieces that lay there at the start, and the plan is carried out from there. */
+function playAbout(v, p, unit, seed) {
+  const rnd = n => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % n; };
+  const m = new H.PuzzleModel(v.pieces, v.gaps, v.cuts, 'dec'), holes = v.gaps.map(g => [g[0], g[1]]);
+  const twoTakeAll = holes.length === 2 && same(total(v.pieces), total(holes));
+  let placed = 0, guard = 0;
+  for (let i = 0; i < 16; i++) {
+    const q = m.pieces[rnd(m.pieces.length)], what = rnd(7);
+    if (what < 2) { if (v.cuts.length && m.pieces.length < 45) m.split(q.id, v.cuts[rnd(v.cuts.length)]); }
+    else if (what < 4) m.fuse(m.pieces.filter(() => rnd(3) === 0).map(x => x.id));
+    else if (what < 6) m.breakApart(q.id);
+    else if (twoTakeAll && !placed) {
+      const gi = rnd(2), list = share(m.pieces.map(x => [x.n, x.d]), [holes[gi]]), ids = [];
+      if (!list) continue;
+      list[0].forEach(want => ids.push(m.pieces.find(x => ids.indexOf(x.id) < 0 && x.n === want[0] && x.d === want[1]).id));
+      const piece = ids.length === 1 ? m.get(ids[0]) : m.fuse(ids), res = m.place(piece.id, gi);
+      if (!res || !res.ok) return 'pieces that add up to a hole did not fit it';
+      placed++;
+    }
+  }
+  if (m.mistakes) return 'playing about was counted as a miss';
+  if (placed) {
+    const rest = m.pieces.length === 1 ? m.pieces[0] : m.fuse(m.pieces.map(x => x.id)), res = rest && m.place(rest.id);
+    return res && res.ok && res.done && m.mistakes === 0 ? null : 'after one hole was filled, what was left did not fill the other';
+  }
+  for (let q; (q = m.pieces.find(x => m.canBreak(x.id))) && guard++ < 5000;) m.breakApart(q.id);
+  const give = share(m.pieces.map(x => [x.n, x.d]), v.pieces.map(x => [x[0], x[1]]));
+  if (!give) return 'the ice cannot be frozen back into the pieces that lay there at the start';
+  for (let i = 0; i < give.length; i++) {
+    const ids = [];
+    give[i].forEach(want => { const x = m.pieces.find(y => ids.indexOf(y.id) < 0 && !y.parts && y.n === want[0] && y.d === want[1]); if (x) ids.push(x.id); });
+    const piece = ids.length === give[i].length && (ids.length === 1 ? m.get(ids[0]) : m.fuse(ids));
+    if (!piece || !same([piece.n, piece.d], v.pieces[i]) || m.unitOf(piece) !== unitOf(v.pieces[i])) return 'a piece of ' + dec(v.pieces[i]) + ' did not come back as it was';
+  }
+  return carryOut(v, p, unit, { longest: 0, rows: 1, moves: 0, undone: 0, endless: '' }, false, m);
 }
 
 /* Can the holes be filled when the only parts that may lie on the stone are those that pass allow (a part is 1/d of a floe)?
@@ -335,6 +386,17 @@ function canBeDone(v, allow) {
   return false;
 }
 
+/* The lowest level that may say the decimals written in a text: past one from level 2, two digits after the point from
+   level 3 (0.30 is 0.3 said another way, and is two digits), three from level 5. */
+function levelOfNumbers(text) {
+  let level = 1;
+  (String(text).match(/\d+\.\d+/g) || []).forEach(t => { const digits = t.split('.')[1].length; level = Math.max(level, parseFloat(t) > 1 ? FROM.past : 1, digits === 2 ? FROM.hund : 1, digits >= 3 ? FROM.eighths : 1); });
+  return level;
+}
+/* The lowest level that may use the words of a text: each idea has a word that belongs to it. */
+const WORDS = [[/hundredth/i, 'hund'], [/\bhal(f|ves)\b/i, 'half'], [/quarter|fifth/i, 'names'], [/eighth/i, 'eighths']];
+function levelOfWords(text) { return WORDS.reduce((level, w) => (w[0].test(text) ? Math.max(level, FROM[w[1]]) : level), 1); }
+
 // ---------- the route: what each level may speak of, and what each den is there to teach ----------
 /* What a variant speaks of, read from its numbers and from the plan that solves it.
      past     a length longer than one whole floe
@@ -346,7 +408,6 @@ function canBeDone(v, allow) {
      eighths  a length with a digit in the thousandths place, or a cut of eight
      missing  a missing part that takes more than one digit to write */
 const FROM = { past: 2, half: 2, hund: 3, names: 4, unlike: 4, eighths: 5, missing: 5 };
-const OWN = { frost2: ['past'], frost3: ['hund'] };            // a den's own subject is met at every level
 function speaksOf(v, p) {
   const out = {}, lens = v.gaps.map(g => [g[0], g[1]]).concat(v.pieces, p ? p.stone : []), solid = d => v.pieces.some(q => q[0] === 1 && q[1] === d);
   const fracOf = b => v.gaps.some(g => named(g) && F.reduce(g[0], g[1])[1] === b);
@@ -360,7 +421,7 @@ function speaksOf(v, p) {
   return out;
 }
 
-const dens = H.densOn(ISLE), tally = { variants: 0, moves: 0, most: 0, finest: Infinity, undone: 0, cuts: 0, texts: 0 };
+const dens = H.densOn(ISLE), tally = { variants: 0, moves: 0, most: 0, finest: Infinity, undone: 0, texts: 0, played: 0 };
 const spoken = {};                                            // what is spoken of, at each level, by which dens
 ok(dens.length === 6 && dens.map(d => d.id).join() === 'frost1,frost2,frost3,frost4,frost5,frostElder' && dens[5].kind === 'elder' && dens.slice(0, 5).every(d => d.kind === 'den'), 'Frostfell has five dens and the Elder\'s causeway');
 ok(dens.every((d, i) => d.isle === ISLE && d.power === 'frost' && d.slot === i && d.unit > 0 && d.claws >= 1 && d.claws <= 3), 'every den of Frostfell has its place, its power and a floe of some length');
@@ -399,16 +460,17 @@ dens.forEach(den => {
       ok(v.pieces.every(q => F.gcd(q[0], q[1]) === 1 || smooth(q[1])), tag + ': a piece is written in parts that are not decimal parts');
 
       // it is solved, by legal moves and with no miss, and again after wrong cuts and wrong joins
-      const p = plan(v, 5);
+      const p = plan(v, 5, unit);
       ok(p, tag + ': no way to fill the holes was found');
       if (!p) return;
       const seen = { longest: 0, rows: 1, moves: 0, undone: 0, endless: '' }, err = carryOut(v, p, unit, seen, false);
       ok(!err, tag + ': ' + err);
       const again = { longest: 0, rows: 1, moves: 0, undone: 0, endless: '' }, err2 = carryOut(v, p, unit, again, true);
       ok(!err2, tag + ', after trying things out: ' + err2);
+      for (let seed = 1; seed <= 6; seed++) { const err3 = playAbout(v, p, unit, seed * 7919 + tally.variants); ok(!err3, tag + ', after playing about (' + seed + '): ' + err3); tally.played++; }
       ok(!seen.endless && !again.endless, tag + ': a piece of ' + (seen.endless || again.endless) + ' never ends as a decimal');
       ok(holes.concat(v.pieces, p.stone).every(q => places(q) <= 3), tag + ': a length with more than three digits after the point');
-      tally.moves += seen.moves; tally.most = Math.max(tally.most, seen.moves); tally.undone += again.undone; tally.cuts += p.moves.length;
+      tally.moves += seen.moves; tally.most = Math.max(tally.most, seen.moves); tally.undone += again.undone;
 
       // the holes and their bridge
       const lens = holes.map(metres);
@@ -423,8 +485,9 @@ dens.forEach(den => {
       // nothing too small to see: the parts of what lies there, the smallest part the plan makes, and the marks of dragon sight
       const finest = unit / p.finest, marks = v.tick || 0;
       tally.finest = Math.min(tally.finest, finest);
-      ok(finest >= 0.12 - 1e-9, tag + ': its smallest part is ' + (finest * 100).toFixed(1) + ' cm long');
-      ok(holes.every(g => unit / (marks || g[1]) >= 0.12 - 1e-9 && (g[0] * (marks || g[1])) % g[1] === 0), tag + ': dragon sight cannot count a hole in whole parts big enough to see');
+      ok(finest >= SMALL - 1e-9, tag + ': its smallest part is ' + (finest * 100).toFixed(1) + ' cm long');
+      ok(holes.every(g => unit / (marks || g[1]) >= SMALL - 1e-9 && (g[0] * (marks || g[1])) % g[1] === 0), tag + ': dragon sight cannot count a hole in whole parts big enough to see');
+      ok(holes.every(g => unit / g[1] >= SMALL - 1e-9), tag + ': a hole is written in parts too small to see, and a filling put back from the record is drawn in those parts');
       ok(!marks || holes.some(g => g[1] !== marks), tag + ': tick says what the hole says already');
 
       // the words
@@ -439,6 +502,7 @@ dens.forEach(den => {
       ok(typeof rune === 'string' && rune.length >= 5 && rune.length <= 48 && rune.indexOf('?') >= 0 && rune.indexOf('undefined') < 0 && rune.indexOf('null') < 0 && rune.indexOf('NaN') < 0 && rune.indexOf(DASH) < 0, tag + ': bad rune: ' + rune);
       tally.texts++;
       ok(typeof beat.ticks === 'boolean' && beat.labels === true, tag + ': every hole of ice shows its number');
+      ok(Math.max(levelOfNumbers(ask), levelOfNumbers(hint), levelOfNumbers(rune), levelOfWords(ask), levelOfWords(hint)) <= level + 1, tag + ': its words speak of more than level ' + (level + 1) + ' may: ' + [ask, hint, rune].join(' | '));
       /* nothing a child reads before the worked example gives the answer away */
       const said = [ask, hint, rune].join(' | '), tells = t => new RegExp('(^|[^0-9.])' + t.replace(/[.\/]/g, '\\$&') + '($|[^0-9.]|\\.($|[^0-9]))').test(said);
       if (v.from) {
@@ -448,7 +512,7 @@ dens.forEach(den => {
         ok(rune === dec(v.from) + ' + ? = ' + dec(g), tag + ': the rune does not ask for the missing part');
       }
       v.gaps.forEach(g => { if (named(g)) ok(!tells(dec(g)) && said.indexOf(H.mixedText(g[0], g[1])) >= 0, tag + ': the words give away the decimal name of ' + H.mixedText(g[0], g[1]) + ', or do not show the fraction'); });
-      if (!v.cuts.length && !v.from && v.gaps.length === 1) p.give[0].forEach(q => ok(!tells(dec(q)), tag + ': the words give away a piece of the sum, ' + dec(q)));
+      if (den.id === 'frost5' && !v.from && v.gaps.length === 1) p.give[0].forEach(q => ok(!tells(dec(q)), tag + ': the words give away a piece of the sum, ' + dec(q)));
 
       // what the level may speak of
       const says = speaksOf(v, p);
@@ -457,7 +521,7 @@ dens.forEach(den => {
           (p.moves.map(mv => mv.what + ' ' + dec(mv.piece) + (mv.k ? ' into ' + mv.k : '')).join(', ') || 'nothing to cut') + ' | ' + p.give.map(g => g.map(dec).join(' + ')).join(' ; ') + ' | ' + seen.moves + ' moves | ' + (Object.keys(says).join(' ') || 'tenths'));
       }
       Object.keys(says).forEach(k => {
-        ok(level + 1 >= FROM[k] || (OWN[den.id] || []).indexOf(k) >= 0, tag + ': level ' + (level + 1) + ' may not speak of "' + k + '" yet');
+        ok(level + 1 >= FROM[k], tag + ': level ' + (level + 1) + ' may not speak of "' + k + '" yet');
         ((spoken[k] = spoken[k] || [])[level] = spoken[k][level] || []).push(den.id);
       });
 
@@ -465,15 +529,31 @@ dens.forEach(den => {
       const oneFloe = v.pieces.length === 1 && v.pieces[0][0] === 1 && v.pieces[0][1] === 1, nothingOver = same(ice, room);
       const noneFits = v.pieces.every(q => holes.every(g => !same(q, g)));
       if (den.id === 'frost1') {
-        ok(oneFloe && holes.every(g => g[1] === 10 && g[0] < 10) && holes.length === (bi === 1 && (level === 2 || level === 4) ? 2 : 1), tag + ': a den about tenths needs one floe, and holes that are tenths of it');
+        ok(oneFloe && holes.every(g => g[1] === 10 && g[0] < 10) && holes.length <= 2, tag + ': a den about tenths needs one floe, and a hole or two that are tenths of it');
         ok(canBeDone(v, d => d < 10) === false, tag + ': the hole can be filled with parts bigger than a tenth');
         ok(p.finest === 10 && p.moves.length >= 1, tag + ': the plainest way to fill the hole does not end in tenths');
       }
       if (den.id === 'frost2') {
-        ok(holes.length === 1 && holes[0][0] > holes[0][1] && holes[0][0] % holes[0][1] !== 0 && holes[0][0] < 2 * holes[0][1], tag + ': a den about going past one needs a hole between one floe and two');
-        ok(v.pieces.some(q => q[0] === 1 && q[1] === 1) && noneFits && p.give[0].some(q => q[0] === 1 && q[1] === 1) && p.give[0].length >= 2 && p.moves.length >= 1, tag + ': the hole is not filled by a whole floe and some more');
+        const long = v.pieces[0], counted = p.give[0].filter(q => !(q[0] === long[0] && q[1] === long[1]));
+        ok(holes.length === 1 && noneFits && v.pieces.every(q => q[0] * long[1] <= long[0] * q[1]) && p.give[0].length === counted.length + 1 && counted.length >= 1,
+          tag + ': counting on needs one hole, and a longest piece that goes into it with some more');
+        if (level === 0) {
+          ok(holes[0][0] < holes[0][1] && v.cuts.length === 0 && p.moves.length === 0 && v.pieces.slice(1).every(q => q[0] === 1 && q[1] === 10) && counted.length < v.pieces.length - 1,
+            tag + ': at level 1 the count goes on from a long piece in loose tenths, stays below one whole, and leaves a tenth over');
+        } else {
+          ok(holes[0][0] > holes[0][1] && holes[0][0] % holes[0][1] !== 0 && holes[0][0] < 2 * holes[0][1] && long[0] === 1 && long[1] === 1 && p.moves.length >= 1,
+            tag + ': from level 2 the hole lies between one floe and two, and is filled by a whole floe and some more that has to be cut');
+        }
       }
-      if (den.id === 'frost3') {
+      if (den.id === 'frost3' && level < 2) {
+        /* before hundredths arrive: pieces frozen from tenths, too short alone and too long together, so that one must be broken apart */
+        ok(holes.length === 1 && v.cuts.length === 0 && v.pieces.length === 2 && share(v.pieces, holes) === null && v.pieces.every(q => q[0] * holes[0][1] < holes[0][0] * q[1]),
+          tag + ': the pieces must be too short alone and too long together');
+        ok(p.moves.length === 1 && p.moves[0].what === 'break' && p.finest === 10 && p.give[0].length >= 2 && p.give[0].some(q => v.pieces.some(s => s[0] === q[0] && s[1] === q[1])),
+          tag + ': the hole is not filled by one piece left whole and tenths broken from the other');
+        ok(Array.isArray(v.dream), tag + ': the den\'s examples are about hundredths, so this variant needs an example of its own');
+      }
+      if (den.id === 'frost3' && level >= 2) {
         ok(canBeDone(v, d => 10 % d === 0) === false, tag + ': a den about hundredths can be solved with tenths alone');
         ok(p.finest === 100 && unit >= 12 && p.moves.length >= 1 && v.cuts.join() === '10', tag + ': the plainest way to fill the holes does not cut a tenth into hundredths that can be seen');
         ok(!v.from || (holes[0][0] * 10) % holes[0][1] === 0, tag + ': counting on in hundredths must land on a whole tenth, where 0.30 is 0.3');
@@ -524,10 +604,9 @@ function smooth10(b) { return b === 10 || b === 100; }          // a bottom numb
 (function () {
   const at = (k, level) => ((spoken[k] || [])[level - 1] || []), dens6 = ['frost1', 'frost2', 'frost3', 'frost4', 'frost5', 'frostElder'];
   const densAt = (k, level) => dens6.filter(id => at(k, level).indexOf(id) >= 0);
-  ok(sayJ(densAt('past', 1)) === '["frost2"]' && sayJ(densAt('hund', 1)) === '["frost3"]' && Object.keys(FROM).every(k => k === 'past' || k === 'hund' || at(k, 1).length === 0),
-    'level 1 speaks of more than tenths below one whole, beyond the two dens whose own subject it is');
-  ok(densAt('past', 2).length >= 3 && densAt('half', 2).length >= 4, 'level 2 does not bring tenths past one whole and 0.5 as a half to enough dens');
-  ok(sayJ(densAt('hund', 3)) === sayJ(dens6.slice(1)) && sayJ(densAt('hund', 2)) === '["frost3"]', 'level 3 does not bring hundredths to every den but the first');
+  ok(Object.keys(FROM).every(k => at(k, 1).length === 0), 'level 1 speaks of more than tenths below one whole');
+  ok(densAt('past', 2).length >= 4 && densAt('half', 2).length >= 5, 'level 2 does not bring tenths past one whole and 0.5 as a half to enough dens');
+  ok(sayJ(densAt('hund', 3)) === sayJ(dens6.slice(1)) && at('hund', 2).length === 0, 'level 3 does not bring hundredths to every den but the first');
   ok(densAt('unlike', 4).length >= 2 && densAt('names', 4).length >= 4 && at('unlike', 3).length === 0 && at('names', 3).length === 0, 'level 4 does not bring unlike places added together, and quarters and fifths as decimals');
   ok(densAt('eighths', 5).length >= 4 && densAt('missing', 5).length >= 2 && at('eighths', 4).length === 0 && at('missing', 4).length === 0, 'level 5 does not bring eighths and missing parts');
   dens6.slice(0, 5).forEach(id => {
@@ -537,42 +616,94 @@ function smooth10(b) { return b === 10 || b === 100; }          // a bottom numb
   });
 })();
 
+// ---------- a hole of a finished part is never left open: what is put back when the record has lost a filling ----------
+let mended = 0;
+dens.forEach(den => {
+  for (let level = 0; level < H.LEVELS; level++) {
+    const gaps = [], tag = den.id + ' level ' + (level + 1);        // the holes as the bridge lays them out (world.js)
+    den.beats.forEach((beat, bi) => beat.variants[level].gaps.forEach(g => gaps.push({ a: g[0], b: g[1], opt: g[2] || {}, beat: bi, def: g })));
+    const all = H.wholeFills(gaps, den.beats.length, [], false);
+    ok(all.length === gaps.length && all.every((f, i) => f[0] === i), tag + ': a finished bridge with nothing on record is not made whole');
+    all.forEach(f => {
+      const m = new H.PuzzleModel([], [gaps[f[0]].def], [], 'dec');
+      ok(Number.isInteger(f[1]) && Number.isInteger(f[2]) && f[1] >= 1 && f[2] >= 1 && m.judge({ n: f[1], d: f[2] }, m.gaps[0]) === 'fit' && H.decText(f[1], f[2]) !== null, tag + ' hole ' + (f[0] + 1) + ': the ice put back does not fit');
+      mended++;
+    });
+    const first = H.wholeFills(gaps, 1, [], false), kept = gaps.map((g, i) => [i, 7, 20, [[1, 4], [1, 10]]]);
+    ok(first.length === gaps.filter(g => g.beat === 0).length && first.every(f => gaps[f[0]].beat === 0) && H.wholeFills(gaps, 0, [], false).length === 0, tag + ': a part not yet finished was filled');
+    ok(sayJ(H.wholeFills(gaps, den.beats.length, kept, false)) === sayJ(kept), tag + ': fillings on record, and the runs they were joined from, were changed');
+  }
+});
+
 // ---------- worked examples ----------
-/* The beats an example helps with: its own, and for the last example any beats after it. */
-function helped(den, n) { return den.beats.filter((b, i) => i === n || (n === den.dreams.length - 1 && i > n)); }
-let examples = 0;
+/* The variants an example of the den's helps with: those of its own beat, and for the last example those of any beats
+   after it. A variant that brings an example of its own is not helped by the den's. */
+function helped(den, n) {
+  const out = [];
+  den.beats.forEach((beat, i) => { if (i === n || (n === den.dreams.length - 1 && i > n)) beat.variants.forEach(v => { if (!v.dream) out.push(v); }); });
+  return out;
+}
+/* One example: pictures that can be drawn, words that can be read, a last picture that fills every hole, and
+   numbers of its own. level: the math level it is shown at, when it belongs to one variant. */
+function checkExample(frames, tag, variants, level) {
+  const zoom = frames.zoom || 1, holes = [], all = [];
+  ok(frames.length >= 2 && frames.length <= 4 && (frames.zoom === undefined || (Number.isInteger(frames.zoom) && frames.zoom > 1)), tag + ': two to four pictures, drawn at a whole number of times life size');
+  frames.forEach((f, i) => {
+    ok(readable(f.text, 150) && f.text.indexOf('{name}') < 0, tag + ' picture ' + (i + 1) + ': bad text');
+    ok(Array.isArray(f.rows) && f.rows.length >= 1 && f.rows.every(r => ['hole', 'wood', 'fits', 'left'].indexOf(r[0]) >= 0 && Array.isArray(r[1]) && r[1].length >= 1), tag + ' picture ' + (i + 1) + ': bad rows');
+    (f.rows || []).forEach(r => {
+      r[1].forEach(b => {
+        ok(Number.isInteger(b[0]) && Number.isInteger(b[1]) && b[0] >= 1 && b[1] >= 1 && dec(b) !== null, tag + ': a bar that does not end as a decimal');
+        ok(b[2] === undefined || (r[0] === 'hole' && b[2] === H.mixedText(b[0], b[1]) && f.text.indexOf(b[2]) >= 0) || (i > 0 && b[2] === H.mixedText(b[0], b[1])), tag + ': a bar has a label that is not its own fraction');
+        all.push([b[0], b[1]]);
+      });
+      const width = r[1].reduce((s, b) => s + b[0] / b[1], 0) * zoom;
+      ok(width <= 2.45, tag + ': a row ' + width.toFixed(2) + ' floes wide will not fit the picture');
+      ok(r[1].every(b => b[0] / b[1] * zoom >= 0.035), tag + ': a bar too thin to be seen, even at this zoom');
+      if (r[0] === 'hole') r[1].forEach(b => { if (!holes.some(h => same(h, b))) holes.push([b[0], b[1]]); });
+      if (r[0] === 'fits') ok(holes.some(h => same(h, total(r[1]))), tag + ': what fits is not as long as any hole of the example');
+    });
+  });
+  const last = frames[frames.length - 1], fits = (last.rows || []).filter(r => r[0] === 'fits');
+  ok(holes.length >= 1 && fits.length === holes.length && holes.every(h => fits.some(r => same(h, total(r[1])))), tag + ': the last picture does not fill every hole of the example');
+  const fraction = frames.some(f => (f.rows || []).some(r => r[0] === 'hole' && r[1].some(b => b[2] !== undefined)));
+  variants.forEach(v => {
+    const shared = holes.filter(h => v.gaps.some(g => same(g, h))).length;
+    ok(shared === 0 || (v.gaps.length > 1 && holes.length > 1 && shared === 1), tag + ': it shows the den\'s own holes, ' + v.gaps.map(dec).join(' and '));
+    ok(v.gaps.some(named) === fraction, tag + ': it ' + (fraction ? 'names a hole as a fraction, and the hole of ' : 'names no hole as a fraction, unlike the hole of ') + v.gaps.map(dec).join(' and ') + (fraction ? ' is named as a decimal' : ''));
+  });
+  /* the numbers in its words are the numbers in its pictures */
+  ok(holes.every(h => frames[0].text.indexOf(dec(h)) >= 0 || frames[0].text.indexOf(H.mixedText(h[0], h[1])) >= 0), tag + ': the first picture does not say how long its holes are');
+  ok(fits.every(r => last.text.indexOf(dec(total(r[1]))) >= 0 || frames.some(f => f.text.indexOf(dec(total(r[1]))) >= 0)), tag + ': the words never say the length that fits');
+}
+/* The lowest level at which an example may be shown: it shows no length, and says no number, that a lower level does not speak of. */
+function levelOf(frames) {
+  let level = 1;
+  frames.forEach(f => {
+    (f.rows || []).forEach(r => r[1].forEach(b => { level = Math.max(level, b[0] > b[1] ? FROM.past : 1, places(b) === 2 ? FROM.hund : 1, places(b) >= 3 ? FROM.eighths : 1); }));
+    level = Math.max(level, levelOfNumbers(f.text));
+  });
+  return level;
+}
+const shown = new Set();
 dens.forEach(den => {
   ok(Array.isArray(den.dreams) && den.dreams.length >= 1 && den.dreams.length <= den.beats.length, den.id + ' has no worked example, or more than it has beats');
-  (den.dreams || []).forEach((frames, n) => {
-    const tag = den.id + ' example ' + (n + 1), zoom = frames.zoom || 1, holes = [];
-    examples++;
-    ok(frames.length >= 2 && frames.length <= 4 && (frames.zoom === undefined || (Number.isInteger(frames.zoom) && frames.zoom > 1)), tag + ': two to four pictures, drawn at a whole number of times life size');
-    frames.forEach((f, i) => {
-      ok(readable(f.text, 150) && f.text.indexOf('{name}') < 0, tag + ' picture ' + (i + 1) + ': bad text');
-      ok(Array.isArray(f.rows) && f.rows.length >= 1 && f.rows.every(r => ['hole', 'wood', 'fits', 'left'].indexOf(r[0]) >= 0 && Array.isArray(r[1]) && r[1].length >= 1), tag + ' picture ' + (i + 1) + ': bad rows');
-      (f.rows || []).forEach(r => {
-        r[1].forEach(b => {
-          ok(Number.isInteger(b[0]) && Number.isInteger(b[1]) && b[0] >= 1 && b[1] >= 1 && dec(b) !== null, tag + ': a bar that does not end as a decimal');
-          ok(b[2] === undefined || (r[0] === 'hole' && b[2] === H.mixedText(b[0], b[1]) && f.text.indexOf(b[2]) >= 0) || (i > 0 && b[2] === H.mixedText(b[0], b[1])), tag + ': a bar has a label that is not its own fraction');
-        });
-        const width = r[1].reduce((s, b) => s + b[0] / b[1], 0) * zoom;
-        ok(width <= 2.45, tag + ': a row ' + width.toFixed(2) + ' floes wide will not fit the picture');
-        ok(r[1].every(b => b[0] / b[1] * zoom >= 0.035), tag + ': a bar too thin to be seen, even at this zoom');
-        if (r[0] === 'hole') r[1].forEach(b => { if (!holes.some(h => same(h, b))) holes.push([b[0], b[1]]); });
-        if (r[0] === 'fits') ok(holes.some(h => same(h, total(r[1]))), tag + ': what fits is not as long as any hole of the example');
-      });
-    });
-    const last = frames[frames.length - 1], fits = (last.rows || []).filter(r => r[0] === 'fits');
-    ok(holes.length >= 1 && fits.length === holes.length && holes.every(h => fits.some(r => same(h, total(r[1])))), tag + ': the last picture does not fill every hole of the example');
-    helped(den, n).forEach(beat => beat.variants.forEach(v => {
-      const shared = holes.filter(h => v.gaps.some(g => same(g, h))).length;
-      ok(shared === 0 || (v.gaps.length > 1 && holes.length > 1 && shared === 1), tag + ': it shows the den\'s own holes, ' + v.gaps.map(dec).join(' and '));
-    }));
-    /* the numbers in its words are the numbers in its pictures */
-    ok(holes.every(h => frames[0].text.indexOf(dec(h)) >= 0 || frames[0].text.indexOf(H.mixedText(h[0], h[1])) >= 0), tag + ': the first picture does not say how long its holes are');
-    ok(fits.every(r => last.text.indexOf(dec(total(r[1]))) >= 0 || frames.some(f => f.text.indexOf(dec(total(r[1]))) >= 0)), tag + ': the words never say the length that fits');
-  });
+  (den.dreams || []).forEach((frames, n) => { shown.add(frames); checkExample(frames, den.id + ' example ' + (n + 1), helped(den, n)); });
+  den.beats.forEach((beat, bi) => beat.variants.forEach((v, level) => {
+    const tag = den.id + ' beat ' + (bi + 1) + ' level ' + (level + 1);
+    /* an example that a variant brings with it */
+    if (v.dream !== undefined) {
+      ok(Array.isArray(v.dream), tag + ': its own example is not a list of pictures');
+      if (!Array.isArray(v.dream)) return;
+      shown.add(v.dream);
+      checkExample(v.dream, tag + ', its own example', [v]);
+    }
+    /* whichever example a child is shown, its own or the den's, speaks of nothing the child's level may not */
+    const frames = v.dream || (den.dreams || [])[Math.min(bi, (den.dreams || []).length - 1)];
+    if (frames) ok(levelOf(frames) <= level + 1, tag + ': its worked example speaks of what only level ' + levelOf(frames) + ' may');
+  }));
 });
+const examples = shown.size;
 
 // ---------- the three files themselves ----------
 [['js/frac.js', path.join(dir, 'js', 'frac.js')], ['js/frost.js', path.join(dir, 'js', 'frost.js')], ['test/check_frost.js', __filename]].forEach(f => {
@@ -582,4 +713,4 @@ dens.forEach(den => {
 });
 
 finish('Frostfell: ' + dens.length + ' dens, ' + tally.variants + ' variants solved in ' + tally.moves + ' legal moves with no miss (at most ' + tally.most + ' for one), ' +
-  tally.undone + ' wrong cuts and joins undone, smallest part ' + (tally.finest * 100).toFixed(1) + ' cm, ' + tally.texts + ' texts read, ' + examples + ' worked examples');
+  tally.undone + ' wrong cuts and joins undone, ' + tally.played + ' dens finished after playing about, smallest part ' + (tally.finest * 100).toFixed(1) + ' cm, ' + mended + ' holes mended from the record, ' + tally.texts + ' texts read, ' + examples + ' worked examples');

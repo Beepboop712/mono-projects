@@ -204,6 +204,12 @@
       if (S.forge) {
         box(f.u0, f.u1);
         for (j = 1; j < gap.a; j++) { x = f.u0 + j * S.U; pts.push(x, y, -hw, x, y, hw); }
+      } else if (S.frost) {
+        /* Ice: the hole itself is marked off in the parts it is counted in, and no further. A whole floe may be 12 m
+           long, far longer than its hole and longer than the work stone. */
+        var fparts = S.v.tick || gap.b, fn = Math.round(gap.a * fparts / gap.b);
+        box(f.u0, f.u1);
+        for (j = 1; j < fn; j++) { x = f.u0 + j * S.U / fparts; pts.push(x, y, -hw, x, y, hw); }
       } else {
         var parts = S.v.tick || gap.b, logs = Math.ceil(gap.a / gap.b - 1e-9);
         for (k = 0; k < logs; k++) {
@@ -531,7 +537,7 @@
     if (S.frost) {
       if (S.gaps.length > 1) return 'Dragon sight! Every hole now shows its length, marked off in equal parts of a floe.';
       var fg = S.gaps[0], fparts = S.v.tick || fg.b;
-      return 'Dragon sight! A whole floe is marked in ' + fparts + ' equal parts. The hole is ' + (fg.a * fparts / fg.b) + ' of those parts long.';
+      return 'Dragon sight! The hole is marked off in equal parts, each ' + dec(1, fparts) + ' of a floe. It is ' + Math.round(fg.a * fparts / fg.b) + ' of them long.';
     }
     if (S.gaps.length > 1) return 'Dragon sight! Every hole now shows its size, cut into equal parts of the log.';
     var g = S.gaps[0], parts = S.v.tick || g.b, count = g.a * parts / g.b;
@@ -554,7 +560,7 @@
       say(sightText(), 10);
     } else {
       var dreams = S.den.dreams;
-      H.ui.openDream(dreams[Math.min(S.beatIndex, dreams.length - 1)], name(), S.frost ? 'frost' : S.forge);
+      H.ui.openDream(S.v.dream || dreams[Math.min(S.beatIndex, dreams.length - 1)], name(), S.frost ? 'frost' : S.forge);      // a variant may bring a worked example of its own
     }
     refreshUI();
   }

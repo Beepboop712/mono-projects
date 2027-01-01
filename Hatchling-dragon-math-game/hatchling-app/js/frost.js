@@ -7,27 +7,30 @@
    nothing: freeze two pieces, read the number, and break them apart if it is the wrong one.
    The rules are the 'dec' mode of PuzzleModel in frac.js. The checks in test/check_frost.js solve every variant.
 
-   Each den keeps one subject at every level:
+   What each den is there to teach:
      frost1      tenths: a floe cut in ten, and holes such as 0.3 and 0.7
-     frost2      past one whole: a whole floe and some more, such as 1.2 and 1.5
+     frost2      counting on, and so past one whole: a whole floe and some more, such as 1.2 and 1.5
      frost3      hundredths: tenths and hundredths side by side, and 0.3 being the same as 0.30
      frost4      two names for one length: 1/2 is 0.5, 1/4 is 0.25, 1/5 is 0.2
      frost5      adding decimals: which pieces add up to the hole, and what is left over
      frostElder  three parts that mix these, each with no ice left over
 
-   As on the other isles, every beat has five variants, one for each math level. What each level adds:
-     level 1  tenths below one whole, cut with the one cut of ten. Nothing else, with two exceptions: the den about
-              going past one goes just past it (1.2, 1.4), and the den about hundredths cuts a few (0.03, 0.12).
-              A den never drops its own subject. At a low level it meets it in its plainest form.
+   As on the other isles, every beat has five variants, one for each math level. What each level adds, in every den:
+     level 1  tenths below one whole, and nothing else. The only cut is the cut of ten.
      level 2  tenths past one whole, and 0.5 as a half: a cut of two lies beside the cut of ten
-     level 3  hundredths, in every den but the first, and counting on in hundredths to the next tenth: 0.24 + ? = 0.3
+     level 3  hundredths, in every den but the first
      level 4  unlike places added together (0.3 and 0.45), and quarters and fifths as decimals: cuts of four and
               of five, and on some stones no cut of ten at all
      level 5  eighths (0.125, 0.375), and missing parts that cannot be counted on in one place but have to be
               worked out: 0.16 + ? = 0.5, 0.625 + ? = 1
    test/check_frost.js holds this table as rules and checks every variant against it.
+   A den whose subject has not arrived yet at a low level teaches the step before it, as Hundred Court on Saffron
+   Sands has room for ten at level 1. At level 1 the second den counts on in tenths without passing one (0.6 and
+   two tenths more). At levels 1 and 2 the third den has no hundredths: its pieces are frozen from tenths, too
+   short alone and too long together, and one must be broken apart. That is the same idea one size up: the small
+   pieces a hole needs are inside a bigger one.
 
-   A variant is { gaps, pieces, cuts, tick, unit }, as on Meadow Isle, and may add from.
+   A variant is { gaps, pieces, cuts, tick, unit }, as on Meadow Isle, and may add from and dream.
      gaps    holes to fill, each [a, b] = a/b of a floe, written in the parts it is counted in: [3, 10] is 0.3,
              [30, 100] is 0.30 and [11, 8] is 1.375. A third item, { frac: true }, marks a hole that is named as
              a fraction (1/2) where every other length is named as a decimal. Only the den about two names and
@@ -40,6 +43,9 @@
              enough to see: with a floe of 12 m it is 12 cm, and then a whole floe is too long for the work
              stone, so what lies there is parts of a floe: a half, some tenths.
      from    (optional) the piece a sum starts from, where the rest has to be found: 0.24 + ? = 0.3
+     dream   (optional) a worked example of this variant's own, to be shown in place of the den's. The den's
+             examples show its subject in full, so a variant below the level where that subject arrives brings
+             an example in its own numbers: no example shows a child a length its level does not speak of.
 
    A worked example is drawn like Meadow Isle's: bars of [n, d], to be labelled as decimals, and a third item
    where a bar has a label of its own (a hole named as a fraction). An example about hundredths is too small to
@@ -80,6 +86,8 @@
   function farOff(v) { var r = rest(v); return r[0] * 10 >= r[1]; }
   function sum(list) { return list.map(name).join(' + '); }
   function floes(v) { return v.pieces.length === 1 ? 'One floe' : 'Two floes'; }
+  /* Does a piece that cannot be broken apart lie on the stone? */
+  function solid(v) { return v.pieces.some(function (p) { return p[0] === 1; }); }
 
   /* ---------- what the hatchling says ---------- */
   function tenthsHint(v) {
@@ -94,6 +102,55 @@
   var SHARE = '{name} thinks of the hole in shares of a whole floe. Try a cut and read the pieces. A wrong cut freezes back into one.';
   var PAIRS = '{name} tries some pieces for one hole, then adds up what is left over. Does the rest make the other hole?';
   var TRY = ' Freeze two pieces to see their sum. They break apart again.';
+  var BREAK_HINT = '{name} taps a long piece. It was frozen from single tenths, and it breaks apart again. How many tenths must go with the other piece?';
+  /* ---------- worked examples that a variant brings with it, where the den's own would run ahead of its level ---------- */
+  /* Two names, at level 1: a fraction in tenths. */
+  var NAMED_TENTHS = [
+    { text: 'Picture a hole marked 9/10 of a floe, and a whole floe of ice.', rows: [['hole', [[9, 10, '9/10']]], ['wood', [[1, 1]]]] },
+    { text: 'The 10 says the floe is cut into ten equal parts. Each part is one tenth, and the number on it is 0.1.', rows: [['hole', [[9, 10, '9/10']]], ['wood', bars(10, 1, 10)]] },
+    { text: 'The 9 says how many to take. Freeze 9 tenths: the piece says 0.9, and it fills the hole marked 9/10.', rows: [['fits', bars(9, 1, 10)], ['left', [[1, 10]]]] }
+  ];
+  /* Two names, at level 3: a fraction in hundredths. */
+  var NAMED_HUNDREDTHS = Z(4, [
+    { text: 'Picture a hole marked 17/100 of a floe, and two tenths of ice.', rows: [['hole', [[17, 100, '17/100']]], ['wood', bars(2, 1, 10)]] },
+    { text: '17/100 is 17 hundredths. Ten hundredths make a tenth, so that is one tenth and 7 hundredths more. Cut one tenth into 10.', rows: [['hole', [[17, 100, '17/100']]], ['wood', [[1, 10]].concat(bars(10, 1, 100))]] },
+    { text: 'Freeze the tenth and 7 hundredths. The piece says 0.17, and it fills the hole marked 17/100.', rows: [['fits', [[1, 10]].concat(bars(7, 1, 100))], ['left', bars(3, 1, 100)]] }
+  ]);
+  /* Two names the other way round, at level 2: a decimal that is a half. */
+  var HALVED = [
+    { text: 'Picture a hole marked 0.5, and a cutting stone with no cut of ten.', rows: [['hole', [[1, 2]]], ['wood', [[1, 1]]]] },
+    { text: 'Try the cut of two. Each piece is half of the floe, and the number on it is 0.5.', rows: [['hole', [[1, 2]]], ['wood', bars(2, 1, 2)]] },
+    { text: 'One half fills the hole. 0.5 and 1/2 are two names for one length.', rows: [['fits', [[1, 2]]], ['left', [[1, 2]]]] }
+  ];
+  /* Adding, at levels 1 and 2: tenths only. */
+  var ADD_TENTHS = [
+    { text: 'Picture a hole of 0.9, and three pieces of ice: 0.5, 0.3 and 0.4.', rows: [['hole', [[9, 10]]], ['wood', [[5, 10], [3, 10], [4, 10]]]] },
+    { text: 'Try 0.5 and 0.3. They make 0.8, which is too short. Try 0.5 and 0.4: five tenths and four tenths are nine tenths.', rows: [['hole', [[9, 10]]], ['wood', [[5, 10], [4, 10]]]] },
+    { text: 'Freeze the pieces of 0.5 and 0.4 into one. It says 0.9, and it fills the hole. The piece of 0.3 is left over.', rows: [['fits', [[5, 10], [4, 10]]], ['left', [[3, 10]]]] }
+  ];
+  var SHARE_TENTHS = [
+    { text: 'Picture two holes, 0.3 and 0.9, and four pieces of ice: 0.1, 0.2, 0.4 and 0.5.', rows: [['hole', [[3, 10]]], ['hole', [[9, 10]]], ['wood', [[1, 10], [2, 10], [4, 10], [5, 10]]]] },
+    { text: '0.1 and 0.2 make 0.3. That is the first hole.', rows: [['fits', [[1, 10], [2, 10]]], ['wood', [[4, 10], [5, 10]]]] },
+    { text: 'What is left over is 0.4 and 0.5. Together they make 0.9: the second hole.', rows: [['fits', [[1, 10], [2, 10]]], ['fits', [[4, 10], [5, 10]]]] }
+  ];
+  /* The Elder's second part, before quarters and fifths arrive: a fraction in tenths beside a decimal. */
+  var BOTH_TENTHS = [
+    { text: 'Picture one floe and two holes. One is marked 1/10 and the other is marked 0.9.', rows: [['hole', [[1, 10, '1/10']]], ['hole', [[9, 10]]], ['wood', [[1, 1]]]] },
+    { text: '1/10 of a floe is one of its ten equal parts, and the number on it is 0.1. Cut the floe into 10.', rows: [['hole', [[1, 10, '1/10']]], ['wood', bars(10, 1, 10)]] },
+    { text: 'One tenth fills the hole marked 1/10. Freeze the other 9 for the hole marked 0.9. Nothing is left over.', rows: [['fits', [[1, 10]]], ['fits', bars(9, 1, 10)]] }
+  ];
+  /* The worked example for a hole named as a fraction that is not in tenths or hundredths. */
+  var NAMED = [
+    { text: 'Picture a hole marked 1/5 of a floe, and a cutting stone that only cuts tens.', rows: [['hole', [[1, 5, '1/5']]], ['wood', [[1, 1]]]] },
+    { text: 'One fifth is one of 5 equal parts of the floe. Cut into 10, the floe has twice as many parts, so one fifth is as long as 2 tenths.', rows: [['hole', [[1, 5, '1/5']]], ['wood', bars(10, 1, 10)]] },
+    { text: 'Freeze 2 tenths. The piece says 0.2, and it fills the hole marked 1/5. Two names, one length.', rows: [['fits', bars(2, 1, 10)], ['left', bars(8, 1, 10)]] }
+  ];
+  /* The third den, before hundredths arrive: a piece broken apart into its tenths. */
+  var BREAK = [
+    { text: 'Picture a hole of 0.5, and two pieces of ice: 0.4 and 0.3. Each is too short alone, and together they are too long.', rows: [['hole', [[5, 10]]], ['wood', [[4, 10], [3, 10]]]] },
+    { text: 'The piece of 0.3 was frozen from 3 tenths. Break it apart, and there they are: 0.1, 0.1, 0.1.', rows: [['hole', [[5, 10]]], ['wood', [[4, 10]].concat(bars(3, 1, 10))]] },
+    { text: 'Freeze the piece of 0.4 and one tenth. Together they say 0.5, and they fill the hole. Two tenths are left over.', rows: [['fits', [[4, 10], [1, 10]]], ['left', bars(2, 1, 10)]] }
+  ];
 
   var dens = [
     {
@@ -131,38 +188,46 @@
       ]]
     },
     {
-      id: 'frost2', kind: 'den', name: 'One and a Bit Bridge', claws: 1, unit: 4,
-      skill: 'Past one whole',
-      detail: 'Decimals carry on past one whole: a whole and three tenths is 1.3.',
-      grade: 'Grade 4',
+      id: 'frost2', kind: 'den', name: 'Count On Bridge', claws: 1, unit: 4,
+      skill: 'Counting on past one',
+      detail: 'Decimals are counted on a tenth at a time, and they carry on past one whole: 1.1 is a whole and one tenth more.',
+      grade: 'Grades 3 to 4',
       beats: [
         {
           ask: function (v) {
             var g = v.gaps[0];
+            if (g[0] < g[1]) return 'The long piece of ice does not reach across this hole. The loose tenths can help.';
             return (g[0] - g[1]) * 10 < g[1] ? 'This hole is only a little longer than a whole floe. Read its number with care before you cut.' : 'This hole is longer than a whole floe.';
           },
-          hint1: '{name} lays a whole floe along the hole. It does not reach. What must be added to 1? Ice of any size freezes together.',
-          rune: function (v) { return '1 + ? = ' + dec(v.gaps[0]); },
+          hint1: function (v) {
+            return v.gaps[0][0] < v.gaps[0][1] ? '{name} lays the long piece along the hole. It does not reach. Count on from ' + dec(v.pieces[0]) + ' a tenth at a time. Where does the count stop?'
+              : '{name} lays a whole floe along the hole. It does not reach. What must be added to 1? Ice of any size freezes together.';
+          },
+          rune: function (v) { return dec(v.pieces[0]) + ' + ? = ' + dec(v.gaps[0]); },
           ticks: false, labels: true,
           variants: [
-            V([D(1.2)], [FLOE, FLOE], [10]),
-            V([D(1.5)], [FLOE, FLOE], [2, 10]),
+            V([D(0.8)], [[6, 10]].concat(tenths(3)), []),
+            V([D(1.2)], [FLOE, FLOE], [2, 10]),
             V([D(1.05, 20)], [FLOE, FLOE], [2, 10]),
             V([D(1.6, 5)], [FLOE, FLOE], [2, 4, 5]),
             V([D(1.375, 8)], [FLOE, FLOE], [2, 4, 8])
           ]
         },
         {
-          ask: 'A longer hole. One whole floe is too short for it, and two are too long.',
+          ask: function (v) {
+            return v.gaps[0][0] < v.gaps[0][1] ? 'A longer hole, and a shorter piece to begin from. Count on again.' : 'A longer hole. One whole floe is too short for it, and two are too long.';
+          },
           hint1: function (v) {
-            return v.gaps[0][1] === 10 ? '{name} counts on from the end of the whole floe in tenths: 1.1, 1.2, and on. Where does the count stop?'
+            var g = v.gaps[0], at = v.pieces[0][0];
+            if (g[0] < g[1]) return '{name} counts on from the long piece a tenth at a time: ' + H.decText(at + 1, 10) + ', ' + H.decText(at + 2, 10) + ', and on. Where does the count stop?';
+            return g[1] === 10 ? '{name} counts on from the end of the whole floe in tenths: 1.1, 1.2, and on. Where does the count stop?'
               : '{name} takes 1 away from the number on the hole. The rest must come from the second floe. Which cuts make it?';
           },
-          rune: function (v) { return '1 + ? = ' + dec(v.gaps[0]); },
+          rune: function (v) { return dec(v.pieces[0]) + ' + ? = ' + dec(v.gaps[0]); },
           ticks: false, labels: true,
           variants: [
-            V([D(1.4)], [FLOE, FLOE], [10]),
-            V([D(1.7)], [FLOE, FLOE], [2, 10]),
+            V([D(0.9)], [[5, 10]].concat(tenths(5)), []),
+            V([D(1.5)], [FLOE, FLOE], [2, 10]),
             V([D(1.25, 4)], [FLOE, FLOE], [2, 10]),
             V([D(1.75, 4)], [FLOE, FLOE], [2, 4, 5]),
             V([D(1.625, 8)], [FLOE, FLOE], [2, 4, 8])
@@ -170,9 +235,9 @@
         }
       ],
       dreams: [[
-        { text: 'Picture a hole 1.3 floes long, and two floes of ice.', rows: [['hole', [[13, 10]]], ['wood', [[1, 1], [1, 1]]]] },
-        { text: 'One whole floe is 1. Cut the other floe into 10 tenths, and count on: 1.1, 1.2, 1.3.', rows: [['hole', [[13, 10]]], ['wood', [[1, 1]].concat(bars(10, 1, 10))]] },
-        { text: 'Freeze the whole floe and 3 tenths into one piece. It says 1.3, and it fills the hole.', rows: [['fits', [[1, 1]].concat(bars(3, 1, 10))], ['left', bars(7, 1, 10)]] }
+        { text: 'Picture a hole of 0.7, a long piece of 0.4, and four loose tenths.', rows: [['hole', [[7, 10]]], ['wood', [[4, 10]].concat(bars(4, 1, 10))]] },
+        { text: 'Lay the long piece along the hole. It reaches 0.4. Count on a tenth at a time: 0.5, 0.6, 0.7.', rows: [['hole', [[7, 10]]], ['wood', [[4, 10]].concat(bars(3, 1, 10))]] },
+        { text: 'Freeze the long piece and 3 tenths into one. It says 0.7, and it fills the hole. One tenth is left over.', rows: [['fits', [[4, 10]].concat(bars(3, 1, 10))], ['left', [[1, 10]]]] }
       ]]
     },
     {
@@ -183,47 +248,55 @@
       beats: [
         {
           ask: function (v) {
+            if (!v.cuts.length) return 'These pieces will not fill the hole as they are: too short alone, too long together. ' + (solid(v) ? 'One of them was frozen from tenths: break it apart.' : 'Break one apart into its tenths.');
             if (!v.from) return 'This hole is shorter than one tenth of a floe. A tenth can be cut into ten as well.';
             return farOff(v) ? 'The piece of ' + dec(v.from) + ' is much too short for a hole of ' + dec(v.gaps[0]) + '. Work out what is missing, then make it.'
               : 'The long piece is ' + dec(v.from) + ' and the hole is ' + dec(v.gaps[0]) + '. It does not quite reach. Find the little bit that is missing.';
           },
           hint1: function (v) {
             var f = v.from, g = v.gaps[0], at;
+            if (!v.cuts.length) return BREAK_HINT;
             if (!f) return '{name} cuts the tenth into ten slivers. Each is one hundredth of a floe: 0.01. How many does the hole need?';
             if (farOff(v)) return '{name} counts on from ' + dec(f) + ': in hundredths up to the next tenth, then in tenths up to ' + dec(g) + '. How many of each?';
             at = f[0] * 100 / f[1];
             return '{name} counts on from ' + dec(f) + ' in hundredths: ' + H.decText(at + 1, 100) + ', ' + H.decText(at + 2, 100) + ', and on. The hole is ' + dec(g) + ', the same as ' + dec(g) +
               '0. How many until it gets there?';
           },
-          rune: function (v) { return v.from ? dec(v.from) + ' + ? = ' + dec(v.gaps[0]) : '? ' + X + ' 0.01 = ' + dec(v.gaps[0]); },
+          rune: function (v) {
+            if (!v.cuts.length) return '? + ? ' + X + ' 0.1 = ' + dec(v.gaps[0]);
+            return v.from ? dec(v.from) + ' + ? = ' + dec(v.gaps[0]) : '? ' + X + ' 0.01 = ' + dec(v.gaps[0]);
+          },
           ticks: false, labels: true,
           variants: [
-            V([D(0.03)], tenths(1), [10]),
+            V([D(0.7)], [[5, 10], [4, 10]], [], 0, 4, { dream: BREAK }),
+            V([D(1.3)], [FLOE, [5, 10]], [], 0, 4, { dream: BREAK }),
             V([D(0.07)], tenths(1), [10]),
             V([D(0.3, 100)], [[24, 100]].concat(tenths(1)), [10], 0, 0, { from: [24, 100] }),
-            V([D(0.4, 100)], [[36, 100]].concat(tenths(1)), [10], 0, 0, { from: [36, 100] }),
             V([D(0.5, 100)], [[16, 100]].concat(tenths(4)), [10], 0, 0, { from: [16, 100] })
           ]
         },
         {
           ask: function (v) {
+            if (!v.cuts.length) return 'Too short alone, too long together, once more. ' + (solid(v) ? 'Only one of these pieces will break apart into tenths. Which?' : 'Which piece will you break apart?');
             if (v.gaps.length > 1) return 'Two holes, and ' + v.pieces.length + ' tenths of ice. Fill both, and leave no ice over.';
             return v.pieces[0][1] === 2 ? 'This hole needs a big piece and some slivers side by side.' : 'This hole needs two sizes of piece side by side: tenths, and hundredths.';
           },
           hint1: function (v) {
+            if (!v.cuts.length) return BREAK_HINT;
             if (v.gaps.length > 1) return '{name} reads each hole digit by digit: so many tenths, so many hundredths. How many tenths must be cut into hundredths?';
             return v.pieces[0][1] === 2 ? '{name} reads the big piece: 0.5, which is five tenths. What does the hole need on top of that?'
               : '{name} reads the hole one digit at a time. The first digit after the point counts tenths. The second counts hundredths.';
           },
           rune: function (v) {
+            if (!v.cuts.length) return '? + ? ' + X + ' 0.1 = ' + dec(v.gaps[0]);
             if (v.gaps.length > 1) return sum(v.gaps) + ' = ?';
             return (v.pieces[0][1] === 2 ? '0.5' : '? ' + X + ' 0.1') + ' + ? ' + X + ' 0.01 = ' + dec(v.gaps[0]);
           },
           ticks: false, labels: true,
           variants: [
-            V([D(0.12)], tenths(2), [10]),
+            V([D(0.6)], [[4, 10], [3, 10]], [], 0, 4, { dream: BREAK }),
+            V([D(0.8)], [HALF, [5, 10]], [], 0, 4, { dream: BREAK }),
             V([D(0.25)], tenths(3), [10]),
-            V([D(0.37)], tenths(4), [10]),
             V([D(0.56)], [HALF].concat(tenths(1)), [10]),
             V([D(0.23), D(0.27)], tenths(5), [10])
           ]
@@ -251,9 +324,9 @@
           rune: function (v) { return name(v.gaps[0]) + ' = ?'; },
           ticks: false, labels: true,
           variants: [
-            V([N(3, 10)], [FLOE], [10]),
+            V([N(3, 10)], [FLOE], [10], 0, 0, { dream: NAMED_TENTHS }),
             V([N(1, 2)], [FLOE], [10], 10),
-            V([N(9, 100)], tenths(1), [10], 0, 12),
+            V([N(9, 100)], tenths(1), [10], 0, 12, { dream: NAMED_HUNDREDTHS }),
             V([N(3, 5)], [FLOE], [10], 10),
             V([N(3, 8)], [QUARTER, QUARTER], [10], 40, 12)
           ]
@@ -267,19 +340,15 @@
           rune: function (v) { return name(v.gaps[0]) + (named(v.gaps[0]) ? ' = ?' : ' = ?/?'); },
           ticks: false, labels: true,
           variants: [
-            V([N(7, 10)], [FLOE], [10]),
-            V([D(1.5, 2)], [FLOE, FLOE], [2]),
-            V([N(23, 100)], tenths(3), [10], 0, 12),
+            V([N(7, 10)], [FLOE], [10], 0, 0, { dream: NAMED_TENTHS }),
+            V([D(1.5, 2)], [FLOE, FLOE], [2], 0, 0, { dream: HALVED }),
+            V([N(23, 100)], tenths(3), [10], 0, 12, { dream: NAMED_HUNDREDTHS }),
             V([D(0.75, 4)], [FLOE], [2, 4]),
             V([D(0.625, 8)], [FLOE], [2])
           ]
         }
       ],
-      dreams: [[
-        { text: 'Picture a hole marked 1/5 of a floe, and a cutting stone that only cuts tens.', rows: [['hole', [[1, 5, '1/5']]], ['wood', [[1, 1]]]] },
-        { text: 'One fifth is one of 5 equal parts of the floe. Cut into 10, the floe has twice as many parts, so one fifth is as long as 2 tenths.', rows: [['hole', [[1, 5, '1/5']]], ['wood', bars(10, 1, 10)]] },
-        { text: 'Freeze 2 tenths. The piece says 0.2, and it fills the hole marked 1/5. Two names, one length.', rows: [['fits', bars(2, 1, 10)], ['left', bars(8, 1, 10)]] }
-      ], [
+      dreams: [NAMED, [
         { text: 'Picture a hole marked 0.25, and a cutting stone with no cut of ten.', rows: [['hole', [[25, 100]]], ['wood', [[1, 1]]]] },
         { text: 'Try the cut of four. Each piece is a quarter of the floe, and the number on it is 0.25.', rows: [['hole', [[25, 100]]], ['wood', bars(4, 1, 4)]] },
         { text: 'One quarter fills the hole. 0.25 and 1/4 are two names for one length.', rows: [['fits', [[1, 4]]], ['left', bars(3, 1, 4)]] }
@@ -303,8 +372,8 @@
           rune: function (v) { return (v.from ? dec(v.from) : '?') + ' + ? = ' + dec(v.gaps[0]); },
           ticks: false, labels: true,
           variants: [
-            V([D(0.7)], [[3, 10], [4, 10], [2, 10]], []),
-            V([D(1.3)], [[8, 10], HALF, [6, 10]], []),
+            V([D(0.7)], [[3, 10], [4, 10], [2, 10]], [], 0, 0, { dream: ADD_TENTHS }),
+            V([D(1.3)], [[8, 10], HALF, [6, 10]], [], 0, 0, { dream: ADD_TENTHS }),
             V([D(0.6, 20)], [[5, 20], [7, 20], [3, 10]], []),
             V([D(0.75, 20)], [[3, 10], [9, 20], [7, 10], HALF], []),
             V([D(1, 8)], [[5, 8], [3, 8], [19, 40]], [], 0, 4.8, { from: [5, 8] })
@@ -316,8 +385,8 @@
           rune: function (v) { return v.gaps.map(function (g) { return '? + ? = ' + dec(g); }).join(' and '); },
           ticks: false, labels: true,
           variants: [
-            V([D(0.5), D(0.8)], [[1, 10], [2, 10], [4, 10], [6, 10]], []),
-            V([D(1.1), D(0.8)], [[7, 10], [4, 10], HALF, [3, 10]], []),
+            V([D(0.5), D(0.8)], [[1, 10], [2, 10], [4, 10], [6, 10]], [], 0, 0, { dream: SHARE_TENTHS }),
+            V([D(1.1), D(0.8)], [[7, 10], [4, 10], HALF, [3, 10]], [], 0, 0, { dream: SHARE_TENTHS }),
             V([D(0.4, 20), D(0.8, 20)], [[3, 20], [5, 20], [7, 20], [9, 20]], []),
             V([D(0.85, 20), D(0.55, 20)], [[6, 10], QUARTER, [4, 10], [3, 20]], []),
             V([D(0.5, 8), D(0.875, 8)], [[1, 8], [3, 8], QUARTER, [5, 8]], [])
@@ -359,9 +428,9 @@
           rune: function (v) { return sum(v.gaps) + ' = ?'; },
           ticks: false, labels: true,
           variants: [
-            V([N(3, 10), D(0.7)], [FLOE], [10]),
-            V([N(3, 2), D(0.5)], [FLOE, FLOE], [10], 10, 3.2),
-            V([N(27, 100), D(0.23)], tenths(5), [10], 0, 12),
+            V([N(3, 10), D(0.7)], [FLOE], [10], 0, 0, { dream: BOTH_TENTHS }),
+            V([N(3, 2), D(0.5)], [FLOE, FLOE], [10], 10, 3.2, { dream: BOTH_TENTHS }),
+            V([N(27, 100), D(0.23)], tenths(5), [10], 0, 12, { dream: BOTH_TENTHS }),
             V([N(1, 4), D(0.35, 20)], [HALF].concat(tenths(1)), [10], 20, 12),
             V([N(1, 8), D(0.375, 40)], [QUARTER, QUARTER], [10], 40, 12)
           ]

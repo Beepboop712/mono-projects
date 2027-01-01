@@ -338,7 +338,7 @@ const textOf = (v, beat, key) => words(v[key] || beat[key], v);
 
 // ---------- every field, every level ----------
 const KEYS = ['field', 'tiles', 'grid', 'plot', 'show', 'hide', 'tri', 'take', 'area', 'fence', 'most', 'rule', 'set', 'hush', 'ask', 'hint1', 'dream', 'ref', 'old'];
-const dens = H.densOn(7), longest = { ask: 0, hint1: 0, rune: 0, miss: 0, after: 0 }, reasons = {}, seen = new Set();
+const dens = H.densOn(7), reasons = {}, seen = new Set();
 const isLen = n => typeof n === 'number' && n > 0 && n <= MAX && Number.isInteger(n * 2);
 
 // Last year's plot, as the Great Field tells it: how far across and up it went, its beds and its fence.
@@ -471,7 +471,6 @@ function tryWrong(v, wrong, tag) {
   if (wrong.bedsOk) ok(res.bedsOk === true && /^The beds are right, but the fence/.test(said), label + ': the right beds with the wrong fence is not told as that');
   if (wrong.fenceOk) ok(res.fenceOk === true && /^The fence is right, but/.test(said), label + ': the right fence with the wrong beds is not told as that');
   plain(said, 40, 150, 'what is said after the miss', label, true);
-  longest.miss = Math.max(longest.miss, said.length);
   if (v.hush && res.hush) ok(!says(said, v[v.hush]), label + ': the miss gives away the number that was to be worked out');
   if (res.why === 'beds' && !res.hush) ok(says(said, res.beds) && says(said, res.need), label + ': the miss does not say how many beds there were and should be');
   if (res.why === 'fence' && !res.hush) ok(says(said, res.fence) && says(said, res.need), label + ': the miss does not say how long the fence was and should be');
@@ -644,8 +643,7 @@ dens.forEach(den => {
       plain(said.rune, 5, 32, 'the rune', tag, false);
       ok(/\{name\}/.test(said.hint1) && !/\{name\}/.test(said.rune), tag + ': the hint is not the hatchling\'s');
       ok(/\?/.test(said.rune), tag + ': the rune leaves nothing to find');
-      Object.keys(longest).forEach(k => { if (said[k]) longest[k] = Math.max(longest[k], said[k].length); });
-      plain(H.plotSight(new H.PlotModel(v)), 60, 180, 'what dragon sight says', tag, true);
+      plain(H.plotSight(new H.PlotModel(v)), 60, 150, 'what dragon sight says', tag, true);
       plain(H.plotTip(new H.PlotModel(v)), 20, 90, 'the tip', tag, true);
 
       /* every rectangle that could be wanted fits the field, suits the level, and can be added up from the tiles */
@@ -662,7 +660,7 @@ dens.forEach(den => {
       solving.rects += count.rects - laid[0]; solving.tiles += count.tiles - laid[1];
       ok(!wrongWith && m.mistakes === 0, tag + ': it cannot be sown by legal moves with no miss: ' + wrongWith);
       plain(after, 30, 150, 'what is said after', tag, true);
-      said.after = after; longest.after = Math.max(longest.after, after.length);
+      said.after = after;
       if (!err) {
         ok(says(after, m.beds()), tag + ': what is said after does not say how many beds are sown');
         if (v.fence != null && !v.most) ok(says(after, v.fence), tag + ': what is said after does not walk round the fence');

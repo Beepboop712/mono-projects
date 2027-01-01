@@ -1,15 +1,23 @@
-// Checks Cairn Moor, the isle of the Stack power: the rules of a row of cairns (js/cairn.js) and its six dens (js/moor.js).
-// Every den, beat and level is solved with legal moves only and without a miss. A plausible wrong answer is then
-// tried, must be counted as a miss for the right reason, and must be mended from where it stands. Each den's
-// numbers must force the idea it teaches, no cairn may need more than 12 stones, and no row more than 6 cairns.
-// Prints one summary line, with a FAIL line above it for each thing that is wrong, and exits with code 1 on any failure.
-// Run: node hatchling/test/check_moor.js
+// Checks Cairn Moor, the isle of the Stack power, without a browser: the rules of a row of cairns (js/cairn.js) and
+// the six dens that use them (js/moor.js).
+//   Every den, beat and level is solved by a solver that makes only moves the model allows, and never misses.
+//   Plausible wrong answers are then tried: each must be counted as one miss, for the right reason, with words a
+//   child can act on, and must be mended from where it stands, without starting again.
+//   A long run of free moves, some of them not allowed, must count no miss, lose no stone, and all be put back.
+//   Each den's numbers must force the idea it teaches: a mean cannot be read off one cairn, a row to put in order
+//   does not start in order, a spare pile cannot be counted out, and so on.
+//   No cairn may ever need more than 12 stones, and no row more than 6 cairns.
+//   What is asked, the hint, the rune and every other word a child will read must be there, must be plain, and must
+//   not give the answer away. The worked examples must be true, and have other numbers than the problems.
+// It prints a FAIL line for each thing that is wrong, then one summary line, and exits with code 1 on any failure.
+//   node hatchling/test/check_moor.js
 const fs = require('fs');
 const path = require('path');
 const dir = process.argv[2] || path.join(__dirname, '..');
 
 // The scripts check_logic.js loads, read out of that file so that the two lists cannot drift apart, then the two new ones.
-const KNOWN = ['util.js', 'frac.js', 'ring.js', 'ratio.js', 'balance.js', 'dens.js', 'wood.js', 'sand.js', 'jungle.js', 'terrain.js', 'music.js', 'shop.js', 'folk.js', 'cloud.js', 'ending.js', 'replay.js'];
+// KNOWN is that list as it stood when this was written, for a check_logic.js that cannot be read.
+const KNOWN = ['util.js', 'frac.js', 'ring.js', 'ratio.js', 'balance.js', 'dens.js', 'wood.js', 'sand.js', 'jungle.js', 'frost.js', 'isles.js', 'terrain.js', 'music.js', 'shop.js', 'folk.js', 'cloud.js', 'ending.js', 'replay.js'];
 function logicScripts() {
   try {
     const src = fs.readFileSync(path.join(dir, 'test', 'check_logic.js'), 'utf8');
@@ -31,6 +39,8 @@ if (!globalThis.H || !Array.isArray(globalThis.H.DENS) || !Array.isArray(globalT
 ['cairn.js', 'moor.js'].forEach(f => require(path.join(dir, 'js', f)));
 
 const H = globalThis.H, M = H.CairnModel, MAX = H.CAIRN.MAX, ROW = H.CAIRN.ROW, CAP = H.CAIRN.SUM;
+// One broken problem must not hide the others, or the summary line: what stops a part of the check is a failure of that part.
+const guarded = (what, fn) => { try { fn(); } catch (e) { ok(false, what + ': the check stopped early (' + (e && e.message) + ')'); } };
 const LONG = String.fromCharCode(8212);      // the long dash that no text of the game may hold, made here so that this file does not hold one
 const text = (t, v) => typeof t === 'function' ? t(v) : t;
 const sum = a => a.reduce((s, n) => s + n, 0);
@@ -133,10 +143,10 @@ function Run(v, tag) {
   };
   return me;
 }
-let wrongTried = 0, freeMoves = 0;
+let wrongTried = 0, freeMoves = 0, examples = 0;
 
 // ---------- the rules of a row of cairns ----------
-(function () {
+guarded('the rules of a row of cairns', function () {
   ok(MAX === 12 && ROW === 6, 'a cairn holds 12 stones at most and a row 6 cairns: the moor is built to that size');
   const g = { names: ['Top', 'Beck', 'Low'], h: [5, 1, 0], each: 2, moves: ['pile', 'lift'], spare: 3, fixed: [1], goal: 'graph', tally: [6, 2, 8], unit: 'sheep' };
   let m = new M(g), r;
@@ -156,6 +166,18 @@ let wrongTried = 0, freeMoves = 0;
   ok(r.why === 'tall' && r.i === 0 && same(r.wrong, [0, 2]) && m.mistakes === 2, 'the leftmost wrong cairn is named, and every wrong place is listed');
   for (let i = 0; i < 7; i++) m.apply('lift', 0, 2);
   ok(same(m.h, [0, 1, 5]) && m.trail.length === 5 && m.undo() && m.undo() && same(m.h, [2, 1, 3]) && m.trail.length === 3, 'a cairn gives only the stones it has, and each lift can be put back');
+  /* several stones as one move */
+  const many = new M({ names: ['A', 'B', 'C'], h: [7, 2, 0], moves: ['lift', 'pile'], spare: 5, goal: 'graph', tally: [4, 6, 4] });
+  ok(many.apply('lift', 0, 1, 3).ok && same(many.h, [4, 5, 0]) && many.apply('take', 2, 4).ok && same(many.h, [4, 5, 4]) && many.spare === 1 && many.trail.length === 2 && many.mistakes === 0, 'several stones can be lifted or taken as one move');
+  r = many.can('take', 1, 2);
+  ok(r.why === 'bare' && r.have === 1 && r.n === 2 && /only 1 stone left, so 2 cannot be taken/.test(H.cairnRefused(r)) && !many.apply('take', 1, 2).ok && many.spare === 1, 'the pile gives all the stones asked for, or none');
+  r = many.can('lift', 2, 1, 5);
+  ok(r.why === 'empty' && r.have === 4 && r.n === 5 && r.name === 'C' && /has only 4 stones, so 5 cannot be lifted/.test(H.cairnRefused(r)) && many.can('back', 2, 5).why === 'empty', 'a cairn gives all the stones asked for, or none');
+  ok(many.can('lift', 0, 1, 0).why === 'none' && many.can('lift', 0, 1, 1.5).why === 'none' && many.can('take', 0, -1).why === 'none' && many.can('take', 0, '2').why === 'none', 'a move carries a whole number of stones, and at least one');
+  ok(many.apply('take', 1).ok && many.built() && many.undo() && many.spare === 1 && many.undo() && same(many.h, [4, 5, 0]) && many.spare === 5 && many.undo() && same(many.h, [7, 2, 0]) && !many.undo(), 'a move of several stones is put back whole');
+  const tall = new M({ names: ['A', 'B'], h: [10, 6], moves: ['lift', 'pile'], spare: 4, goal: 'level' });
+  r = tall.can('lift', 1, 0, 3);
+  ok(r.why === 'full' && r.have === 10 && r.n === 3 && /taller than 12 stones/.test(H.cairnRefused(r)) && tall.can('take', 0, 3).why === 'full' && tall.apply('lift', 1, 0, 2).ok && same(tall.h, [12, 4]), 'stones that would take a cairn past ' + MAX + ' are refused together');
   const full = new M({ names: ['A', 'B'], h: [12, 3], moves: ['lift', 'pile'], spare: 2, goal: 'level' });
   ok(full.can('lift', 1, 0).why === 'full' && full.can('take', 0).why === 'full' && full.can('lift', 1, 0).name === 'A' && full.apply('lift', 0, 1).ok && /12 stones/.test(H.cairnRefused({ why: 'full', name: 'A' })), 'a cairn of ' + MAX + ' stones takes no more');
 
@@ -209,11 +231,11 @@ let wrongTried = 0, freeMoves = 0;
   ok(H.cairnNum(7) === '7' && H.cairnNum(0.5) === '½' && H.cairnNum(4.5) === '4½' && H.cairnGo(g) === 'That is the graph' && H.cairnGo(md) === 'That is my answer', 'numbers and the commit button are worded');
   ['same', 'empty', 'full', 'bare', 'fixed', 'big', 'blank'].forEach(w => ok(sentence(H.cairnRefused({ why: w, name: 'Top', i: 0 }), 25, 150), 'the refusal "' + w + '" has nothing to say'));
   ok(H.cairnRefused({ why: 'none' }) === '' && H.cairnRefused({ why: 'done' }) === '', 'a move that is not on offer has no words');
-})();
+});
 
 // ---------- Cairn Moor: every den, every beat, every level ----------
 let variants = 0;
-(function () {
+guarded('the dens of Cairn Moor', function () {
   const dens = H.densOn(8), seen = new Set();
   ok(dens.length === 6 && dens.map(d => d.id).join() === 'stack1,stack2,stack3,stack4,stack5,stackElder' && dens[5].kind === 'elder' && dens.slice(0, 5).every(d => d.kind === 'den') && dens.every(d => d.power === 'stack' && d.isle === 8), 'Cairn Moor has five rows of cairns and the Great Cairns');
   ok(H.densOn(8, 'den').every((d, k) => d.slot === k) && dens.every(d => d.name && d.skill && sentence(d.detail, 30, 130) && /^Grades? \d/.test(d.grade) && d.claws >= 1 && d.claws <= 3) && new Set(dens.map(d => d.name)).size === 6, 'every den has a place, a name and something it teaches');
@@ -224,7 +246,7 @@ let variants = 0;
     den.beats.forEach((beat, bi) => {
       ok(beat.variants.length === H.LEVELS && H.LEVELS === 5, den.id + ' beat ' + (bi + 1) + ': one variant for each level');
       ok(beat.ask && beat.hint1 && beat.rune, den.id + ' beat ' + (bi + 1) + ': it needs words to ask with, a hint and a rune');
-      beat.variants.forEach((v, level) => {
+      beat.variants.forEach((v, level) => guarded(den.id + ' beat ' + (bi + 1) + ' level ' + (level + 1), () => {
         const tag = den.id + ' beat ' + (bi + 1) + ' level ' + (level + 1), e = per(v), n = v.h.length, moves = v.moves || [], s = asc(v.h), all = sum(v.h);
         const on = k => moves.indexOf(k) >= 0, elder = den.id === 'stackElder';
         variants++; widestSeen = Math.max(widestSeen, n);
@@ -245,7 +267,8 @@ let variants = 0;
 
         /* what each level may ask for */
         ok((level <= 2) === !!v.words, tag + ': levels 1 to 3 speak in plain words, and only they');
-        if (level === 0) ok(n <= 5 && Math.max.apply(null, v.h) <= 9 && e === (den.id === 'stack3' ? 2 : 1), tag + ': level 1 has up to five cairns of up to nine stones, one stone for 1 (for 2 in the den of scaled stones)');
+        if (level === 0) ok(n <= 5 && Math.max.apply(null, v.h.concat(v.tally ? wanted(v) : [])) <= 9 && e === (den.id === 'stack3' ? 2 : 1), tag + ': level 1 has up to five cairns of up to nine stones, one stone for 1 (for 2 in the den of scaled stones)');
+        if (den.id === 'stack3') ok(e === [2, 5, 10, 20, 50][level], tag + ': in Peat Cutters\' Cairns a stone stands for 2, 5 and 10 at levels 1 to 3, then for 20 and 50');
         if (level === 1) ok(n <= 5 && [1, 2, 5].indexOf(e) >= 0, tag + ': level 2 has up to five cairns, and a stone stands for 1, 2 or 5');
         if (level === 2) ok([1, 2, 5, 10].indexOf(e) >= 0, tag + ': at level 3 a stone stands for 1, 2, 5 or 10');
         if (v.tiles) ok(v.tiles.every(t => t === 0.5 || (Number.isInteger(t) && t >= 1)) && new Set(v.tiles).size === v.tiles.length && v.tiles.length >= 3 && v.tiles.length <= 4 && (level === 4 || v.tiles.indexOf(0.5) < 0) && (level > 0 || v.tiles.join() === '1,2,5'), tag + ': the number tiles do not suit the level');
@@ -313,7 +336,7 @@ let variants = 0;
             ok(level <= 2 ? v.clue.all === sum(v.tally) : (level === 3 ? same(v.clue.meanOf, v.fixed) && v.tally[c] * (n - 1) === sum(v.tally) - v.tally[c] : v.clue.mean * n === sum(v.tally)), tag + ': the clue does not lead to the fallen cairn');
             ok(v.h.indexOf(want[c]) < 0 && (v.clue.mean == null || (v.clue.mean !== v.tally[c] && Number.isInteger(v.clue.mean))), tag + ': the fallen cairn can be copied from one that stands, or from the mean');
           }
-          ok(v.clue ? H.cairnSight(v) === 'total' : H.cairnSight(v) === 'heights', tag + ': dragon sight shows the wrong thing for a graph');
+          ok(H.cairnSight(v) === (v.clue && v.fixed ? 'total' : 'heights'), tag + ': dragon sight shows the total for one cairn built from a clue, and the heights for any other graph');
         } else if (v.goal === 'level') {
           ok(all % n === 0 && all / n >= 1 && s[0] !== s[n - 1], tag + ': the cairns must share out whole, and must not start level');
           ok(v.h.indexOf(all / n) < 0, tag + ': the fair share can be read off one cairn');
@@ -419,30 +442,33 @@ let variants = 0;
         /* trying things out is free: a long run of moves, some of them not allowed, counts no miss, loses no stone, and can all be put back */
         (function () {
           const rnd = H.rng(8000 + variants), t = new M(v), state = () => JSON.stringify([t.h, t.who, t.spare]), start = state(), stonesAll = all + (v.spare || 0);
-          const opposite = { lift: (a, b) => ['lift', b, a], take: a => ['back', a], back: a => ['take', a], swap: (a, b) => ['swap', a, b] };
           let made = 0, good = '', first = null;
           for (let i = 0; i < 240 && !good; i++) {
-            const kind = ['lift', 'take', 'back', 'swap', 'tile'][Math.floor(rnd() * 5)], b = Math.floor(rnd() * n);
+            const kind = ['lift', 'take', 'back', 'swap', 'tile'][Math.floor(rnd() * 5)], b = Math.floor(rnd() * n), count = 1 + Math.floor(rnd() * 3);
             const a = kind === 'tile' ? (v.tiles || [1])[Math.floor(rnd() * (v.tiles || [1]).length)] : Math.floor(rnd() * (n + 2)) - 1;       // now and then a cairn that is not there
-            const before = state(), tilesBefore = t.tiles.length, trailBefore = t.trail.length, can = t.can(kind, a, b), res = t.apply(kind, a, b);
+            const args = kind === 'lift' ? [a, b, count] : (kind === 'swap' ? [a, b] : (kind === 'tile' ? [a] : [a, count]));
+            const back = kind === 'lift' ? ['lift', b, a, count] : (kind === 'swap' ? ['swap', a, b] : [kind === 'take' ? 'back' : 'take', a, count]);
+            const before = state(), tilesBefore = t.tiles.length, trailBefore = t.trail.length, can = t.can(kind, args[0], args[1], args[2]), res = t.apply(kind, args[0], args[1], args[2]);
             if (can.ok !== res.ok || can.why !== res.why) good = 'can and apply do not agree about ' + kind;
             else if (!res.ok) { if (state() !== before || t.tiles.length !== tilesBefore || t.trail.length !== trailBefore || !res.why) good = 'a refused ' + kind + ' changed something'; }
             else if (kind === 'tile') { if (t.tiles.length !== tilesBefore + 1 || state() !== before || !t.untile() || t.tiles.length !== tilesBefore || !t.apply('tile', a).ok) good = 'a tile does not come and go as it should'; else made++; }
             else {
-              const was = JSON.parse(before), op = opposite[kind](a, b);
+              const was = JSON.parse(before), moved = kind === 'swap' ? 0 : count;
               if (kind === 'swap' && (t.h[a] !== was[0][b] || t.who[a] !== was[1][b] || t.h[b] !== was[0][a] || t.who[b] !== was[1][a])) good = 'a swap did not carry a cairn and its plate across';
+              else if (kind !== 'swap' && (res.n !== count || Math.abs(t.h[a] - was[0][a]) !== count || (kind === 'lift' ? t.h[b] - was[0][b] !== count : Math.abs(t.spare - was[2]) !== count))) good = 'a ' + kind + ' of ' + count + ' moved some other number of stones';
               else if (sum(t.h) + t.spare !== stonesAll || t.spare < 0 || t.h.some(x => x < 0 || x > MAX)) good = 'a ' + kind + ' lost a stone, found one, or built a cairn too tall';
               else if (asc(t.who).join() !== v.h.map((x, k) => k).join() || (v.fixed || []).some(c => t.h[t.who.indexOf(c)] !== v.h[c])) good = 'a ' + kind + ' lost a plate or changed a finished cairn';
-              else if (!t.apply(op[0], op[1], op[2]).ok || state() !== before) good = 'the opposite of a ' + kind + ' does not put it back';
-              else if (!t.apply(kind, a, b).ok) good = 'a ' + kind + ' could not be made again';
-              else { made += 3; first = first || [kind, a, b]; }
+              else if (t.trail.length !== trailBefore + 1 || !t.undo() || state() !== before || t.trail.length !== trailBefore) good = 'a ' + kind + ' of ' + moved + ' is not put back whole';
+              else if (!t.apply(kind, args[0], args[1], args[2]).ok || !t.apply(back[0], back[1], back[2], back[3]).ok || state() !== before) good = 'the opposite of a ' + kind + ' does not put it back';
+              else if (!t.apply(kind, args[0], args[1], args[2]).ok) good = 'a ' + kind + ' could not be made again';
+              else { made += 3; first = first || [kind].concat(args); }
             }
           }
           ok(!good && t.mistakes === 0 && !t.solved, tag + ': a run of free moves broke a rule: ' + good);
           ok(made >= 6 && !!first === moves.length > 0, tag + ': a run of free moves found almost nothing it was allowed to do (' + made + ')');
           for (let g = 0; g < 400 && t.undo(); g++);
           ok(state() === start && t.trail.length === 0 && !t.undo(), tag + ': putting back every move does not lead back to the start');
-          if (first) t.apply(first[0], first[1], first[2]);
+          if (first) t.apply(first[0], first[1], first[2], first[3]);
           const touched = !first || (state() !== start && t.trail.length === 1);
           t.reset();
           ok(touched && state() === start && t.tiles.length === 0 && t.trail.length === 0 && t.mistakes === 0, tag + ': starting again does not set the cairns out as they began');
@@ -494,56 +520,79 @@ let variants = 0;
         /* every refusal this problem can meet has something to say */
         const t = new M(v), tries = [['lift', 0, 0], ['lift', 0, 1], ['lift', 1, 0], ['take', 0], ['take', n - 1], ['back', 0], ['back', n - 1], ['swap', 0, 0], ['swap', 0, 1], ['tile', 1]];
         tries.forEach(mv => { const r = t.can(mv[0], mv[1], mv[2]); if (!r.ok && r.why !== 'none') ok(sentence(H.cairnRefused(r), 25, 150) && /Nothing changes\.$|first\.$/.test(H.cairnRefused(r)), tag + ': the refusal "' + r.why + '" has nothing to say'); });
-      });
+      }));
     });
 
-    /* worked examples: other numbers than the den's own, three pictures each, and true */
-    const needsWords = den.id === 'stack4' || den.id === 'stack5' || den.id === 'stackElder';
-    ok(!!den.dreamsWords === needsWords, den.id + ': worked examples in plain words go with the dens that name the mean, the median or the range, and only with them');
+    /* worked examples: two sets for each den, one example for each beat, three pictures each, with other numbers
+       than the den's own problems, and true by this file's own arithmetic */
+    const named = den.id === 'stack4' || den.id === 'stack5' || den.id === 'stackElder';
+    ok(Array.isArray(den.dreams) && Array.isArray(den.dreamsWords), den.id + ': a den needs worked examples for levels 4 and 5, and plainer ones for levels 1 to 3');
     [den.dreams, den.dreamsWords].forEach((dreams, wordsOnly) => {
-      if (!dreams) return;
-      ok(Array.isArray(dreams) && dreams.length === den.beats.length, den.id + ': one worked example for each beat');
-      dreams.forEach((frames, k) => {
-        const tag = den.id + ' example ' + (k + 1) + (wordsOnly ? ' in plain words' : ''), first = frames[0].cairns, last = frames[frames.length - 1].cairns;
+      if (!Array.isArray(dreams)) return;
+      ok(dreams.length === den.beats.length, den.id + ': one worked example for each beat');
+      dreams.forEach((frames, k) => guarded(den.id + ' example ' + (k + 1) + (wordsOnly ? ' in plain words' : ''), () => {
+        const tag = den.id + ' example ' + (k + 1) + (wordsOnly ? ' in plain words' : ''), first = frames[0].cairns, last = frames[frames.length - 1].cairns, e = first.each || 1;
+        examples++;
         ok(frames.length === 3 && !first.op && first.done == null && last.done != null, tag + ': three pictures, ending with the answer');
         frames.forEach(f => {
           const p = f.cairns;
           ok(sentence(f.text, 25, 170), tag + ': a picture\'s words are too long or not plain (' + f.text.length + ')');
           ok(p && p.names.length === p.h.length && p.h.length >= 2 && p.h.length <= ROW && p.h.every(x => Number.isInteger(x) && x >= 0 && x <= MAX) && new Set(p.names).size === p.names.length, tag + ': a picture is not a row of cairns');
-          ok(p.names.slice().sort().join() === first.names.slice().sort().join() && (p.each || 1) === (first.each || 1) && same(p.tally || 0, first.tally || 0), tag + ': the cairns, the scale or the tally change between pictures');
-          ok(p.h.concat(p.tally || [], [p.done]).some(x => typeof x === 'number' && x > 1 && holds(f.text, x)) || /\d/.test(f.text), tag + ': a picture\'s words do not name its numbers');
+          ok(p.names.slice().sort().join() === first.names.slice().sort().join() && (p.each || 1) === e && same(p.tally || 0, first.tally || 0), tag + ': the cairns, the scale or the tally change between pictures');
+          ok(p.h.concat(p.h.map(x => x * e), p.tally || [], [p.done, p.h.length]).some(x => typeof x === 'number' && x > 0 && holds(f.text, x)), tag + ': a picture\'s words name none of its numbers');
           if (wordsOnly) ok(!NAMED.test(f.text), tag + ': plain words name the mean, the median or the range');
           if (p.mark) ok(p.mark.every(i => Number.isInteger(i) && i >= 0 && i < p.h.length), tag + ': a picture picks out a cairn that is not there');
+          ok(Object.keys(p).every(key => ['names', 'h', 'each', 'tally', 'spare', 'op', 'done', 'mark'].indexOf(key) >= 0), tag + ': a picture carries something the shape of a picture does not know');
         });
-        if (!wordsOnly && needsWords) ok(frames.some(f => NAMED.test(f.text)), tag + ': the example for levels 4 and 5 never names what it finds');
+        if (!wordsOnly && named) ok(frames.some(f => NAMED.test(f.text)), tag + ': the example for levels 4 and 5 never names what it finds');
+        if (!named) ok(wordsOnly ? e === (den.id === 'stack3' ? (k === 0 ? 5 : 2) : 1) : e > 1 && holds(frames[0].text, e), tag + ': the plain examples have the gentlest stones, and those for levels 4 and 5 have scaled ones, said in the first picture');
+
         /* true to the rules: a graph ends as its tally, stones that are moved are all still there, and cairns that swap keep their stones */
-        const e = first.each || 1, stones = p => sum(p.h) + (p.spare || 0), byName = p => JSON.stringify(p.names.map((nm, i) => [nm, p.h[i]]).sort());
+        const stones = p => sum(p.h) + (p.spare || 0), byName = p => JSON.stringify(p.names.map((nm, i) => [nm, p.h[i]]).sort());
         if (first.tally) {
           const gone = first.tally.indexOf(null);
           ok(last.h.every((x, i) => first.tally[i] == null || x * e === first.tally[i]), tag + ': the last picture does not match its tally');
-          ok(gone < 0 || (last.done === last.h[gone] * e && first.h[gone] === 0), tag + ': the fallen cairn of the example is not the answer it gives');
+          ok(gone < 0 ? last.done === 'the graph' : last.done === last.h[gone] * e && first.h[gone] !== last.h[gone], tag + ': the example does not end with the graph, or with the number of its hidden line');
         } else if (same(asc(first.h), asc(last.h))) {
           ok(frames.every(f => byName(f.cairns) === byName(first)), tag + ': a cairn changes height as it changes places');
           if (!same(first.h, last.h)) ok(same(last.h, asc(last.h)), tag + ': cairns that were moved do not end in order');
         } else ok(frames.every(f => stones(f.cairns) === stones(first)) && last.h.every(x => x === last.h[0]), tag + ': stones come or go while cairns are levelled, or the cairns do not end level');
-        /* the answer of the example, by the test's own arithmetic */
-        const fake = { h: first.h, each: first.each }, want = { stack2: [7, 4], stack3: [20], stack4: wordsOnly ? [4, 4] : [4, 3.5], stack5: wordsOnly ? [5, 6] : [5, 6] }[den.id];
-        if (den.id === 'stack2') ok(last.done === (k === 0 ? expected(Object.assign({ find: { what: 'most' } }, fake)) : expected(Object.assign({ find: { what: 'more', a: [0], b: [1] } }, fake))) && last.done === want[k], tag + ': the example gives the wrong answer');
-        if (den.id === 'stack3' && k === 0) ok(last.done === expected(Object.assign({ find: { what: 'sum', of: [1] } }, fake)) && last.done === want[0], tag + ': the example gives the wrong answer');
-        if (den.id === 'stack4') ok(H.cairnNum(expected(Object.assign({ find: { what: 'mean' } }, fake))) === String(last.done) && expected(Object.assign({ find: { what: 'mean' } }, fake)) === want[k], tag + ': the example gives the wrong fair share');
-        if (den.id === 'stack5') ok(last.done === expected(Object.assign({ find: { what: k === 0 ? 'median' : 'range' } }, fake)) && last.done === want[k], tag + ': the example gives the wrong answer');
-        if (den.id === 'stackElder' && k > 0) ok(last.done === expected(Object.assign({ find: { what: k === 1 ? 'median' : 'mean' } }, fake)), tag + ': the example gives the wrong answer');
-        if (den.id === 'stackElder' && k === 2) ok(same(first.h, asc(dreams[1][0].cairns.h)) && first.h[first.h.length - 1] >= 2 * first.h[first.h.length - 2], tag + ': the last example is not the row of the one before, with its tall cairn');
-        ok(holds(frames[2].text, typeof last.done === 'number' ? last.done : (first.tally ? first.tally.filter(x => x != null)[0] : 0)) || String(last.done).indexOf('½') >= 0 && frames[2].text.indexOf(String(last.done)) >= 0, tag + ': the last picture\'s words do not give its answer');
-        /* other numbers than the problems it helps with */
-        const shown = p => asc(p.tally ? p.tally.filter((x, i) => x != null && (p.hide || []).indexOf(i) < 0) : p.h);      // the numbers a problem is made of
-        den.beats.forEach(beat => beat.variants.forEach(v => ok(!!v.tally !== !!first.tally || !same(shown(v), shown(first)), tag + ': it is one of the den\'s own problems')));
-      });
+
+        /* the answer each example gives, worked out here from its first picture */
+        const ask = (what, more) => expected(Object.assign({ h: first.h, each: first.each, find: Object.assign({ what: what }, more || {}) }));
+        const QUESTIONS = {
+          stack1: [[null, null], [null, null]],
+          stack2: [[() => ask('range'), () => ask('more', { a: [0, 1], b: [2] })], [() => ask('most'), () => ask('more', { a: [0], b: [1] })]],
+          stack3: [[() => ask('more', { a: [1], b: [0] }), null], [() => ask('sum', { of: [1] }), null]],
+          stack4: [[() => ask('mean'), () => ask('mean')], [() => ask('mean'), () => ask('mean')]],
+          stack5: [[() => ask('median'), () => ask('range')], [() => ask('median'), () => ask('range')]],
+          stackElder: [[null, () => ask('median'), () => ask('mean')], [null, () => ask('median'), () => ask('mean')]]
+        };
+        const q = QUESTIONS[den.id][wordsOnly][k], right = q ? q() : null;
+        if (q) ok(String(last.done) === H.cairnNum(right) && frames[2].text.indexOf(H.cairnNum(right)) >= 0 && right > 0, tag + ': the example gives ' + last.done + ', and the answer is ' + H.cairnNum(right));
+        else ok(!!first.tally, tag + ': an example with no number to find must be a graph to build');
+        if (den.id === 'stackElder' && k === 0) {
+          const gone = first.tally.indexOf(null), standing = first.tally.filter(x => x != null), said = frames.map(f => f.text).join(' ');
+          ok(wordsOnly ? holds(said, sum(standing) + last.done) && /in all/.test(said) : (sum(standing) + last.done) % first.h.length === 0 && holds(said, (sum(standing) + last.done) / first.h.length), tag + ': the fallen cairn of the example does not follow from its clue');
+          ok(gone === first.h.length - 1 && first.h[gone] === 0, tag + ': the fallen cairn of the example is not the last one, bare to begin with');
+        }
+        if (den.id === 'stack1' && k === 1 && !wordsOnly) ok(first.tally.indexOf(null) >= 0 && holds(frames[0].text, sum(first.tally.filter(x => x != null)) + last.done), tag + ': the example for levels 4 and 5 has no worn line found from the number in all');
+        if (den.id === 'stackElder' && k === 2) ok(same(first.h, asc(dreams[1][0].cairns.h)) && first.h[first.h.length - 1] >= 2 * first.h[first.h.length - 2] && ask('mean') > ask('median'), tag + ': the last example is not the row of the one before, with its tall cairn');
+        if (den.id === 'stack4' && !wordsOnly) ok(k === 0 ? Number.isInteger(ask('mean')) : !Number.isInteger(ask('mean')), tag + ': the examples for levels 4 and 5 show a mean that comes out whole, then one that ends in a half');
+
+        /* other numbers than the problems it helps with: no problem of the den is made of the same numbers,
+           and no scaled line of an example's tally is a line of a problem at the same scale, which would build that cairn for the child */
+        const made = p => asc(p.tally ? p.tally.filter((x, i) => x != null && (p.hide || []).indexOf(i) < 0) : p.h);
+        den.beats.forEach(beat => beat.variants.forEach((v, level) => {
+          ok(!!v.tally !== !!first.tally || !same(made(v), made(first)), tag + ': it is one of the den\'s own problems (level ' + (level + 1) + ')');
+          if (first.tally && v.tally && e > 1 && per(v) === e) ok(!first.tally.some(x => x != null && v.tally.indexOf(x) >= 0), tag + ': a line of its tally is a line of a problem at the same scale (level ' + (level + 1) + ')');
+        }));
+      }));
     });
     /* the example a child is shown is the one that suits the words of their level */
     den.beats.forEach((beat, bi) => beat.variants.forEach((v, level) => {
-      const frames = ((v.words && den.dreamsWords) || den.dreams)[bi];
-      ok(!!frames && (!v.words || !frames.some(f => NAMED.test(f.text))), den.id + ' beat ' + (bi + 1) + ' level ' + (level + 1) + ': the example shown names the mean, the median or the range below level 4');
+      const frames = ((v.words && den.dreamsWords) || den.dreams || [])[bi];
+      ok(!!frames && (!v.words || !frames.some(f => NAMED.test(f.text))) && (frames === (den.dreamsWords || [])[bi]) === (level <= 2), den.id + ' beat ' + (bi + 1) + ' level ' + (level + 1) + ': the example shown does not suit the level');
     }));
   });
 
@@ -553,12 +602,12 @@ let variants = 0;
   /* the fields every isle's own data file gives: the first isles are set out in dens.js, and whatever else is said of an isle is added elsewhere */
   ok(['name', 'power', 'line', 'did'].every(k => typeof isle[k] === 'string' && isle[k].length > 3 && typeof H.ISLE_TEXT[0][k] === 'string'), 'the entry for Cairn Moor has not the fields the other isles have');
   ok(sentence(isle.line + ', with the ' + isle.power + ' power.', 40, 90) && /^[a-z]+( [a-z]+)?$/.test(isle.did), 'the journal line or the word for what was done will not read well where the game uses them');
-})();
+});
 
 // ---------- nothing in the three new files holds an em dash ----------
 ['js/cairn.js', 'js/moor.js', 'test/check_moor.js'].forEach(f => ok(fs.readFileSync(path.join(dir, f), 'utf8').indexOf(LONG) < 0, f + ' holds an em dash'));
 
 console.log('Cairn Moor: 6 dens, ' + variants + ' variants, each solved with legal moves only and no miss | ' + wrongTried + ' plausible wrong answers missed for the right reason and mended | ' +
-  movesMade + ' moves in all, at most ' + mostMoves + ' for one | ' + freeMoves + ' free moves tried and put back | tallest cairn ' + tallestSeen + ' of ' + MAX + ' stones, widest row ' + widestSeen + ' of ' + ROW + ' cairns | ' +
+  movesMade + ' moves in all, at most ' + mostMoves + ' for one | ' + freeMoves + ' free moves tried and put back | ' + examples + ' worked examples true to their numbers | tallest cairn ' + tallestSeen + ' of ' + MAX + ' stones, widest row ' + widestSeen + ' of ' + ROW + ' cairns | ' +
   (fails ? fails + ' CHECKS FAILED' : 'all moor checks passed') + (unloaded.length ? ' (left to check_logic.js: ' + unloaded.map(f => 'js/' + f).join(', ') + ' did not load)' : ''));
 process.exit(fails ? 1 : 0);

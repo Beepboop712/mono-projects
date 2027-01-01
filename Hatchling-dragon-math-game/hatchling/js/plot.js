@@ -59,11 +59,11 @@
    A rectangle that has been sown stays sown: only rectangles that can still be followed to the end are accepted,
    so nothing sown ever has to be taken back.
 
-   Dragon sight (the second hint) draws the bed lines over the whole field, and counts the beds along both
+   Dragon sight (the second hint) draws the bed lines over the whole field, and numbers the beds along both
    sides of the outline as it changes, and along the sides of a marked plot: 1, 2, 3 and so on, bed by bed.
    That is all it does. It does not say how many beds the outline holds, or how long its fence is: with the
    lines drawn, both can be counted, and the counting is left to the child. For a plot with three corners it
-   also draws the other half of the rectangle, so that the half can be seen for what it is. H.plotSight has
+   also draws the whole rectangle round it, so that the half can be seen for what it is. H.plotSight has
    the words.
 
    For whoever builds the field and its bench:
@@ -87,7 +87,8 @@
    - The bench has a row of tiles for across and a row for up, both from v.tiles (H.plotNum writes ½), and
      beside each row a button that takes its last number back: m.add('w', 5), m.undo('w'), m.add('h', 2),
      m.undo('h'). H.plotSum(m.sum.w) writes how a side was added up. Grey out the row of a side that is
-     laid out, and any tile for which m.can(side, tile) is not ok.
+     laid out (it has no sum: write its length, m.w or m.h), and any tile for which m.can(side, tile) is
+     not ok.
    - One button sows: m.sow(). It reads Sow, or Take away while m.taking is true. Give it no key of its
      own, for a stray press would cost a miss. Enable it when m.ready().
    - Start again is m.reset(): it takes back everything sown in this problem, and keeps the misses.
@@ -495,7 +496,11 @@
     beds = m.beds(); fence = 2 * (w + h);
     round = n(w) + ' + ' + n(h) + ' + ' + n(w) + ' + ' + n(h) + ' = ' + n(fence);
     if (v.tri) return 'The whole rectangle would hold ' + n(w) + ' × ' + n(h) + ' = ' + n(w * h) + ' beds. The plot is half of it: ' + H.plotBeds(beds) + '.';
-    if (v.most) return 'This plot holds ' + n(w) + ' × ' + n(h) + ' = ' + n(beds) + ' beds. No plot that this fence can go round here holds more.' + (w === h ? ' The biggest is a square.' : ' The more alike the two sides, the more beds.');
+    if (v.most) {
+      return 'This plot holds ' + n(w) + ' × ' + n(h) + ' = ' + n(beds) + ' beds. ' + (w === h ? 'No plot inside this fence holds more: the biggest is a square.' :
+        (w === v.field[0] || h === v.field[1] ? 'The wall stops the square, and no plot that fits inside this fence holds more.' :
+          'No plot that the tiles can make inside this fence holds more. The more alike the two sides, the more beds.'));
+    }
     if (v.area != null && v.fence != null) return rows(h) + ' of ' + n(w) + ' hold ' + H.plotBeds(beds) + ', and the fence is ' + round + '. Both are right.';
     if (v.fence != null) return 'Walk all the way round: ' + round + '. The fence fits, and the plot holds ' + H.plotBeds(beds) + '.';
     if (v.area != null) return rows(h) + ' of ' + H.plotBeds(w) + ' hold ' + H.plotBeds(beds) + ': ' + n(beds) + ' ÷ ' + n(m.fixed === 'h' ? h : w) + ' = ' + n(m.fixed === 'h' ? w : h) + '.';
@@ -503,13 +508,15 @@
   };
   /* What dragon sight says. What it shows is set out at the top of this file. */
   H.plotSight = function (m) {
-    var v = m.v, lead = 'Dragon sight! The bed lines show, and the beds are counted along both sides of your rectangle. ';
-    if (v.tri) return lead + 'The other half of the rectangle shows too: the plot is half of the whole.';
-    if (v.take) return lead + 'Count the sides of the whole rectangle, and then the sides of the pond.';
-    if (v.plot) return lead + (v.hide ? 'Count the beds in one row, then count the rows.' : 'Count along the sides of the marked plot as well.');
-    if (v.fence != null && v.area == null) return lead + 'Every bed along an edge takes one length of fence. Count all the way round.';
-    if (v.fence != null) return lead + 'Count the beds inside, then count the fence all the way round.';
-    return lead + 'Count the beds in one row, then count the rows.';
+    var v = m.v, lead = 'Dragon sight! The bed lines show, with the beds numbered along ', half = ' The plot is half of the rectangle drawn round it.';
+    if (v.take) return lead + 'the whole plot, the pond and your rectangle. Match the whole first, then the pond.';
+    if (v.plot && !v.hide) return lead + 'the marked plot and your rectangle.' + (v.tri ? half : (v.plot.length > 1 ? ' Read off the sides of each piece.' : ' Make the numbers match.'));
+    lead += 'your rectangle as it grows.';
+    if (v.tri) return lead + half;
+    if (v.most) return lead + ' Count the beds inside it: a fatter plot holds more.';
+    if (v.fence != null && v.area == null) return lead + ' Count the fence all the way round, bed by bed.';
+    if (v.fence != null) return lead + ' Count the beds inside it, then the fence all the way round.';
+    return lead + ' Count the beds in one row, then count the rows.';
   };
   /* A line for under the den's name: what to do next. */
   H.plotTip = function (m) {

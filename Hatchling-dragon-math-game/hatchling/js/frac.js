@@ -185,9 +185,10 @@
     return q;
   }
 
-  /* The runs of equal parts a piece is made of, from its left end to its right: each [n, d] is n parts of size d.
-     A plank or a chain is one run. A joined piece of ice has a run for every piece that went into it, however
-     many joins ago: 0.3 joined to 0.45 is [[3, 10], [45, 100]], three tenths and then 45 hundredths. */
+  /* The runs of equal parts a piece is made of, from its left end to its right. Each run is [n, d], read as a
+     piece's own n and d are: n parts, each 1/d of a floe. A plank or a chain is one run. A joined piece of ice has
+     a run for every piece that went into it, however many joins ago: 0.3 joined to 0.45 is [[3, 10], [45, 100]],
+     three tenths and then 45 hundredths. */
   PuzzleModel.prototype.segs = function (p) {
     var out = [];
     (function walk(q) { if (q.parts) q.parts.forEach(walk); else out.push([q.n, q.d]); })(p);

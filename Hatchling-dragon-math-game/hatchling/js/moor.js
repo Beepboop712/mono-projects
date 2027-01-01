@@ -9,16 +9,23 @@
      1  up to five cairns of up to nine stones, and one stone stands for 1. Every question takes one step. The only
         scaled stones at this level are in Peat Cutters' Cairns, whose whole skill they are, and there a stone
         stands for 2. Fair shares are made by levelling, and the middle one is found among three cairns.
-     2  scaled stones: one stone stands for 2 or for 5. Four or five cairns are levelled or put in order.
-     3  bigger sets, up to six cairns of up to twelve stones, a stone for 5 or 10, and questions in two steps:
+     2  scaled stones: one stone stands for 2 or for 5. Three to five cairns are levelled or put in order.
+     3  bigger sets, up to six cairns of up to twelve stones, a stone for 2, 5 or 10, and questions in two steps:
         a line of the tally worn away, two cairns against a third, a fair share that is named as a number.
      4  the mean of three to five whole numbers, and the median of an odd row, both called by their names, and the
-        range with them. The scales stop being friendly: 3, 4 and 20.
+        range with them. The scales stop being friendly: 3, 4 and 20 turn up beside 10.
      5  a mean that does not come out whole (it ends in a half), the median of an even row (halfway between the two
         middle cairns), and a missing cairn found from a mean. Scales of 20, 25 and 50.
+   Where a den's skill is too old for the lower levels, they get a simpler problem of the same kind: cairns to
+   level in place of a mean to name, the middle of three or five cairns in place of a median, a fallen cairn
+   found from the number in all in place of one found from a mean.
    At levels 1 to 3 the mean is called a fair share and the median the middle one, and nothing is said of the
    range: those variants carry words. The shape of a variant is set out in cairn.js.
    The checks in test/check_moor.js solve every one.
+
+   Every den has two sets of worked examples, one for each beat in each set: dreamsWords for the variants that carry
+   words (levels 1 to 3), in plain words and with the gentlest numbers, and dreams for levels 4 and 5, with the
+   names, the scales and the second step those levels ask for.
 
    A picture for a worked example is { names, h, each, tally, spare, op, done, mark }: the cairns as they stand,
    what one stone stands for, the tally board if there is one (null for a line that is hidden), stones left lying
@@ -42,6 +49,7 @@
     var v = { names: names.slice(0, h.length), h: h, moves: [] }, k;
     if (lv <= 3) v.words = true;
     for (k in more) if (more[k] != null) v[k] = more[k];
+    if (v.tiles) v.tiles = v.tiles.slice();        // every variant has tiles of its own
     return v;
   }
   /* A graph to build from a tally, with the spare pile to build it from. */
@@ -196,8 +204,8 @@
             build(1, FOLDS, [4, 2, 5], [0, 0, 0], 14, 1, 'sheep'),
             build(2, FOLDS, [6, 10, 4, 8], [0, 0, 0, 0], 18, 2, 'sheep'),
             build(3, FOLDS, [15, 40, 25, 10, 30], [0, 0, 0, 0, 0], 28, 5, 'sheep'),
-            build(4, FOLDS, [12, 28, 8, 36, 20], [0, 0, 0, 0, 0], 30, 4, 'sheep'),
-            build(5, FOLDS, [75, 150, 50, 275, 125, 200], [0, 0, 0, 0, 0, 0], 40, 25, 'sheep')
+            build(4, FOLDS, [12, 28, 8, 32, 20], [0, 0, 0, 0, 0], 28, 4, 'sheep'),
+            build(5, FOLDS, [50, 150, 25, 225, 75, 100], [0, 0, 0, 0, 0, 0], 28, 25, 'sheep')
           ]
         },
         {
@@ -217,6 +225,15 @@
         }
       ],
       dreams: [[
+        { text: 'Picture another tally: Top 16, Beck 4, Low 24. Read the key first: each stone stands for 4 sheep. No cairn is built yet.', cairns: C(['Top', 'Beck', 'Low'], [0, 0, 0], { each: 4, tally: [16, 4, 24] }) },
+        { text: 'Count in 4s up to 16: 4, 8, 12, 16. That is 4 counts, so the Top cairn needs 4 stones, not 16.', cairns: C(['Top', 'Beck', 'Low'], [4, 0, 0], { each: 4, tally: [16, 4, 24], op: '+4' }) },
+        { text: 'The Beck cairn needs 1 stone, and the Low cairn 6, because 6 counts of 4 make 24. The graph says 16, 4 and 24.', cairns: C(['Top', 'Beck', 'Low'], [4, 1, 6], { each: 4, tally: [16, 4, 24], op: '+1 +6', done: 'the graph' }) }
+      ], [
+        { text: 'Picture a tally with a worn line: Top 12, Beck ?, Low 18, and 51 sheep in all. Each stone stands for 3 sheep.', cairns: C(['Top', 'Beck', 'Low'], [5, 3, 6], { each: 3, tally: [12, null, 18] }) },
+        { text: 'The lines that can be read say 12 + 18 = 30. Take that from 51, and 21 sheep are left for the Beck fold.', cairns: C(['Top', 'Beck', 'Low'], [5, 3, 6], { each: 3, tally: [12, null, 18], op: '51 ' + MINUS + ' 30', mark: [1] }) },
+        { text: 'In 3s, 21 is 7 stones for Beck and 12 is 4 stones for Top. Lift 1 stone from Top to Beck, and add 3 from the pile.', cairns: C(['Top', 'Beck', 'Low'], [4, 7, 6], { each: 3, tally: [12, null, 18], op: '+4', done: 21 }) }
+      ]],
+      dreamsWords: [[
         { text: 'Picture another tally: Top 3, Beck 5, Low 2. One stone stands for 1 sheep, and no cairn is built yet.', cairns: C(['Top', 'Beck', 'Low'], [0, 0, 0], { tally: [3, 5, 2] }) },
         { text: 'Take stones from the spare pile, one for each sheep: 3 on the Top cairn, then 5 on the Beck cairn.', cairns: C(['Top', 'Beck', 'Low'], [3, 5, 0], { tally: [3, 5, 2], op: '+3 +5' }) },
         { text: 'Then 2 on the Low cairn. Every cairn matches its line of the tally: 3, 5 and 2.', cairns: C(['Top', 'Beck', 'Low'], [3, 5, 2], { tally: [3, 5, 2], op: '+2', done: 'the graph' }) }
@@ -258,13 +275,22 @@
         }
       ],
       dreams: [[
-        { text: 'Picture three cairns: Larks with 4 stones, Wrens with 7, Plovers with 2. Which bird was seen most, and how many?', cairns: C(['Larks', 'Wrens', 'Plovers'], [4, 7, 2]) },
-        { text: 'Look along the tops of all 3 cairns. The Wrens cairn stands highest, so wrens were seen most.', cairns: C(['Larks', 'Wrens', 'Plovers'], [4, 7, 2], { mark: [1] }) },
-        { text: 'Count its stones: 7. The tallest cairn says 7 birds.', cairns: C(['Larks', 'Wrens', 'Plovers'], [4, 7, 2], { mark: [1], done: 7 }) }
+        { text: 'Picture three cairns: Larks with 3 stones, Wrens with 8, Rooks with 5. Each stone stands for 10 birds. What is the range?', cairns: C(['Larks', 'Wrens', 'Rooks'], [3, 8, 5], { each: 10 }) },
+        { text: 'The Wrens cairn is the tallest: 8 stones say 80 birds. The Larks cairn is the shortest: 3 stones say 30.', cairns: C(['Larks', 'Wrens', 'Rooks'], [3, 8, 5], { each: 10, mark: [0, 1] }) },
+        { text: 'The range is how far apart they are: 80 ' + MINUS + ' 30 = 50 birds. Or 5 stones taller, and 5 tens are 50.', cairns: C(['Larks', 'Wrens', 'Rooks'], [3, 8, 5], { each: 10, mark: [0, 1], op: '80 ' + MINUS + ' 30', done: 50 }) }
       ], [
-        { text: 'Picture three cairns: Larks with 6 stones, Wrens with 2, Plovers with 5. How many more larks than wrens?', cairns: C(['Larks', 'Wrens', 'Plovers'], [6, 2, 5]) },
-        { text: 'Only two cairns are asked about: Larks says 6 and Wrens says 2. The Plovers cairn is left out.', cairns: C(['Larks', 'Wrens', 'Plovers'], [6, 2, 5], { mark: [0, 1] }) },
-        { text: 'Wrens would need 4 more stones to catch up with Larks: 6 ' + MINUS + ' 2 = 4. There are 4 more larks.', cairns: C(['Larks', 'Wrens', 'Plovers'], [6, 2, 5], { mark: [0, 1], op: '6 ' + MINUS + ' 2', done: 4 }) }
+        { text: 'Picture Larks with 5 stones, Wrens with 2 and Rooks with 4, at 20 birds a stone. How many more are Larks and Wrens together than Rooks?', cairns: C(['Larks', 'Wrens', 'Rooks'], [5, 2, 4], { each: 20 }) },
+        { text: 'First put the two together: 5 + 2 = 7 stones. Then set them against the Rooks: 7 is 3 stones more than 4.', cairns: C(['Larks', 'Wrens', 'Rooks'], [5, 2, 4], { each: 20, mark: [0, 1], op: '7 ' + MINUS + ' 4' }) },
+        { text: 'Each stone stands for 20, so count the 3 stones in 20s: 20, 40, 60. That is 60 more birds.', cairns: C(['Larks', 'Wrens', 'Rooks'], [5, 2, 4], { each: 20, mark: [0, 1], op: '3 ' + X + ' 20', done: 60 }) }
+      ]],
+      dreamsWords: [[
+        { text: 'Picture three cairns: Larks with 4 stones, Wrens with 7, Rooks with 2. Which bird was seen most, and how many?', cairns: C(['Larks', 'Wrens', 'Rooks'], [4, 7, 2]) },
+        { text: 'Look along the tops of all 3 cairns. The Wrens cairn stands highest, so wrens were seen most.', cairns: C(['Larks', 'Wrens', 'Rooks'], [4, 7, 2], { mark: [1] }) },
+        { text: 'Count its stones: 7. The tallest cairn says 7 birds.', cairns: C(['Larks', 'Wrens', 'Rooks'], [4, 7, 2], { mark: [1], done: 7 }) }
+      ], [
+        { text: 'Picture three cairns: Larks with 6 stones, Wrens with 2, Rooks with 5. How many more larks than wrens?', cairns: C(['Larks', 'Wrens', 'Rooks'], [6, 2, 5]) },
+        { text: 'Only two cairns are asked about: Larks says 6 and Wrens says 2. The Rooks cairn is left out.', cairns: C(['Larks', 'Wrens', 'Rooks'], [6, 2, 5], { mark: [0, 1] }) },
+        { text: 'Wrens would need 4 more stones to catch up with Larks: 6 ' + MINUS + ' 2 = 4. There are 4 more larks.', cairns: C(['Larks', 'Wrens', 'Rooks'], [6, 2, 5], { mark: [0, 1], op: '6 ' + MINUS + ' 2', done: 4 }) }
       ]]
     },
     {
@@ -293,19 +319,28 @@
             build(1, DAYS, [4, 8, 6], [0, 0, 0], 12, 2, 'peats'),
             build(2, DAYS, [15, 30, 10, 25], [0, 0, 0, 0], 20, 5, 'peats'),
             build(3, DAYS, [70, 30, 90, 50, 20], [0, 0, 0, 0, 0], 30, 10, 'peats'),
-            build(4, DAYS, [80, 140, 60, 180, 100], [0, 0, 0, 0, 0], 32, 20, 'peats'),
-            build(5, DAYS, [250, 100, 450, 350, 150, 550], [0, 0, 0, 0, 0, 0], 42, 50, 'peats')
+            build(4, DAYS, [80, 120, 40, 180, 60], [0, 0, 0, 0, 0], 27, 20, 'peats'),
+            build(5, DAYS, [150, 100, 350, 250, 50, 300], [0, 0, 0, 0, 0, 0], 27, 50, 'peats')
           ]
         }
       ],
       dreams: [[
+        { text: 'Picture three cairns: Mon with 3 stones, Tue with 7, Wed with 5. Each stone stands for 20 peats. How many more on Tue than on Mon?', cairns: C(['Mon', 'Tue', 'Wed'], [3, 7, 5], { each: 20 }) },
+        { text: 'Set the two side by side. Tue has 7 stones and Mon has 3, so Tue is 4 stones taller.', cairns: C(['Mon', 'Tue', 'Wed'], [3, 7, 5], { each: 20, mark: [0, 1] }) },
+        { text: 'Count those 4 stones in 20s: 20, 40, 60, 80. That is 80 more peats. Saying 4 would be counting stones, not peats.', cairns: C(['Mon', 'Tue', 'Wed'], [3, 7, 5], { each: 20, mark: [0, 1], op: '4 ' + X + ' 20', done: 80 }) }
+      ], [
+        { text: 'Picture a tally: Mon 200, Tue 500. Each stone stands for 50 peats, and no cairn is built yet.', cairns: C(['Mon', 'Tue'], [0, 0], { each: 50, tally: [200, 500] }) },
+        { text: 'Count in 50s up to 200: 50, 100, 150, 200. That took 4 counts, so the Mon cairn needs 4 stones.', cairns: C(['Mon', 'Tue'], [4, 0], { each: 50, tally: [200, 500], op: '+4' }) },
+        { text: 'Two stones make 100, so 500 is 10 stones for the Tue cairn. The graph says 200 and 500.', cairns: C(['Mon', 'Tue'], [4, 10], { each: 50, tally: [200, 500], op: '+10', done: 'the graph' }) }
+      ]],
+      dreamsWords: [[
         { text: 'Picture three cairns: Mon with 2 stones, Tue with 4, Wed with 3. Each stone stands for 5 peats. How many on Tue?', cairns: C(['Mon', 'Tue', 'Wed'], [2, 4, 3], { each: 5 }) },
-        { text: 'The Tue cairn has 4 stones. Count up it in 5s, one count for each stone: 5, 10, 15, 20.', cairns: C(['Mon', 'Tue', 'Wed'], [2, 4, 3], { each: 5, mark: [1] }) },
+        { text: 'The Tue cairn has 4 stones. Count them in 5s, one count for each stone: 5, 10, 15, 20.', cairns: C(['Mon', 'Tue', 'Wed'], [2, 4, 3], { each: 5, mark: [1] }) },
         { text: '4 stones that each stand for 5 say 20 peats. Saying 4 would be counting stones, not peats.', cairns: C(['Mon', 'Tue', 'Wed'], [2, 4, 3], { each: 5, mark: [1], op: '4 ' + X + ' 5', done: 20 }) }
       ], [
-        { text: 'Picture a tally: Mon 10, Tue 6. Each stone stands for 2 peats, and no cairn is built yet.', cairns: C(['Mon', 'Tue'], [0, 0], { each: 2, tally: [10, 6] }) },
-        { text: 'Count in 2s up to 10: 2, 4, 6, 8, 10. That took 5 counts, so the Mon cairn needs 5 stones.', cairns: C(['Mon', 'Tue'], [5, 0], { each: 2, tally: [10, 6], op: '+5' }) },
-        { text: 'Count in 2s up to 6: 2, 4, 6. The Tue cairn needs 3 stones. The graph says 10 and 6.', cairns: C(['Mon', 'Tue'], [5, 3], { each: 2, tally: [10, 6], op: '+3', done: 'the graph' }) }
+        { text: 'Picture a tally: Mon 10, Tue 12. Each stone stands for 2 peats, and no cairn is built yet.', cairns: C(['Mon', 'Tue'], [0, 0], { each: 2, tally: [10, 12] }) },
+        { text: 'Count in 2s up to 10: 2, 4, 6, 8, 10. That took 5 counts, so the Mon cairn needs 5 stones.', cairns: C(['Mon', 'Tue'], [5, 0], { each: 2, tally: [10, 12], op: '+5' }) },
+        { text: 'One more count of 2 makes 12, so the Tue cairn needs 6 stones. The graph says 10 and 12.', cairns: C(['Mon', 'Tue'], [5, 6], { each: 2, tally: [10, 12], op: '+6', done: 'the graph' }) }
       ]]
     },
     {
@@ -341,7 +376,7 @@
       ],
       dreams: [[
         { text: 'Picture three cairns with 2, 6 and 4 stones. What is the mean?', cairns: C(['Ash', 'Bryn', 'Cora'], [2, 6, 4]) },
-        { text: 'Level them. The tallest has 6 and the shortest has 2, so lift 2 stones from the tall one across to the short one.', cairns: C(['Ash', 'Bryn', 'Cora'], [4, 4, 4], { op: '2 across', mark: [0, 1] }) },
+        { text: 'Level them. The tallest has 6 and the shortest has 2, so lift 2 stones from the tall one to the short one. Now each has 4.', cairns: C(['Ash', 'Bryn', 'Cora'], [4, 4, 4], { op: '2 across', mark: [0, 1] }) },
         { text: 'Every cairn has 4 stones. The mean is 4: the height they all reach when they are level.', cairns: C(['Ash', 'Bryn', 'Cora'], [4, 4, 4], { done: 4 }) }
       ], [
         { text: 'Picture four cairns with 1, 3, 8 and 2 stones. What is the mean? It can be found without lifting a stone.', cairns: C(['Ash', 'Bryn', 'Cora', 'Dale'], [1, 3, 8, 2]) },
@@ -350,7 +385,7 @@
       ]],
       dreamsWords: [[
         { text: 'Picture three cairns with 2, 6 and 4 stones. They should all be the same height.', cairns: C(['Ash', 'Bryn', 'Cora'], [2, 6, 4]) },
-        { text: 'The tallest has 6 and the shortest has 2. Lift 2 stones from the tall one across to the short one.', cairns: C(['Ash', 'Bryn', 'Cora'], [4, 4, 4], { op: '2 across', mark: [0, 1] }) },
+        { text: 'The tallest has 6 and the shortest has 2. Lift 2 stones from the tall one across to the short one, and each has 4.', cairns: C(['Ash', 'Bryn', 'Cora'], [4, 4, 4], { op: '2 across', mark: [0, 1] }) },
         { text: 'Every cairn has 4 stones. They are level, and 4 each is a fair share.', cairns: C(['Ash', 'Bryn', 'Cora'], [4, 4, 4], { done: 4 }) }
       ], [
         { text: 'Picture three cairns with 1, 3 and 8 stones. What is a fair share? It can be found without lifting a stone.', cairns: C(['Ash', 'Bryn', 'Cora'], [1, 3, 8]) },

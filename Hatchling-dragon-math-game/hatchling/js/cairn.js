@@ -45,17 +45,23 @@
      ask, hint1  (optional) words of this variant's own, in place of the beat's
    }
 
+   A place is where a cairn stands now, counted from 0 at the left. Every move and every answer speaks of places.
+   The model keeps h (the stones in each place), who (which cairn stands in each place, as a number into names),
+   spare (the stones on the pile), tiles (the number tiles added so far), trail (what has been done to the stones),
+   mistakes, and solved, which turns true when the problem is done.
+
    What is free. Every move the variant offers, as often as wanted: lifting, taking from the pile, putting back,
-   swapping, adding a tile. Each is undone by its opposite (lift the stone back, swap again, take the tile back),
-   and undo() puts back the last thing done to the stones. reset() sets the cairns out as they began. Neither
-   touches the count of misses. A number can be named without touching the stones at all: they are there to think with.
+   swapping, adding a tile. A move lifts one stone, or several at once where the view lets a child do that. Each
+   is undone by its opposite (lift the stone back, swap again, take the tile back), and undo() puts back the last
+   thing done to the stones, whole. reset() sets the cairns out as they began. Neither touches the count of
+   misses. A number can be named without touching the stones at all: they are there to think with.
 
    What is refused. A refused move changes nothing and is not a miss. can() and apply() say why:
      'none'   the move is not on offer here, or there is no such cairn
      'same'   a cairn cannot give a stone to itself or change places with itself
-     'empty'  the cairn has no stone to lift
-     'full'   the cairn already has H.CAIRN.MAX stones
-     'bare'   the spare pile is empty
+     'empty'  the cairn has too few stones to lift (have, n)
+     'full'   the cairn would stand taller than H.CAIRN.MAX stones (have, n)
+     'bare'   the spare pile has too few stones (have, n)
      'fixed'  the cairn is finished and its stones stay
      'big'    the tiles would add up to more than H.CAIRN.SUM
      'done'   the problem is done
@@ -78,11 +84,11 @@
 
    What dragon sight shows. H.cairnSight(v) says which, and model.sight() gives the numbers and the words.
      'heights'  each plate shows how many stones its cairn has now (stones, never what they stand for: the
-                counting in twos or fives is left to the child). For graphs built from a full tally, and for
-                everything read off a graph: sums, how many more, the most, the least, the median and the range.
+                counting in twos or fives is left to the child). For graphs built or set right from a tally, and
+                for everything read off a graph: sums, how many more, the most, the least, the median and the range.
      'total'    one number for the whole row: how many stones the cairns hold now. For levelling, for the mean,
-                and for a cairn built from a clue (where the clue is the mean of the other cairns, the number is
-                for those others alone). It is the first half of the sum, never the answer.
+                and for one cairn built from a clue beside finished cairns (where the clue is the mean of the
+                others, the number is for those others alone). It is the first half of the sum, never the answer.
 
    Notes for whoever builds the 3D view and the bench.
      To draw: up to H.CAIRN.ROW cairns in a row, each up to H.CAIRN.MAX flat stones, with a plate at its foot that
@@ -91,16 +97,18 @@
        more than 1, a key stone that says "1 stone = 5". A fixed cairn should look finished (mossy, or capped).
        The view never needs model.built(): it would give the graph away.
      Buttons: tap a cairn and then another to lift a stone across (apply('lift', from, to)), or to swap the two
-       where moves has 'swap' (apply('swap', a, b)). Tap the pile and then a cairn to take a stone (apply('take', i)),
-       a cairn and then the pile to put one back (apply('back', i)). Put back calls undo(), and Start again reset().
+       where moves has 'swap' (apply('swap', a, b)). No variant offers both, so the two taps always mean one thing.
+       Tap the pile and then a cairn to take a stone (apply('take', i)), a cairn and then the pile to put one
+       back (apply('back', i)). A drag, or a held tap, may move several stones as one move: apply('lift', from,
+       to, n), apply('take', i, n), apply('back', i, n). Put back calls undo(), and Start again reset().
        Where tiles is set: one tile for each number (apply('tile', n)), the sum so far (sum(), written with
        H.cairnNum), and a way to take the last tile back (untile()). One commit button, worded by H.cairnGo(v) and lit
        when ready() is true, calls commit(). Give it no key: a stray press would cost a miss.
      To say: H.cairnTip(model) under the den's name, H.cairnRefused(res) after a refusal, H.cairnMiss(res, v) after
        a miss, H.cairnAfter(v) once solved is true. After a 'graph' miss, mark the plates of res.wrong. After
        'uneven', mark res.tall and res.short. A miss moves nothing: the child mends the work where it stands.
-     Hints: the beat's hint1 first, then dragon sight (model.sight(): write plates on the plates or total on the
-       tally board, say text, and keep the numbers up to date as stones move), then the worked example:
+     Hints: the beat's hint1 first, then dragon sight (model.sight(): write plates on the name plates, or total
+       beside the row, say text, and keep the numbers up to date as stones move), then the worked example:
        ((v.words && den.dreamsWords) || den.dreams)[beat]. Its pictures are set out in moor.js.
      A den that is finished stands as H.cairnEnd(v) gives it: built, level, or in order. */
 (function (root) {
@@ -128,7 +136,8 @@
   };
   /* How many stones each cairn must have for its graph to match the tally. */
   H.cairnWant = function (v) { return v.tally.map(function (t) { return t / per(v); }); };
-  /* The number a variant asks for, worked out from the cairns as they begin. Lifting and swapping never change it. */
+  /* The number a variant asks for, worked out from the cairns as they begin. The moves that may be offered beside
+     a question never change it: see find, at the top of this file. */
   H.cairnAnswer = function (v) {
     var f = v.find, e = per(v), s = sorted(v.h), n = s.length;
     if (f.what === 'sum') return pick(v, f.of) * e;
@@ -142,8 +151,10 @@
   };
   /* What dragon sight shows: 'heights' (a number on every plate) or 'total' (one number for the whole row). */
   H.cairnSight = function (v) {
-    if (v.goal === 'level' || (v.goal === 'graph' && v.clue) || (v.goal === 'number' && v.find.what === 'mean')) return 'total';
-    return 'heights';
+    if (v.goal === 'level' || (v.goal === 'number' && v.find.what === 'mean')) return 'total';
+    /* A cairn built from a clue beside finished cairns: the total is the sum to start from. Where every cairn is
+       still to be set right, the plates are more use, and the hidden line is worked out from the tally board. */
+    return v.goal === 'graph' && v.clue && v.fixed ? 'total' : 'heights';
   };
   /* The words on the commit button. */
   H.cairnGo = function (v) { return v.goal === 'graph' ? 'That is the graph' : (v.goal === 'level' ? 'They are level' : 'That is my answer'); };
@@ -167,7 +178,7 @@
     this.who = every(this.v);         // which cairn stands in each place: a number into names
     this.spare = this.v.spare || 0;   // the stones on the spare pile
     this.tiles = [];                  // the number tiles added so far
-    this.trail = [];                  // what has been done to the stones, in order: [kind, a, b]
+    this.trail = [];                  // what has been done to the stones, in order: [kind, a, b, how many stones]
     this.solved = false;
   };
   CairnModel.prototype.name = function (place) { return this.v.names[this.who[place]]; };
@@ -181,61 +192,74 @@
   CairnModel.prototype.sorted = function () { var h = this.h; return h.every(function (x, i) { return i === 0 || h[i - 1] <= x; }); };
   /* Does every cairn match the tally? For the checks only: a view that showed it would give the graph away. */
   CairnModel.prototype.built = function () {
-    var want = H.cairnWant(this.v), me = this;
-    return this.h.every(function (x, k) { return x === want[me.who[k]]; });
+    var want = this.v.tally ? H.cairnWant(this.v) : null, me = this;
+    return !!want && this.h.every(function (x, k) { return x === want[me.who[k]]; });
   };
   /* Can the commit button be pressed? A number needs at least one tile. */
   CairnModel.prototype.ready = function () { return !this.solved && (this.v.goal !== 'number' || this.tiles.length > 0); };
 
-  /* Can this be done now? kind is 'lift' (a stone from place a onto place b), 'take' (a stone from the spare pile
-     onto place a), 'back' (a stone from place a onto the pile), 'swap' (the cairns in places a and b change
-     places) or 'tile' (add the number a). If not, why: the list is at the top of this file. */
-  CairnModel.prototype.can = function (kind, a, b) {
-    var v = this.v, me = this, moves = v.moves || [], family = kind === 'take' || kind === 'back' ? 'pile' : kind, to;
+  /* Can this be done now? If not, why: the list is at the top of this file.
+       can('lift', from, to, n)   n stones from the cairn in one place onto the cairn in another
+       can('take', place, n)      n stones from the spare pile onto a cairn
+       can('back', place, n)      n stones from a cairn back onto the pile
+       can('swap', a, b)          the cairns in two places change places
+       can('tile', number)        a number tile is added to the answer
+     n is 1 where it is left out. Stones move all together or not at all. */
+  CairnModel.prototype.can = function (kind, a, b, n) {
+    var v = this.v, me = this, moves = v.moves || [], pile = kind === 'take' || kind === 'back', to;
     function place(k) { return k === Math.floor(k) && k >= 0 && k < me.h.length; }
-    function no(why, k) { return k == null ? { ok: false, why: why } : { ok: false, why: why, i: k, name: me.name(k) }; }
+    function no(why, k, have) {
+      var res = { ok: false, why: why };
+      if (k != null) { res.i = k; res.name = me.name(k); }
+      if (have != null) { res.have = have; res.n = n; }
+      return res;
+    }
     function stays(k) { return (v.fixed || []).indexOf(me.who[k]) >= 0; }
     if (this.solved) return no('done');
     if (kind === 'tile') {
       if (v.goal !== 'number' || (v.tiles || []).indexOf(a) < 0) return no('none');
       return this.sum() + a > CAIRN.SUM ? no('big') : { ok: true };
     }
-    if (['lift', 'take', 'back', 'swap'].indexOf(kind) < 0 || moves.indexOf(family) < 0 || !place(a)) return no('none');
+    if (['lift', 'take', 'back', 'swap'].indexOf(kind) < 0 || moves.indexOf(pile ? 'pile' : kind) < 0 || !place(a)) return no('none');
     if (kind === 'lift' || kind === 'swap') {
       if (!place(b)) return no('none');
       if (a === b) return no('same', a);
     }
     if (kind === 'swap') return { ok: true };
+    if (pile) n = b;
+    if (n == null) n = 1;
+    if (n !== Math.floor(n) || n < 1) return no('none');
     if (stays(a)) return no('fixed', a);
     if (kind === 'lift' && stays(b)) return no('fixed', b);
-    if (kind === 'take' && !this.spare) return no('bare');
-    if (kind !== 'take' && !this.h[a]) return no('empty', a);
+    if (kind === 'take' && this.spare < n) return no('bare', null, this.spare);
+    if (kind !== 'take' && this.h[a] < n) return no('empty', a, this.h[a]);
     to = kind === 'lift' ? b : (kind === 'take' ? a : -1);
-    if (to >= 0 && this.h[to] >= CAIRN.MAX) return no('full', to);
-    return { ok: true };
+    if (to >= 0 && this.h[to] + n > CAIRN.MAX) return no('full', to, this.h[to]);
+    return { ok: true, n: n };
   };
-  CairnModel.prototype.apply = function (kind, a, b) {
-    var res = this.can(kind, a, b), t;
+  CairnModel.prototype.apply = function (kind, a, b, n) {
+    var res = this.can(kind, a, b, n), t;
     if (!res.ok) return res;
     if (kind === 'tile') { this.tiles.push(a); return res; }
-    if (kind === 'lift') { this.h[a]--; this.h[b]++; }
-    else if (kind === 'take') { this.spare--; this.h[a]++; }
-    else if (kind === 'back') { this.h[a]--; this.spare++; }
+    n = res.n;
+    if (kind === 'lift') { this.h[a] -= n; this.h[b] += n; }
+    else if (kind === 'take') { this.spare -= n; this.h[a] += n; }
+    else if (kind === 'back') { this.h[a] -= n; this.spare += n; }
     else {
       t = this.h[a]; this.h[a] = this.h[b]; this.h[b] = t;
       t = this.who[a]; this.who[a] = this.who[b]; this.who[b] = t;
     }
-    this.trail.push([kind, a, b]);
+    this.trail.push(kind === 'swap' ? [kind, a, b, 0] : [kind, a, kind === 'lift' ? b : null, n]);
     return res;
   };
-  /* Put back the last thing done to the stones. */
+  /* Put back the last thing done to the stones, however many stones it moved. */
   CairnModel.prototype.undo = function () {
-    var was, kind, a, b, t;
+    var was, kind, a, b, n, t;
     if (this.solved || !this.trail.length) return false;
-    was = this.trail.pop(); kind = was[0]; a = was[1]; b = was[2];
-    if (kind === 'lift') { this.h[b]--; this.h[a]++; }
-    else if (kind === 'take') { this.h[a]--; this.spare++; }
-    else if (kind === 'back') { this.spare--; this.h[a]++; }
+    was = this.trail.pop(); kind = was[0]; a = was[1]; b = was[2]; n = was[3];
+    if (kind === 'lift') { this.h[b] -= n; this.h[a] += n; }
+    else if (kind === 'take') { this.h[a] -= n; this.spare += n; }
+    else if (kind === 'back') { this.spare -= n; this.h[a] += n; }
     else {
       t = this.h[a]; this.h[a] = this.h[b]; this.h[b] = t;
       t = this.who[a]; this.who[a] = this.who[b]; this.who[b] = t;
@@ -313,7 +337,7 @@
       else text += ' Work out what ' + n + ' cairns must say in all for that mean.';
     } else {
       text = 'Each plate shows how many stones its cairn has.' + key;
-      if (v.goal === 'graph') text += ' Set every cairn against its line of the tally.';
+      if (v.goal === 'graph') text += ' Set every cairn against its line of the tally.' + (v.clue ? ' The hidden line is what is left of the number in all.' : '');
       else if (what === 'median') text += ' In order, the numbers climb like steps. Count in from both ends to the middle.';
       else if (what === 'range' || what === 'most' || what === 'least') text += ' Look for the biggest number and the smallest.';
       else text += ' Pick out the cairns that are asked about.';
@@ -347,9 +371,12 @@
      the view does not offer those. */
   H.cairnRefused = function (res) {
     if (res.why === 'same') return 'That is the same cairn. Choose two different cairns. Nothing changes.';
-    if (res.why === 'empty') return 'The ' + res.name + ' cairn has no stone to lift. Nothing changes.';
-    if (res.why === 'full') return 'The ' + res.name + ' cairn has ' + CAIRN.MAX + ' stones, and that is as tall as a cairn can stand. Nothing changes.';
-    if (res.why === 'bare') return 'The spare pile is empty. Nothing changes.';
+    if (res.why === 'empty') return res.have ? 'The ' + res.name + ' cairn has only ' + stonesText(res.have) + ', so ' + res.n + ' cannot be lifted. Nothing changes.' : 'The ' + res.name + ' cairn has no stone to lift. Nothing changes.';
+    if (res.why === 'full') {
+      return res.have == null || res.have >= CAIRN.MAX ? 'The ' + res.name + ' cairn has ' + CAIRN.MAX + ' stones, and that is as tall as a cairn can stand. Nothing changes.'
+        : 'That would make the ' + res.name + ' cairn taller than ' + CAIRN.MAX + ' stones, and no cairn can stand so tall. Nothing changes.';
+    }
+    if (res.why === 'bare') return res.have ? 'The spare pile has only ' + stonesText(res.have) + ' left, so ' + res.n + ' cannot be taken. Nothing changes.' : 'The spare pile is empty. Nothing changes.';
     if (res.why === 'fixed') return 'The ' + res.name + ' cairn is finished, and its stones stay where they are. Nothing changes.';
     if (res.why === 'big') return 'No answer here is as big as that. Take a number back first.';
     if (res.why === 'blank') return 'Add up your answer with the number tiles first.';
@@ -362,7 +389,7 @@
     if (res.why === 'short' || res.why === 'tall') {
       way = ' The ' + res.name + ' cairn is too ' + res.why + '.';
       if (res.tally != null) {
-        return 'The ' + res.name + ' cairn has ' + stonesText(res.have) + (e > 1 ? '. Each stands for ' + e + ', so it says ' + res.says : '') + ', and the tally says ' + res.tally + '.' + way;
+        return 'The ' + res.name + ' cairn has ' + stonesText(res.have) + (e > 1 && res.have ? '. Each stands for ' + e + ', so it says ' + res.says : '') + ', and the tally says ' + res.tally + '.' + way;
       }
       if (v.clue.all != null) return 'The cairns say ' + res.all + ' in all, and there should be ' + v.clue.all + '.' + way;
       if (v.clue.mean != null) {
@@ -390,6 +417,7 @@
     if (what === 'median') return 'Not ' + g + '. With the cairns in order, the middle of the row says ' + way + ' than that.';
     if (what === 'range') return 'Not ' + g + '. From the shortest cairn up to the tallest is ' + way + ' than that.';
     if (what === 'more') return 'Not ' + g + '. Set the two counts side by side: the gap between them is ' + way + ' than that.';
+    if (v.find.of && v.find.of.length === 1) return 'Not ' + g + '. Count again: the ' + v.names[v.find.of[0]] + ' cairn says ' + way + ' than that.';
     return 'Not ' + g + '. Count again: together they say ' + way + ' than that.';
   };
 

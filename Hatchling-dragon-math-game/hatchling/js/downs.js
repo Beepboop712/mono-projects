@@ -22,7 +22,7 @@
 (function (root) {
   'use strict';
   var H = root.H = root.H || {};
-  var X = '×', n = H.plotNum, beds = H.plotBeds;
+  var X = '×';
   var TILES = [[1, 2, 5], [1, 2, 5, 10], [1, 2, 5, 10], [0.5, 1, 2, 5], [0.5, 1, 2, 5]];
   var WORD = ['no', 'one', 'two', 'three'];
 
@@ -50,6 +50,10 @@
     if (more) for (k in more) f[k] = more[k];
     return f;
   }
+  /* Numbers and beds as they are written. The rules are looked up when the words are wanted, so this file needs
+     only dens.js before it, like the other isles' files. */
+  function n(x) { return H.plotNum(x); }
+  function beds(x) { return H.plotBeds(x); }
   function rows(h) { return h === 1 ? '1 row' : n(h) + ' rows'; }
   function half(v) { return v.tiles.indexOf(0.5) >= 0; }           // is half a bed on offer?
   function side(v) { return v.set.w != null ? v.set.w : v.set.h; } // the length of the side that is laid out
@@ -367,7 +371,7 @@
           },
           hint1: function (v) {
             if (v.old) return '{name} finds the beds first: a plot with three corners holds half of its rectangle. Then it lists the ways to lay them out in equal rows.';
-            return LISTS + beds(v.area) + ' in equal rows. For the right one, across and up together make half the fence.';
+            return LISTS + beds(v.area) + ' in equal rows. For the right one, across and up together make half the fence.' + (half(v) ? ' A side may end in half a bed.' : '');
           },
           rune: function (v) { return '? ' + X + ' ? = ' + (v.old ? '½ ' + X + ' ' + n(v.old.tri[0]) + ' ' + X + ' ' + n(v.old.tri[1]) : n(v.area)) + ', fence ' + n(v.fence); },
           variants: [
