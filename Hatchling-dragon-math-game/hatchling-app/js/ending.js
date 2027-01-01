@@ -25,6 +25,14 @@
   /* Has this game seen a Gathering? It rides the dragon and its wings are gold from then on. */
   ending.seen = function (game) { return (game.ended || 0) > 0; };
   /* Is a Gathering owed: every Elder awake, and more of them than when one was last seen? */
+  /* The isles the child can be taken to from the journal, by their numbers. Before the Gathering: the isles the child
+     has already set foot on, which is Meadow Isle and every isle whose breath is awake in the saved game. The hatchling
+     knows the way back to those. After the Gathering: every isle, been to or not, because the dragon carries the child. */
+  ending.rides = function (game) {
+    var out = [];
+    H.ISLE_TEXT.forEach(function (t, i) { if (ending.seen(game) || !t.flag || game[t.flag]) out.push(i); });
+    return out;
+  };
   ending.due = function (game) { return ending.all(game) && (game.ended || 0) < ending.isles(); };
   /* Make a saved count safe to use. */
   ending.mend = function (v) { return typeof v === 'number' && isFinite(v) && v > 0 ? Math.min(Math.floor(v), ending.isles()) : 0; };
@@ -233,9 +241,9 @@
   /* After the Gathering the dragon carries the child to any isle. */
   ending.ride = function (isle) {
     var st = H.state, p = H.player, to, name;
-    if (H.mode !== 'play' || !ending.seen(st) || p.frozen || !H.W.ISLES[isle]) return false;
+    if (H.mode !== 'play' || ending.rides(st).indexOf(isle) < 0 || p.frozen || !H.W.ISLES[isle]) return false;
     to = ending.landing(isle); name = H.W.ISLES[isle].name;
-    H.nest.travel(to.x, to.z, to.facing, st.name + ' set you down ' + H.shop.where(isle) + '.');
+    H.nest.travel(to.x, to.z, to.facing, ending.seen(st) ? st.name + ' set you down ' + H.shop.where(isle) + '.' : st.name + ' knew the way back to ' + name + '.');
     return true;
   };
 })(typeof window !== 'undefined' ? window : globalThis);

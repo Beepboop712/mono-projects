@@ -566,10 +566,13 @@
     var again = H.replay.sum(st);                                // how far playing dens again has got, once there is something to say
     $('journal-lede').textContent = st.name + ' has ' + n + ' of ' + all + ' scales and ' + H.sparkCount() + ' sparks to spend, after ' + mins + (mins === 1 ? ' minute' : ' minutes') + ' of play.' + (again ? ' ' + again : '');
     $('btn-outfit').hidden = H.mode !== 'play';
-    /* After the Gathering the dragon carries the child to any isle. */
-    $('ride-row').hidden = !(H.mode === 'play' && H.ending.seen(st));
-    $('ride-who').textContent = 'Ride ' + st.name + ' to';
-    $('ride-isles').innerHTML = H.ISLE_TEXT.map(function (t, i) { return '<button class="chip" type="button" data-isle="' + i + '">' + H.escapeHTML(t.name) + '</button>'; }).join('');
+    /* The hatchling knows the way back to every isle the child has set foot on, so a long road is only walked once.
+       After the Gathering the dragon carries the child to any isle, been to or not. */
+    var rides = H.mode === 'play' ? H.ending.rides(st) : [], grown = H.ending.seen(st);
+    $('ride-row').hidden = !(grown ? rides.length : rides.length > 1);      // with only Meadow Isle to go to, Fly to the nest says it all
+    $('ride-who').textContent = grown ? 'Ride ' + st.name + ' to' : st.name + ' knows the way to';
+    $('ride-isles').innerHTML = rides.map(function (i) { return '<button class="chip" type="button" data-isle="' + i + '">' + H.escapeHTML(H.ISLE_TEXT[i].name) + '</button>'; }).join('');
+    $('ride-row').querySelector('[data-again]').hidden = !grown;
     var fly = H.mode === 'play' ? H.nest.flyLabel() : '';         // a way home to the nest, or back to where the child flew home from
     $('btn-home').hidden = !fly; $('btn-home').textContent = fly || 'Fly to the nest';
     $('journal-list').innerHTML = H.ISLE_TEXT.map(function (t, i) {

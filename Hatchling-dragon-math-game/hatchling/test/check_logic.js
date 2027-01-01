@@ -1213,6 +1213,11 @@ ok(lowest - 12 >= 40 && highest <= 84, 'the harp goes too low or too high');
   ok(!E.due(four) && E.due(five) && E.due(Object.assign({ ended: 0 }, five)) && !E.due(Object.assign({ ended: n }, five)), 'the Gathering is owed once, when the last Elder wakes');
   ok(E.due(Object.assign({ ended: n - 1 }, five)) && E.seen({ ended: 4 }) && !E.seen({}) && !E.seen({ ended: 0 }), 'a game that saw an ending with fewer isles is owed the next one, and keeps its rides meanwhile');
   ok(!E.due({ ended: 5, awake: [true, true, true, true, true, false] }) && E.seen({ ended: 5, awake: [true, true, true, true, true, false] }) && !E.due({ ended: 6, awake: [true, true, true, true, true, true, false] }) && E.seen({ ended: 6, awake: [true, true, true, true, true, true] }) && E.due({ ended: 6, awake: [true, true, true, true, true, true, true] }), 'a game that saw the Gathering of five isles, or of six, owes nothing until the newer Elders wake too, and then owes the Gathering of seven');
+  // from the journal: before the Gathering, back to the isles already set foot on; after it, to every isle
+  ok(E.rides({}).join() === '0' && E.rides({ ended: 0, awake: [] }).join() === '0' && E.rides({ forge: true, leap: true }).join() === '0,1,6' && E.rides({ beam: false, frost: true, scale: true }).join() === '0,3,5' &&
+    E.rides({ ended: 6 }).join() === W.ISLES.map(I => I.id).join() && E.rides({ ended: 1, forge: false }).length === n && E.rides(Object.assign({}, five)).length === 1,
+    'before the Gathering the hatchling knows the way to Meadow Isle and to every isle whose breath is awake, however many Elders are awake; after it the dragon carries the child to them all');
+  ok(/lists every isle the child has set foot on/.test(require('fs').readFileSync(path.join(dir, 'index.html'), 'utf8')), 'the grown-ups are told that the journal leads back to isles already visited');
   ok(E.mend(undefined) === 0 && E.mend('5') === 0 && E.mend(-2) === 0 && E.mend(NaN) === 0 && E.mend(3.7) === 3 && E.mend(99) === n, 'a saved count of Elders is mended, not trusted');
   // the card adds up from the saved game
   const game = { name: 'Zuzu', time: 5400, awake: W.ISLES.map(() => true), sparks: [1, 2, 3], bonus: 20, dens: {}, folk: { wonders: ['a', 'b'] } };

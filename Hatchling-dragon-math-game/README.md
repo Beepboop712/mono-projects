@@ -22,6 +22,7 @@ The Hatchling is a 3D open-world math adventure for children aged 8 to 12. The p
 - **Villages**: 42 villagers who give the way to the next den in the isle's own math, describe a craft that uses the den's idea, or tell one of 84 wonders about numbers and shapes.
 - **Sparks to spend**: 58 things at the traders' stalls (clothes, glider leaves, things for the dragon, fire colours, familiars, things for the nest). Nothing sold makes the math easier and there is no real money.
 - **A nest to furnish**, a journal with notes for grown-ups, and up to four saved games on one device.
+- **No long walk twice**: from the journal the hatchling leads the way back to any isle the child has already set foot on, and to the nest.
 - **Dens can be played again**: every problem is written at five levels of numbers, and a first visit shows one. A finished den can be replayed from its stone with another level's numbers, for a mark per level in the journal. Replays never change scales, sparks or the dragon.
 - **An ending**: when every Elder is awake the Elders gather over the nest, the hatchling's wings turn gold, a closing card sums up the journey, and the dragon then carries the child to any isle. The game goes on afterwards.
 - **Sound effects and music made by the game itself**: there are no audio files.
