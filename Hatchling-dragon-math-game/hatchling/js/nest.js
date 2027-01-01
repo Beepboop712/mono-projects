@@ -4,7 +4,7 @@
    isles, so that it fills with keepsakes of the journey: a string of lanterns, a banner with the hatchling's name, a
    perch the dragon rests on, a shelf that shows every scale earned, a fire bowl that burns in the colour of the
    dragon's fire, a weather vane that turns an eighth of a turn at a time, a rug woven like a tile court, pots of
-   orchids, an ice lantern and a sandcastle. Each has a place of its own, and can be put out or packed away at the nest.
+   orchids, an ice lantern, a sandcastle and a scarecrow. Each has a place of its own, and can be put out or packed away at the nest.
    None of them changes the math.
 
    Because the nest is a long walk from the later isles, the journal can fly the child home and back again.
@@ -20,7 +20,7 @@
   var sample = null, holding = false, shelfSaid = false, sig = '', sigT = 0, drawn = null, nameTex = null, nameCv = null;
   var fireOuter, fireInner, coalMat, fireGlow;
   var MEDAL = { gold: 0xffd24a, silver: 0xe1e8ee, bronze: 0xcf8a4f };
-  var ISLE_HEX = [0x6fbf4a, 0xa06aff, 0x2fa07a, 0xf2b233, 0xe070b8, 0x8fd0f0, 0x4f7fe0];      // the colour of each isle's row on the shelf
+  var ISLE_HEX = [0x6fbf4a, 0xa06aff, 0x2fa07a, 0xf2b233, 0xe070b8, 0x8fd0f0, 0x4f7fe0, 0xb4d84a];      // the colour of each isle's row on the shelf
   var SEAT = 1.52;            // how high the perch's bar is
   /* Where each thing stands, in metres east and south of the nest, and which way it is turned. */
   var SPOT = {
@@ -33,7 +33,8 @@
     'nest-rug': [-1.55, 1.45, 0],
     'nest-orchids': [0, 0, 0],
     'nest-icelamp': [-2.3, -1.4, 0],
-    'nest-castle': [-0.9, 3.5, 0.35]
+    'nest-castle': [-0.9, 3.5, 0.35],
+    'nest-scarecrow': [-3.5, 2.7, 0.6]
   };
 
   function mesh(geo, mat, x, y, z, parent) { var m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m; }
@@ -198,6 +199,23 @@
     stick([0, 0.95, 0], [0, 1.36, 0], 0.025, flat(0x6a4630), g);
     panel([0, 1.35, 0, 0, 1.2, 0, 0.27, 1.275, 0], flat(0xd9523a, { side: THREE.DoubleSide }), g);
     if (T.real) T.cols.push([0, 0, 0.78, 0.9]);
+  };
+
+  /* A scarecrow from Hurdlewick: a pole and a crossbar in a patched coat, a head of sacking under a straw hat, and straw for hands. */
+  BUILD['nest-scarecrow'] = function (g, gy, T) {
+    var wood = flat(0x6a5038), straw = flat(0xe6cf6a), hat = flat(0x8a6a3c);
+    box(0.09, 1.7, 0.09, wood, 0, 0.85, 0, g);
+    box(1.3, 0.08, 0.08, wood, 0, 1.28, 0, g);
+    box(0.5, 0.62, 0.2, flat(0x3f86c8), 0, 1.03, 0, g);                                   // a coat
+    box(0.16, 0.16, 0.03, flat(0xe0b04a), 0.1, 0.96, 0.105, g);                           // with two patches on it
+    box(0.13, 0.13, 0.03, flat(0xd9523a), -0.12, 1.14, 0.105, g);
+    ball(0.19, flat(0xe6d3a0), 0, 1.55, 0, g);                                            // a head of sacking, with two buttons for eyes
+    [-0.07, 0.07].forEach(function (x) { ball(0.026, lit(0x2a2028), x, 1.58, 0.172, g); });
+    cyl(0.4, 0.42, 0.04, 12, hat, 0, 1.69, 0, g);                                         // and a straw hat
+    cone(0.22, 0.26, 10, hat, 0, 1.83, 0, g);
+    [-1, 1].forEach(function (sd) { cone(0.09, 0.24, 5, straw, sd * 0.72, 1.28, 0, g).rotation.z = -sd * Math.PI / 2; });      // straw for hands
+    cone(0.17, 0.3, 6, straw, 0, 0.6, 0, g).rotation.z = Math.PI;                         // and straw below the coat
+    if (T.real) T.cols.push([0, 0, 0.35, 1.9]);
   };
 
   /* A bowl of black stone on three feet. Its flame is the colour of the hatchling's own fire. */

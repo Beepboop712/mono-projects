@@ -1,6 +1,6 @@
 # Hatchling Dragon Math Game
 
-The Hatchling is a 3D open-world math adventure for children aged 8 to 12. The player raises a baby dragon whose breath powers are the math tools: it splits and fuses logs to mend bridges with fractions, forges rows of crystals with factors and multiples, turns a beam of light through measured angles, grows and shrinks tile patterns with ratios and percent, levels a balance to solve equations, cuts and freezes floes of ice to work in decimals, and leaps along piers marked like number lines to add and subtract. There are seven isles, each with five dens, an Elder to wake, a village and a trader's stall, played at a math level from 1 to 5. Built with plain JavaScript, Three.js and the Web Audio API.
+The Hatchling is a 3D open-world math adventure for children aged 8 to 12. The player raises a baby dragon whose breath powers are the math tools: it splits and fuses logs to mend bridges with fractions, forges rows of crystals with factors and multiples, turns a beam of light through measured angles, grows and shrinks tile patterns with ratios and percent, levels a balance to solve equations, cuts and freezes floes of ice to work in decimals, leaps along piers marked like number lines to add and subtract, and sows plots of square beds to measure area and perimeter. There are eight isles, each with five dens, an Elder to wake, a village and a trader's stall, played at a math level from 1 to 5. Built with plain JavaScript, Three.js and the Web Audio API.
 
 > Portfolio project and playable prototype. So far it has been checked in a desktop browser only: not on a real tablet, not in Safari, and nobody has judged the sound by ear.
 
@@ -12,15 +12,17 @@ The Hatchling is a 3D open-world math adventure for children aged 8 to 12. The p
 
 ![Cockle Pier on Longstrand: a pier planked like a number line from 300 to 700, the hatchling standing on 360, a dark lantern hanging at 590, and the tool bench with jump tiles of +100 and +10, the leap so far, and Leap](docs/screenshot-pier.jpg)
 
+![Fence Post Field on Patchwork Downs: a walled field seen from above, a board that reads fence 30, a golden outline 7 beds across and 8 up set out from a post in the corner, and the tool bench with number tiles for Across and Up, Take back and Sow](docs/screenshot-field.jpg)
+
 ## Features
 
-- **Seven isles, one math strand each**: fractions, whole numbers, angles, ratios and percent, equations, decimals, and adding and subtracting on a number line. More isles are on the way: the rules and the problems of two (plots for area and perimeter, cairns of stones for graphs and averages) are written and checked in `hatchling/js`, and cannot be played yet. Black roads between the isles rise when the first Elder wakes.
-- **Math done with the hands**: a den is a broken bridge, a ring of lanterns, a tiled court, a balance or a pier of dark lanterns, and the child fixes it by cutting, forging, turning, scaling, lifting or leaping. There are no quiz questions.
+- **Eight isles, one math strand each**: fractions, whole numbers, angles, ratios and percent, equations, decimals, adding and subtracting on a number line, and area and perimeter. More isles are on the way: the rules and the problems of one (cairns of stones for graphs and averages) are written and checked in `hatchling/js`, and cannot be played yet. Black roads between the isles rise when the first Elder wakes.
+- **Math done with the hands**: a den is a broken bridge, a ring of lanterns, a tiled court, a balance, a pier of dark lanterns or a walled field, and the child fixes it by cutting, forging, turning, scaling, lifting, leaping or sowing. There are no quiz questions.
 - **Five math levels**: level 1 is about an 8-year-old's math and level 5 about a 13-year-old's. The level sets where the numbers start; they move one level up after a gold scale and one down after a bronze.
 - **Safe to try things**: moves that cannot be made are refused without counting as a miss, and a wrong cut can be mended, because equal lengths count as equal (8/40 joins fifths).
 - **Three kinds of help**: a nudge, dragon sight, then a worked example. Gold, silver and bronze scales record how each den was solved.
-- **Villages**: 42 villagers who give the way to the next den in the isle's own math, describe a craft that uses the den's idea, or tell one of 84 wonders about numbers and shapes.
-- **Sparks to spend**: 58 things at the traders' stalls (clothes, glider leaves, things for the dragon, fire colours, familiars, things for the nest). Nothing sold makes the math easier and there is no real money.
+- **Villages**: 48 villagers who give the way to the next den in the isle's own math, describe a craft that uses the den's idea, or tell one of 96 wonders about numbers and shapes.
+- **Sparks to spend**: 65 things at the traders' stalls (clothes, glider leaves, things for the dragon, fire colours, familiars, things for the nest). Nothing sold makes the math easier and there is no real money.
 - **A nest to furnish**, a journal with notes for grown-ups, and up to four saved games on one device.
 - **No long walk twice**: from the journal the hatchling leads the way back to any isle the child has already set foot on, and to the nest.
 - **Dens can be played again**: every problem is written at five levels of numbers, and a first visit shows one. A finished den can be replayed from its stone with another level's numbers, for a mark per level in the journal. Replays never change scales, sparks or the dragon.
@@ -31,7 +33,7 @@ The Hatchling is a 3D open-world math adventure for children aged 8 to 12. The p
 
 ## Tech Stack
 
-- Plain JavaScript, HTML and CSS: 30 scripts loaded in order, no bundler and no packages to install
+- Plain JavaScript, HTML and CSS: 33 scripts loaded in order, no bundler and no packages to install
 - Three.js r128 for the 3D view
 - Web Audio API for the sound effects and the generated music
 - A service worker and a web app manifest for installing and playing offline
@@ -67,11 +69,12 @@ python3 hatchling/tools/build_app.py
 node hatchling/test/check_logic.js
 node hatchling/test/check_frost.js
 node hatchling/test/check_strand.js
+node hatchling/test/check_downs.js
 ```
 
-The first script ends with "all logic checks passed". It solves the dens with the same rules the game uses and reports, among other things: 6 lantern rings in 55 variants with 69 carved angles measured against their labels, 6 tile courts in 65 variants, 6 balances in 65 variants, 42 villagers whose 896 spoken directions are all walkable, a shop of 58 things costing 1116 sparks against 1113 that can be earned, the heights and slopes of the paths on all seven isles, a print of the ground of the six older isles that must not change when an isle is added, when the ending is owed and what its closing card adds up, and the rules for saved games.
+The first script ends with "all logic checks passed". It solves the dens with the same rules the game uses and reports, among other things: 6 lantern rings in 55 variants with 69 carved angles measured against their labels, 6 tile courts in 65 variants, 6 balances in 65 variants, 48 villagers whose 1024 spoken directions are all walkable, a shop of 65 things costing 1274 sparks against 1272 that can be earned, the heights and slopes of the paths on all eight isles, a print of the ground of the seven older isles that must not change when an isle is added, when the ending is owed and what its closing card adds up, and the rules for saved games.
 
-`check_frost.js` solves Frostfell's 6 ice dens in all 65 variants with legal moves only and no miss, and ends with "all frost checks passed". `check_strand.js` does the same for Longstrand's 6 piers: 65 variants solved in 75 leaps with no miss, and 135 wrong leaps missed and mended. Two more scripts, `check_downs.js` and `check_moor.js`, check the rules and problems of the two isles that cannot be played yet.
+`check_frost.js` solves Frostfell's 6 ice dens in all 65 variants with legal moves only and no miss, and ends with "all frost checks passed". `check_strand.js` does the same for Longstrand's 6 piers: 65 variants solved in 75 leaps with no miss, and 135 wrong leaps missed and mended. `check_downs.js` does it for the 6 fields of Patchwork Downs: 65 variants sown in 77 rectangles with no miss, and 232 wrong plots missed for the right reason and mended. One more script, `check_moor.js`, checks the rules and problems of an isle that cannot be played yet.
 
 The workflow in `.github/workflows/hatchling.yml` runs every one of these checks on Node 22 and 24, builds the web app, and fails if `hatchling-app/` is not exactly what the build makes.
 
@@ -84,13 +87,13 @@ Hatchling-dragon-math-game/
 ├── hatchling/                  # the game: the only source
 │   ├── index.html
 │   ├── game.css
-│   ├── js/                     # 30 scripts that the page loads, and 4 that it does not load yet
-│   │   ├── frac.js, ring.js, ratio.js, balance.js, line.js   # the rules of the five kinds of den
-│   │   ├── dens.js, wood.js, sand.js, jungle.js, frost.js, strand.js   # the math route: every den and its five levels
+│   ├── js/                     # 33 scripts that the page loads, and 2 that it does not load yet
+│   │   ├── frac.js, ring.js, ratio.js, balance.js, line.js, plot.js   # the rules of the six kinds of den
+│   │   ├── dens.js, wood.js, sand.js, jungle.js, frost.js, strand.js, downs.js   # the math route: every den and its five levels
 │   │   ├── isles.js                                   # what is said about each isle as the game goes along
-│   │   ├── plot.js, downs.js, cairn.js, moor.js       # rules and problems for two isles to come, not loaded yet
+│   │   ├── cairn.js, moor.js                          # rules and problems for an isle to come, not loaded yet
 │   │   ├── terrain.js, world.js, actors.js            # the isles, what stands on them, the child and the dragon
-│   │   ├── puzzle.js, beam.js, court.js, weigh.js, leap.js   # playing a den
+│   │   ├── puzzle.js, beam.js, court.js, weigh.js, leap.js, sow.js   # playing a den
 │   │   ├── ui.js, music.js, shop.js, nest.js, folk.js # panels, music, stalls, the nest, villagers
 │   │   ├── ending.js                                  # the Gathering that closes the game, and the rides after it
 │   │   ├── replay.js                                  # playing a finished den again with another level's numbers
@@ -118,8 +121,9 @@ Each isle teaches one strand through one breath power. The grade ranges are roug
 | Jade Jungle | Balance | Unknown numbers and equations | A hidden number, equal shares, two steps, unknowns on both sides, brackets | 4 to 8 |
 | Frostfell | Frost | Decimals and place value | Tenths, tenths past one whole, hundredths, a decimal and a fraction that are the same length, adding decimals | 3 to 6 |
 | Longstrand | Leap | Adding and subtracting on a number line | Counting on, counting back, leaping past a number and stepping back, how far apart two numbers are, the nearest round number, working backwards from where a journey ended | 2 to 7 |
+| Patchwork Downs | Sow | Area and perimeter | Area as rows of beds, the missing side of a plot, the fence all the way round, the same beds inside different fences, plots with a bend cut into rectangles, both measures of one plot together | 3 to 7 |
 
-Every den has five variants, one for each math level. On Meadow Isle and Cinder Isle the higher levels mean bigger numbers and more steps. On the other isles they also bring new ideas: degrees arrive at level 2 in Lantern Wood, percent is not mentioned at level 1 in Saffron Sands, from level 4 every balance in Jade Jungle is also written out as an equation with x, in Frostfell hundredths arrive at level 3 and eighths at level 5, and in Longstrand the numbers grow from tens and ones at level 1 to hundreds, thousands, tenths and hundredths, and at level 5 to numbers below zero.
+Every den has five variants, one for each math level. On Meadow Isle and Cinder Isle the higher levels mean bigger numbers and more steps. On the other isles they also bring new ideas: degrees arrive at level 2 in Lantern Wood, percent is not mentioned at level 1 in Saffron Sands, from level 4 every balance in Jade Jungle is also written out as an equation with x, in Frostfell hundredths arrive at level 3 and eighths at level 5, in Longstrand the numbers grow from tens and ones at level 1 to hundreds, thousands, tenths and hundredths, and at level 5 to numbers below zero, and on Patchwork Downs the fields grow from 6 beds by 6 with every bed line drawn at level 1 to 12 by 12 with none, with half beds at level 4 and plots with three corners or a pond at level 5.
 
 ## The Offline Web App
 
@@ -130,7 +134,7 @@ To put it on a tablet, open the address above, then use Add to Home Screen (Shar
 ## Known Limits
 
 - It is a prototype. Nothing has been tried on a real tablet or in Safari yet, and the sound has only been checked to start, not listened to.
-- Layouts have been checked at 1024 by 768, 768 by 1024 and 375 by 812, in a desktop preview only. A phone held sideways has no layout of its own: the game shows a card there that asks for the phone to be turned upright.
+- Layouts have been checked at 1024 by 768, 768 by 1024 and 375 by 812, in a desktop preview only. On a phone the hatchling's words cover the far part of a field of Patchwork Downs while they are on the screen. A phone held sideways has no layout of its own: the game shows a card there that asks for the phone to be turned upright.
 - The game was first made to run inside claude.ai, where saved games are kept with the signed-in account. `hatchling/index.html` still carries two elements and one tag that only mean something there. Outside claude.ai, saved games stay in the browser on one device and do not follow the player to another.
 - The local fonts cover Latin letters. A name typed in another script is shown in the device's own font.
 

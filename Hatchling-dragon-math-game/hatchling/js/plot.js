@@ -429,6 +429,35 @@
   };
   H.PlotModel = PlotModel;
 
+  /* One way to sow a variant with no miss: the rectangles in order, each { w, h, tw, th }: how far across and up it
+     goes, and the fewest tiles that add up to each (null for a side that is laid out). Null if there is no way.
+     It is how a finished field is shown with its plot sown, and how a field can be played through its own buttons.
+     Of the rectangles that can be sown from where the post stands, a plot with a bend takes the biggest. */
+  H.plotSolve = function (v) {
+    var reach = H.plotReach(v.tiles), steps = [], guard = 0, m, best, ws, hs, i, j, t;
+    function sownSoFar() {                 // the problem begun afresh, with the rectangles found so far sown again
+      var mm = new PlotModel(v);
+      steps.forEach(function (s) { mm.w = s.w; mm.h = s.h; mm.sow(); });
+      return mm;
+    }
+    m = sownSoFar();
+    while (!m.done && guard++ <= PLOT.RECTS) {
+      best = null;
+      ws = m.fixed === 'w' ? [m.w] : reach; hs = m.fixed === 'h' ? [m.h] : reach;
+      for (i = 0; i < ws.length; i++) for (j = 0; j < hs.length; j++) {
+        if (best && ws[i] * hs[j] <= best.w * best.h) continue;
+        t = sownSoFar(); t.w = ws[i]; t.h = hs[j];
+        if (t.sow().ok) best = { w: ws[i], h: hs[j] };
+      }
+      if (!best) return null;
+      best.tw = m.fixed === 'w' ? null : H.plotTiles(v.tiles, best.w);
+      best.th = m.fixed === 'h' ? null : H.plotTiles(v.tiles, best.h);
+      steps.push(best);
+      m = sownSoFar();
+    }
+    return m.done ? steps : null;
+  };
+
   /* ---------- words ---------- */
   /* What is said when a move is refused. */
   H.plotRefused = function (res) {

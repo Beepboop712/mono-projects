@@ -76,6 +76,16 @@ ol { padding: 0; list-style: none; }
 .tag.land { background: #ff8a7a; color: var(--navy); }
 .tag.from { background: rgba(16, 24, 60, 0.82); color: var(--white); border-color: rgba(255, 255, 255, 0.6); font-size: 14px; padding: 3px 6px 2px; }
 .tag.stone { background: none; border: 0; color: #ffd98a; font: 700 15px/1 var(--body); padding: 0; text-shadow: var(--stroke); }
+/* Numbers on a field of Patchwork Downs: the sides of a marked plot, a pond's, the outline's own, a rope's, the small
+   ones that count beds, and the board that says what is asked. */
+.tag.fside, .tag.fpond, .tag.fout, .tag.frope { font: 700 17px/1 var(--body); padding: 4px 8px 3px; border-width: 2px; border-radius: 10px; }
+.tag.fside { background: var(--white); color: var(--navy); }
+.tag.fpond { background: #d4f2ff; color: var(--navy); border-color: #2f7f9a; }
+.tag.fout { background: var(--sun); color: var(--navy); }
+.tag.frope { background: #ffb860; color: var(--navy); border-color: #8a4a12; }
+.tag.fnum { background: none; border: 0; color: var(--white); font: 700 13px/1 var(--body); padding: 0; text-shadow: var(--stroke); }
+.tag.fnum.mine { color: #ffd98a; }
+.tag.fsign { background: #e2cfa2; color: #3a2a1c; border-color: #6a4630; font: 700 17px/1 var(--body); padding: 6px 11px 5px; border-radius: 6px; }
 .tag.pan { background: var(--white); color: var(--navy); font: 700 16px/1 var(--body); padding: 5px 9px 4px; border-width: 2px; border-radius: 10px; white-space: nowrap; }
 .tag.pan.eq { background: var(--navy); color: var(--sun); border-color: var(--sun); font-size: 24px; padding: 2px 11px 3px; }
 .tag.pan.eq.off { color: #ff8a7a; border-color: #ff8a7a; }
@@ -197,6 +207,15 @@ body.touch.in-den .say { bottom: auto; }
 .ic.pod { width: 12px; height: 19px; margin-left: 4px; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; background: #63d07e; box-shadow: inset -2px -2px 0 rgba(8, 10, 40, 0.28); vertical-align: -3px; }
 .rune .ic.pod { margin: 0 1px; vertical-align: -2px; }
 .pod-sum { min-width: 38px; padding: 4px 8px 3px; border-radius: 10px; background: var(--navy); border: 2px solid var(--sun); color: var(--sun); font: 700 22px/1 var(--body); text-align: center; }
+/* A field's two rows of number tiles: how far across, and how far up. */
+.side-sum { min-width: 42px; white-space: nowrap; }
+.side-how { font: 700 14px/1.2 var(--body); color: var(--dim); white-space: nowrap; }
+.side-how:empty { display: none; }
+.sideset > span:first-child { min-width: 52px; }
+.sideset.laid { opacity: 0.62; }
+.sideset.laid > span:first-child { min-width: 0; }
+.side-tiles { display: flex; gap: 9px; }
+#upset .tool.go { margin-left: 6px; min-width: 96px; }
 .tools.minor { justify-content: space-between; }
 .tools.minor .tool { min-height: 40px; padding: 0 13px; font-size: 16px; }
 
@@ -341,6 +360,11 @@ body.touch .keys.for-touch { display: grid; }
 .grownups { display: grid; gap: 6px; padding-top: 12px; border-top: 3px solid rgba(255, 255, 255, 0.25); font-size: 16px; color: var(--dim); }
 .grownups .chip { margin-left: 6px; vertical-align: middle; }
 .sheet-card > footer { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+/* An Elder's card and the closing card: however many rows they hold, the button that closes them is always in view.
+   The list takes what room is left and scrolls by itself. Only if the screen is too short even for that does the whole card scroll, as it used to. */
+#finale .sheet-card { display: flex; flex-direction: column; }
+#finale .sheet-card > * { flex: 0 0 auto; }
+#finale .skills { flex: 1 1 auto; min-height: 92px; overflow: auto; overscroll-behavior: contain; }
 .confirm { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 16px; font-weight: 700; }
 
 .dream-text { font-size: 20px; min-height: 2.5em; }
@@ -370,6 +394,21 @@ body.touch .keys.for-touch { display: grid; }
 .ring-pic .sun { fill: #ffd24a; }
 .ring-pic .dart { fill: #ff8a3d; stroke: #1a2050; stroke-width: 1.5; }
 /* A pier in a worked example: a number line seen from the side. */
+.field-pic { width: min(460px, 84vw); height: auto; display: block; }
+.field-pic .soil { fill: #6b4c38; stroke: #d9d5c8; stroke-width: 3; }
+.field-pic .plot { fill: #95724f; }
+.field-pic .sown { fill: #3f9a4a; stroke: #9ff08a; stroke-width: 1.5; }
+.field-pic .pond { fill: #4fb4d4; stroke: #d4f2ff; stroke-width: 1.5; }
+.field-pic .pond.under { fill: none; stroke-dasharray: 4 3; }
+.field-pic .bed { stroke: rgba(246, 236, 210, 0.42); stroke-width: 1; }
+.field-pic .string { stroke: #fff4d6; stroke-width: 2.4; stroke-linecap: round; }
+.field-pic .rope { stroke: #e8a03c; stroke-width: 5; stroke-linecap: round; }
+.field-pic .out { fill: rgba(255, 210, 74, 0.2); stroke: #ffd24a; stroke-width: 3; stroke-linejoin: round; }
+.field-pic .stake { fill: #ffd24a; stroke: #1a2050; stroke-width: 1.5; }
+.field-pic .num { font: 700 13px var(--body); fill: #ffffff; text-anchor: middle; paint-order: stroke; stroke: #2a3558; stroke-width: 3px; }
+.field-pic .num.outn { fill: #ffd24a; }
+.field-pic .num.ropen { fill: #ffb860; }
+.field-pic .note { font: 700 16px var(--body); fill: #ffd98a; text-anchor: middle; paint-order: stroke; stroke: #1a2050; stroke-width: 3px; }
 .pier-pic { width: min(520px, 86vw); height: auto; display: block; }
 .pier-pic .deck { stroke: #b08e64; stroke-width: 5; stroke-linecap: round; }
 .pier-pic .tick { stroke: #d9c49a; stroke-width: 1.2; }
@@ -492,6 +531,19 @@ body.touch .keys.for-touch { display: grid; }
   #leapset .tool.go { margin-left: 0; min-width: 84px; }
   #leap-sum { min-width: 40px; padding: 3px 7px 2px; font-size: 19px; }
   .leap-plan { font-size: 12px; }
+  /* A field's tools on a phone: each side is one line, with its label, its length, its tiles and a small button that takes the last number back.
+     How the side was added up goes on a thin line underneath, and the button that sows has a line to itself. */
+  .sideset { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 4px 7px; padding: 5px 8px 6px 10px; }
+  .sideset > span:first-child { min-width: 0; font-size: 14px; }
+  .sideset.laid > span:first-child { max-width: 58px; font-size: 12px; line-height: 1.1; }
+  .sideset .side-sum { min-width: 32px; padding: 3px 6px 2px; font-size: 18px; }
+  .sideset .side-how { grid-column: 1 / -1; grid-row: 2; font-size: 12px; }
+  .side-tiles { gap: 5px; min-width: 0; }
+  .tools .side-tiles .tool.cut { flex: 1 1 0; min-width: 0; padding: 0; }
+  #sow-tools .tool.undo { flex: 0 0 auto; min-height: 38px; width: 40px; padding: 0; }
+  #sow-tools .tool.undo span { display: none; }
+  #sow-tools .tool.undo::before { content: '\21B6'; font: 700 22px/1 var(--body); }
+  #upset .tool.go { grid-column: 1 / -1; margin-left: 0; min-height: 42px; }
   .tag.post { font-size: 12px; }
   .tag.lampn, .tag.here, .tag.land { font-size: 14px; padding: 3px 5px 2px; }
   .tag.from { font-size: 12px; padding: 2px 4px 1px; }

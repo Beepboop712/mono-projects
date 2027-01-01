@@ -119,6 +119,7 @@
      One long picture of all the isles is painted once. The corner shows a square window of it,
      which slides across a strait as the child walks a black road. */
   var MAP = 72, SPAN = 250, PX = MAP / SPAN, mapW = 0, mapX0 = 0, mapBase = null, mapOff = 0, mapT = 0, mapTop = -1, uiClock = 0;
+  var mapL = { x: 0, z: 0 };
   function mapX(x) { return Math.round((x - mapX0) * PX - 0.5) - mapOff; }
   function mapZ(z) { return Math.round((z + SPAN / 2) * PX - 0.5); }
   function buildMap() {
@@ -134,7 +135,9 @@
       { sand: [238, 220, 176], path: [244, 232, 204], rock: [176, 104, 76], ground: [[224, 178, 102], [217, 154, 91], [207, 143, 106], [230, 194, 122], [212, 160, 85]] },
       { sand: [226, 216, 170], path: [196, 164, 118], rock: [102, 117, 106], ground: [[84, 172, 84], [52, 148, 90], [44, 136, 104], [96, 182, 72], [60, 154, 98]] },
       { sand: [233, 240, 243], path: [168, 184, 197], rock: [120, 134, 148], ground: [[241, 245, 247], [224, 235, 243], [212, 226, 219], [229, 227, 242], [242, 238, 224]] },
-      { sand: [244, 234, 204], path: [176, 150, 112], rock: [150, 144, 132], ground: [[222, 213, 166], [200, 203, 142], [184, 198, 140], [218, 207, 162], [203, 196, 147]] }
+      { sand: [244, 234, 204], path: [176, 150, 112], rock: [150, 144, 132], ground: [[222, 213, 166], [200, 203, 142], [184, 198, 140], [218, 207, 162], [203, 196, 147]] },
+      /* Patchwork Downs is painted field by field, as the ground itself is: a colour for each crop, and one for the margins between. */
+      { sand: [240, 234, 212], path: [250, 246, 232], rock: [236, 232, 220], margin: [76, 138, 76], ground: [[140, 200, 100], [232, 208, 110], [178, 152, 222], [222, 140, 156], [100, 180, 104], [136, 180, 232], [190, 150, 108]] }
     ];
     for (j = 0; j < MAP; j++) for (i = 0; i < mapW; i++) {
       x = (i + 0.5) / PX + mapX0; z = (j + 0.5) / PX - SPAN / 2; h = W.groundAt(x, z); P = PAL[W.isleOf(x)];
@@ -144,6 +147,7 @@
       else if (h < 1.2 || (W.isleDist(x, z) > 94 && h < 2.9)) c = P.sand;
       else if (W.gradAt(x, z).mag > 1.1) c = P.rock;
       else if (W.onPath(x, z)) c = P.path;
+      else if (W.ISLES[W.isleOf(x)].downs) { W.toLocal(W.isleOf(x), x, z, mapL); h = W.patchOf(mapL.x, mapL.z); c = h < 0 ? P.margin : P.ground[h]; }
       else c = P.ground[W.sectorOf(x, z)];
       img.data[k++] = c[0]; img.data[k++] = c[1]; img.data[k++] = c[2]; img.data[k++] = 255;
     }
@@ -276,10 +280,21 @@
   ui.benchSetup = function (o) {
     $('bench-title').textContent = o.title;
     $('bench-step').textContent = o.step + (H.replay.playing() < 0 ? '' : H.replay.note(H.replay.playing()));      // a den being played again says so, and at which level
-    $('bridge-tools').hidden = !!(o.ring || o.court || o.weigh || o.leap); $('ring-tools').hidden = !o.ring; $('court-tools').hidden = !o.court; $('weigh-tools').hidden = !o.weigh; $('leap-tools').hidden = !o.leap;
-    $('btn-all').hidden = !!(o.ring || o.court || o.weigh || o.leap);
+    $('bridge-tools').hidden = !!(o.ring || o.court || o.weigh || o.leap || o.sow); $('ring-tools').hidden = !o.ring; $('court-tools').hidden = !o.court; $('weigh-tools').hidden = !o.weigh; $('leap-tools').hidden = !o.leap; $('sow-tools').hidden = !o.sow;
+    $('btn-all').hidden = !!(o.ring || o.court || o.weigh || o.leap || o.sow);
     ui.hintName = o.name;
     $('bench-rune').classList.remove('plain');
+    if (o.sow) {                                 // a field: number tiles to add up for each side of a plot, and a way to sow it
+      $('bench-rune').innerHTML = '';
+      $('bench').setAttribute('aria-label', 'Sow tools');
+      [['across-tiles', 'across'], ['up-tiles', 'up']].forEach(function (row) {
+        $(row[0]).innerHTML = o.tiles.map(function (t) {
+          return '<button class="tool cut tile" type="button" data-n="' + t.n + '" aria-label="Add ' + H.escapeHTML(t.say) + ' ' + row[1] + '">' + H.escapeHTML(t.label) + '</button>';
+        }).join('');
+      });
+      $('bench-rune').classList.add('plain');
+      return;
+    }
     if (o.leap) {                                // a pier: jump tiles to choose, the leap they add up to, and a way to make it
       $('bench-rune').innerHTML = '';
       $('bench').setAttribute('aria-label', 'Leap tools');
@@ -335,6 +350,23 @@
   ui.benchRefresh = function (o) {
     $('bench-tip').textContent = o.tip;
     $('btn-hint').textContent = ['Ask ' + ui.hintName, 'Ask again', 'Ask once more', 'See the example again'][o.hint];
+    if (o.sow) {
+      /* A side that is laid out is not the child's to change. Its row is dimmed, but a press on it is still answered, with the reason. */
+      Array.prototype.forEach.call($('across-tiles').children, function (b, i) { b.disabled = !o.tiles[i]; });
+      Array.prototype.forEach.call($('up-tiles').children, function (b, i) { b.disabled = !o.tiles[i]; });
+      $('acrossset').classList.toggle('laid', o.fixed === 'w'); $('upset').classList.toggle('laid', o.fixed === 'h');
+      $('across-label').textContent = o.fixed === 'w' ? 'Across, laid out' : 'Across';
+      $('up-label').textContent = o.fixed === 'h' ? 'Up, laid out' : 'Up';
+      $('btn-unacross').disabled = !o.unacross; $('btn-unup').disabled = !o.unup;
+      $('btn-unacross').hidden = o.fixed === 'w'; $('btn-unup').hidden = o.fixed === 'h';
+      $('across-sum').textContent = o.across; $('up-sum').textContent = o.up;
+      $('across-how').textContent = o.acrossHow; $('up-how').textContent = o.upHow;      // how each side was added up, where it took more than one number
+      $('btn-sow').disabled = !o.go;
+      $('btn-sow').textContent = o.take ? 'Take away' : 'Sow';
+      $('btn-reset').disabled = $('btn-hint').disabled = !o.idle;
+      $('bench-rune').innerHTML = o.rune;
+      return;
+    }
     if (o.leap) {
       Array.prototype.forEach.call($('jumps').children, function (b, i) { b.disabled = !o.tiles[i]; });
       $('btn-unjump').disabled = !o.undo;
@@ -508,14 +540,55 @@
     out.push('<polygon class="dart" points="' + [[x(p.at), Y - 15], [x(p.at) - 7, Y - 2], [x(p.at) + 7, Y - 2]].map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' ') + '"/>');
     return '<svg class="pier-pic" viewBox="0 0 420 180" role="img" aria-label="A pier seen from the side, as a number line">' + out.join('') + '</svg>';
   }
+  /* A field for a worked example, seen from above: its earth and its bed lines, a plot that is marked with the numbers
+     on its sides, a pond, a side that is laid out, the outline as it stands with how far across and up it goes, what
+     is sown, and a sum written underneath. It is drawn from the same list of sides as the field itself. */
+  function fieldSVG(f) {
+    var nx = f.size[0], ny = f.size[1], c = Math.min(340 / nx, 190 / ny, 46), X0 = (420 - nx * c) / 2, Y0 = 22 + ny * c, out = [], o = f.out, e = f.edge, i;
+    function px(x) { return (X0 + x * c).toFixed(1); }
+    function py(y) { return (Y0 - y * c).toFixed(1); }
+    function rect(r, cls) { out.push('<rect class="' + cls + '" x="' + px(r[0]) + '" y="' + py(r[1] + r[3]) + '" width="' + (r[2] * c).toFixed(1) + '" height="' + (r[3] * c).toFixed(1) + '"/>'); }
+    function half(r, cls) { out.push('<polygon class="' + cls + '" points="' + px(r[0]) + ',' + py(r[1]) + ' ' + px(r[0] + r[2]) + ',' + py(r[1]) + ' ' + px(r[0]) + ',' + py(r[1] + r[3]) + '"/>'); }
+    function line(a, b, cls) { out.push('<line class="' + cls + '" x1="' + px(a[0]) + '" y1="' + py(a[1]) + '" x2="' + px(b[0]) + '" y2="' + py(b[1]) + '"/>'); }
+    function text(x, y, dx, dy, s, cls) { out.push('<text class="' + cls + '" x="' + (X0 + x * c + dx).toFixed(1) + '" y="' + (Y0 - y * c + dy + 4.5).toFixed(1) + '">' + H.escapeHTML(s) + '</text>'); }
+    rect([0, 0, nx, ny], 'soil');
+    (f.mark || []).forEach(function (r) { if (f.tri) half(r, 'plot'); else rect(r, 'plot'); });
+    (f.sown || []).forEach(function (r) { if (f.tri) half(r, 'sown'); else rect(r, 'sown'); });
+    if (f.pond) rect(f.pond, f.sown && !f.dry ? 'pond under' : 'pond');      // a pond that has been sown over shows only its edge, until it is taken away again
+    if (f.lines) {
+      for (i = 0; i <= nx; i++) line([i, 0], [i, ny], 'bed');
+      for (i = 0; i <= ny; i++) line([0, i], [nx, i], 'bed');
+    }
+    if (f.mark) H.plotSides({ plot: f.mark, show: f.show || [], tri: f.tri }).forEach(function (s) {
+      var inward = { right: [0, -10], up: [-10, 0], left: [0, 10], down: [10, 0], slant: [0, 0] }[s.way];
+      line(s.a, s.b, 'string');
+      if (s.text) text((s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2, inward[0], inward[1], s.text, 'num');
+    });
+    if (f.pond) {
+      text(f.pond[0] + f.pond[2] / 2, f.pond[1], 0, -10, H.plotNum(f.pond[2]), 'num');
+      text(f.pond[0], f.pond[1] + f.pond[3] / 2, 10, 0, H.plotNum(f.pond[3]), 'num');
+    }
+    if (e) {
+      line([0, 0], e.w != null ? [e.w, 0] : [0, e.h], 'rope');
+      if (e.w != null) text(e.w / 2, 0, 0, 13, H.plotNum(e.w), 'num ropen'); else text(0, e.h / 2, -12, 0, H.plotNum(e.h), 'num ropen');
+    }
+    if (o) {
+      if (f.tri) half(o, 'out'); else rect(o, 'out');
+      if (!(e && e.w != null)) text(o[0] + o[2] / 2, o[1], 0, 13, H.plotNum(o[2]), 'num outn');
+      if (!(e && e.h != null)) text(o[0], o[1] + o[3] / 2, -12, 0, H.plotNum(o[3]), 'num outn');
+    }
+    out.push('<circle class="stake" cx="' + px(o ? o[0] : 0) + '" cy="' + py(o ? o[1] : 0) + '" r="4.5"/>');
+    if (f.note) out.push('<text class="note" x="210" y="' + (Y0 + 40).toFixed(1) + '">' + H.escapeHTML(f.note) + '</text>');
+    return '<svg class="field-pic" viewBox="0 0 420 ' + (Y0 + (f.note ? 52 : 26)).toFixed(0) + '" role="img" aria-label="A field seen from above">' + out.join('') + '</svg>';
+  }
   /* A bar is [n, d]: n/d of a log, or n rows of d gems. A third item replaces its label ('over' marks gems left over). */
   function renderDream() {
     var f = dream.frames[dream.i], last = dream.i === dream.frames.length - 1, whole = dream.whole, scale = dream.frames.scale || 12;
     $('dream-text').textContent = f.text;
     $('dream-rows').classList.toggle('whole', whole);
-    $('dream-rows').classList.toggle('ring', !!f.ring || !!f.pier);
+    $('dream-rows').classList.toggle('ring', !!f.ring || !!f.pier || !!f.field);
     $('dream-rows').classList.toggle('court', !!f.tiles || !!f.pans);
-    $('dream-rows').innerHTML = f.ring ? ringSVG(f.ring) : f.pier ? pierSVG(f.pier) : f.tiles ? tilesHTML(f.tiles) : f.pans ? pansHTML(f.pans) : f.rows.map(function (row) {
+    $('dream-rows').innerHTML = f.ring ? ringSVG(f.ring) : f.pier ? pierSVG(f.pier) : f.field ? fieldSVG(f.field) : f.tiles ? tilesHTML(f.tiles) : f.pans ? pansHTML(f.pans) : f.rows.map(function (row) {
       var kind = row[0], bars = row[1];
       return '<div class="drow' + (kind === 'fits' && bars.length > 1 ? ' joined' : '') + '"><em>' + (whole && kind === 'wood' ? 'Rows' : (dream.dec && kind === 'wood' ? 'Ice' : ROW_NAMES[kind])) + '</em>' + bars.map(function (b) {
         var size = (whole ? b[0] * b[1] / scale : b[0] / b[1]) * (dream.frames.zoom || 1), over = b[2] === 'over', label;      // an example about very small parts is drawn bigger than life
@@ -530,12 +603,12 @@
     }).join('');
     $('dream-step').textContent = (dream.i + 1) + ' of ' + dream.frames.length;
     $('dream-prev').disabled = dream.i === 0;
-    $('dream-next').textContent = last ? (dream.ring ? 'Back to the ring' : (dream.court ? 'Back to the court' : (dream.weigh ? 'Back to the balance' : (dream.pier ? 'Back to the pier' : 'Back to the bridge')))) : 'Next';
+    $('dream-next').textContent = last ? (dream.ring ? 'Back to the ring' : (dream.court ? 'Back to the court' : (dream.weigh ? 'Back to the balance' : (dream.pier ? 'Back to the pier' : (dream.field ? 'Back to the field' : 'Back to the bridge'))))) : 'Next';
   }
-  /* kind: true for crystal rows, 'ring' for a lantern ring, 'court' for a tile court, 'weigh' for a balance, 'pier' for a pier, nothing for logs. */
+  /* kind: true for crystal rows, 'ring' for a lantern ring, 'court' for a tile court, 'weigh' for a balance, 'pier' for a pier, 'field' for a field, nothing for logs. */
   ui.openDream = function (frames, name, kind) {
-    dream = { frames: frames, i: 0, whole: kind === true, dec: kind === 'frost', ring: kind === 'ring', court: kind === 'court', weigh: kind === 'weigh', pier: kind === 'pier' };      // dec: lengths are written as decimals, and the pieces are ice
-    $('dream-h').textContent = name + (kind === 'ring' ? ' remembers another ring' : (kind === 'court' ? ' remembers another court' : (kind === 'weigh' ? ' remembers another balance' : (kind === 'pier' ? ' remembers another pier' : ' remembers another bridge'))));
+    dream = { frames: frames, i: 0, whole: kind === true, dec: kind === 'frost', ring: kind === 'ring', court: kind === 'court', weigh: kind === 'weigh', pier: kind === 'pier', field: kind === 'field' };      // dec: lengths are written as decimals, and the pieces are ice
+    $('dream-h').textContent = name + (kind === 'ring' ? ' remembers another ring' : (kind === 'court' ? ' remembers another court' : (kind === 'weigh' ? ' remembers another balance' : (kind === 'pier' ? ' remembers another pier' : (kind === 'field' ? ' remembers another field' : ' remembers another bridge')))));
     renderDream();
     $('dream').hidden = false;
   };
@@ -731,13 +804,19 @@
       var b = e.target.closest('button');
       if (b && !b.disabled) { sfx.init(); H.denAct('tile', +b.getAttribute('data-n')); }
     });
+    [['across-tiles', 'across'], ['up-tiles', 'up']].forEach(function (row) {
+      $(row[0]).addEventListener('click', function (e) {
+        var b = e.target.closest('button');
+        if (b && !b.disabled) { sfx.init(); H.denAct(row[1], +b.getAttribute('data-n')); }
+      });
+    });
     $('pod-tiles').addEventListener('click', function (e) {
       var b = e.target.closest('button');
       if (b && !b.disabled) { sfx.init(); H.denAct('tile', +b.getAttribute('data-n')); }
     });
     [['btn-fuse', 'fuse'], ['btn-break', 'break'], ['btn-place', 'place'], ['btn-all', 'all'], ['btn-hint', 'hint'], ['btn-reset', 'reset'], ['btn-leave', 'leave'],
       ['btn-undo', 'undo'], ['btn-left', 'left'], ['btn-right', 'right'], ['btn-unscale', 'undo'], ['btn-lay', 'lay'],
-      ['btn-putback', 'undo'], ['btn-untile', 'untile'], ['btn-weigh', 'weigh'], ['btn-unjump', 'undo'], ['btn-leap', 'leap']]
+      ['btn-putback', 'undo'], ['btn-untile', 'untile'], ['btn-weigh', 'weigh'], ['btn-unjump', 'undo'], ['btn-leap', 'leap'], ['btn-unacross', 'unacross'], ['btn-unup', 'unup'], ['btn-sow', 'sow']]
       .forEach(function (pair) { $(pair[0]).addEventListener('click', function () { sfx.init(); H.denAct(pair[1]); }); });
 
     $('dream-close').addEventListener('click', ui.closeDream);

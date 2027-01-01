@@ -7,10 +7,12 @@
    All five are laid out alike in their own frame, with five places for dens on a ring path and a spur
    from the beach to the middle. Every isle but Meadow Isle is turned a quarter turn,
    so that the black road arrives where its own path begins. The isles stand in a row from west to east:
-   Longstrand, Jade Jungle, Saffron Sands, Lantern Wood, Meadow Isle, Cinder Isle, Frostfell.
+   Patchwork Downs, Longstrand, Jade Jungle, Saffron Sands, Lantern Wood, Meadow Isle, Cinder Isle, Frostfell.
    Frostfell is a ring of land round a lagoon, like Meadow Isle and Cinder Isle, under snow. A ring isle has a channel
    on its far side, so nothing can lie beyond it: isles that come later are whole isles, added at the west end of the row.
    Longstrand is the first of those: a low isle of sand and dune grass, with a pool at each place where a den would be.
+   Patchwork Downs is the second: rolling chalk hills laid out in fields of different crops, like a quilt, with a walled
+   field at each place where a den would be.
    The ground is one height function sampled on a grid, so collision is a lookup.
    Nothing here needs a browser until buildMeshes is called. */
 (function (root) {
@@ -19,10 +21,10 @@
   var DEG = Math.PI / 180;
 
   var W = H.W = {
-    CELL: 1.5, X0: -1365, Z0: -165, NX: 1420, NZ: 220,  // the sampled grid: 2130 m by 330 m
+    CELL: 1.5, X0: -1665, Z0: -165, NX: 1620, NZ: 220,  // the sampled grid: 2430 m by 330 m
     NX0: 1020,                               // how far east the grid reached when there were five isles (what was drawn then is drawn the same now)
-    NXW: 200,                                // how many columns have been added at its west end since then: 200 for each isle there (300 m)
-    WEST: [9],                               // for each of those isles, nearest first, the seed of the run of numbers that nudges the colours of its ground
+    NXW: 400,                                // how many columns have been added at its west end since then: 200 for each isle there (300 m)
+    WEST: [9, 10],                           // for each of those isles, nearest first, the seed of the run of numbers that nudges the colours of its ground
     RIM_H: 14,                               // height of the lagoon rim and of the spire
     DECK_H: 8.6,                             // height of the five den bridges
     DECK_R: 70,                              // their distance from the isle's centre
@@ -42,11 +44,12 @@
     ROAD4: { ax: -799.5, az: 0, bx: -700.5, bz: 0, y: 1.5, halfW: 2.4, isle: 4, from: 3 },   // and on again from the far shore of Saffron Sands to Jade Jungle
     ROAD5: { ax: 400.5, az: 0, bx: 499.5, bz: 0, y: 1.5, halfW: 2.4, isle: 5, from: 1 },     // east again, from the dam on Cinder Isle's far shore to Frostfell
     ROAD6: { ax: -1099.5, az: 0, bx: -1000.5, bz: 0, y: 1.5, halfW: 2.4, isle: 6, from: 4 }, // and west once more, from the far shore of Jade Jungle to Longstrand
+    ROAD7: { ax: -1399.5, az: 0, bx: -1300.5, bz: 0, y: 1.5, halfW: 2.4, isle: 7, from: 6 }, // and again, from the far shore of Longstrand to Patchwork Downs
     GREAT: { x: 0, z: 27 },                  // in a whole isle's own frame: the terrace of its Great Ring, Great Court or Great Balance, below the hilltop
-    GREEN: { x: -24, z: 82, r0: 9, r1: 19, rise: [1.5, 2, 0, -1.2, -1.5, 1.2, -0.8] },   // in every isle's own frame: its village green, level out to r0 and eased into the land by r1
+    GREEN: { x: -24, z: 82, r0: 9, r1: 19, rise: [1.5, 2, 0, -1.2, -1.5, 1.2, -0.8, 0.4] },   // in every isle's own frame: its village green, level out to r0 and eased into the land by r1
     DAM_X: 24                                // in Cinder Isle's own frame: how far to one side of the lava channel its far spur comes down
   };
-  W.ROADS = [W.ROAD, W.ROAD2, W.ROAD3, W.ROAD4, W.ROAD5, W.ROAD6];        // the road to isle k is ROADS[k - 1]
+  W.ROADS = [W.ROAD, W.ROAD2, W.ROAD3, W.ROAD4, W.ROAD5, W.ROAD6, W.ROAD7];        // the road to isle k is ROADS[k - 1]
   W.polar = function (deg, r) { return { x: Math.cos(deg * DEG) * r, z: Math.sin(deg * DEG) * r }; };
 
   var CH = W.CH = W.CHANNEL_DEG.map(function (d) { return { deg: d, cx: Math.cos(d * DEG), cz: Math.sin(d * DEG) }; });
@@ -59,7 +62,8 @@
     { id: 3, name: 'Saffron Sands', cx: -600, cz: 0, c: 0, s: -1, lava: false, sand: true, whole: true },
     { id: 4, name: 'Jade Jungle', cx: -900, cz: 0, c: 0, s: -1, lava: false, jungle: true, whole: true },
     { id: 5, name: 'Frostfell', cx: 600, cz: 0, c: 0, s: 1, lava: false, frost: true },
-    { id: 6, name: 'Longstrand', cx: -1200, cz: 0, c: 0, s: -1, lava: false, strand: true, whole: true }
+    { id: 6, name: 'Longstrand', cx: -1200, cz: 0, c: 0, s: -1, lava: false, strand: true, whole: true },
+    { id: 7, name: 'Patchwork Downs', cx: -1500, cz: 0, c: 0, s: -1, lava: false, downs: true, whole: true }
   ];
   /* A whole isle that a road leaves from, for an isle further on, has a far spur down to the beach where that road begins. */
   W.ROADS.forEach(function (R) { if (ISLES[R.from].whole) ISLES[R.from].onward = true; });
@@ -261,6 +265,62 @@
     return out;
   })();
 
+  /* Patchwork Downs: broad, smooth chalk hills under a quilt of small fields, one tall white tor, a level place for
+     each walled field, and a terrace for the Great Field.
+     The fields where the dens are. SIDE: how long each wall is. NEAR: how far towards the middle of the isle the near wall
+     lies from the middle of its place, so that the ring path passes in front of it. WALL: how thick the wall is.
+     PAD: how far towards the middle of the isle the level ground is centred, so that it lies under the whole field. */
+  W.FIELD = { SIDE: 9.6, NEAR: 2, WALL: 0.4, PAD: 4 };
+  var TOR_L = Object.assign(W.polar(18, 86), { r: 10.5, h: 14, flat: 0.5 });
+  W.TOR = Object.assign(W.polarOn(7, 18, 86), { r: 10.5, h: 14 });
+  ISLES[7].hills = [
+    TOR_L,
+    Object.assign(W.polar(162, 88), { r: 16, h: 4.6, flat: 0.15 }),
+    Object.assign(W.polar(234, 87), { r: 15, h: 3.8, flat: 0.2 }),
+    Object.assign(W.polar(306, 88), { r: 15, h: 4.2, flat: 0.15 }),
+    Object.assign(W.polar(232, 45), { r: 11, h: 2.2, flat: 0.3 })
+  ];
+  ISLES[7].pads = CH.map(function (c) { return { x: c.cx * (W.DECK_R - W.FIELD.PAD), z: c.cz * (W.DECK_R - W.FIELD.PAD), r0: 14, r1: 21.5, h: 6.4 }; })
+    .concat([{ x: W.GREAT.x, z: W.GREAT.z - 2, r0: 11, r1: 19.5, h: 10 }]);      // the terrace is level as far up the hill as the Great Field's far wall, and no further: the hilltop above it is the Elder's
+  ISLES[7].stack = null;
+  ISLES[7].clear = [];
+  ISLES[7].noise = function (x, z) {          // broad, smooth swells, like a quilt thrown over pillows
+    return Math.sin(x * 0.06 + 0.9) * Math.cos(z * 0.07 - 0.4) * 1.3 +
+           Math.sin((x + z) * 0.045 + 2.0) * 0.7 +
+           Math.sin(x * 0.19 - 1.1) * Math.sin(z * 0.17 + 0.8) * 0.22;
+  };
+  ISLES[7].shape = { shelf: 6.2, shelfR: 76, heart: 54, steps: 0, land: [101, 84] };      // a broad hill, so that the way up to the terrace is a walk and not a climb
+  /* The quilt. The land is laid out in fields, 27 paces by 21, in rows like bricks in a wall and turned a little from
+     the compass. Which field a spot lies in, as a number from 0 to 6 (no two neighbours have the same), or -1 where it
+     lies on the margin between two. In the isle's own frame. */
+  W.QUILT = { ACROSS: 27, UP: 21, TURN: 0.42, MARGIN: 0.85, CROPS: 7 };
+  W.patchOf = function (lx, lz) {
+    var Q = W.QUILT, u = lx * Math.cos(Q.TURN) + lz * Math.sin(Q.TURN), v = -lx * Math.sin(Q.TURN) + lz * Math.cos(Q.TURN);
+    var fv = v / Q.UP, row = Math.floor(fv), fu = u / Q.ACROSS + (((row % 2) + 2) % 2 ? 0.5 : 0), col = Math.floor(fu);
+    if (Math.min(fu - col, col + 1 - fu) * Q.ACROSS < Q.MARGIN || Math.min(fv - row, row + 1 - fv) * Q.UP < Q.MARGIN) return -1;
+    return (((col * 3 + row * 5) % Q.CROPS) + Q.CROPS) % Q.CROPS;
+  };
+  /* The Great Field stands right across the way up the hill, so the path parts and goes round its wall, as Longstrand's
+     goes round the Great Pier's pool. In the isle's own frame: how far a spot is from the outside of that wall, whether it
+     is on the walk round it, and the walk itself as a row of points half a pace apart, each with the way that points
+     straight out from the field. */
+  function fieldGap(lx, lz) {
+    var F = W.FIELD, half = F.SIDE / 2 + F.WALL;
+    return Math.hypot(Math.max(Math.abs(lx - W.GREAT.x) - half, 0), Math.max(Math.abs(W.GREAT.z - lz - F.NEAR - F.SIDE / 2) - half, 0));
+  }
+  W.onFieldWalk = function (lx, lz) { var d = fieldGap(lx, lz); return d > 0.5 && d < 2.3; };
+  W.fieldWalk = (function () {
+    var F = W.FIELD, out = [], off = 1.4, half = F.SIDE / 2 + F.WALL, cx = W.GREAT.x, cz = W.GREAT.z - F.NEAR - F.SIDE / 2, s, a, n;
+    for (s = -half; s <= half; s += 0.56) {
+      out.push([cx + s, cz + half + off, 0, 1]); out.push([cx + s, cz - half - off, 0, -1]);
+      out.push([cx + half + off, cz + s, 1, 0]); out.push([cx - half - off, cz + s, -1, 0]);
+    }
+    [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (c) {
+      for (n = 1; n < 4; n++) { a = n / 4 * Math.PI / 2; out.push([cx + c[0] * (half + Math.cos(a) * off), cz + c[1] * (half + Math.sin(a) * off), c[0] * Math.cos(a), c[1] * Math.sin(a)]); }
+    });
+    return out;
+  })();
+
   /* Height of a whole isle, in its own frame. No lagoon and no channels: the land rises to a hill at its heart.
      Lantern Wood's is Heart Hill. The hill of Saffron Sands is cut into three broad steps, with the path as a ramp up them. */
   function wholeHeight(I, x, z) {
@@ -420,7 +480,8 @@
     return Math.abs(lx + Math.sin(lz * 0.3) * 0.5) < 1.4 && lz > 11 && lz < 97;
   }
   /* Lantern Wood has one more spur, laid when Saffron Sands was found: from its far ring down to the beach where the third road begins.
-     Saffron Sands has the same, laid when Jade Jungle was found, and Jade Jungle had its own laid when Longstrand was.
+     Saffron Sands has the same, laid when Jade Jungle was found, Jade Jungle had its own laid when Longstrand was,
+     and Longstrand when Patchwork Downs was.
      It is given in the isle's own frame. */
   W.onFarSpur = function (lx, lz) { return Math.abs(lx + Math.sin(lz * 0.3) * 0.5) < 1.4 && lz < -78.4 && lz > -101; };
   /* On Meadow Isle two more spurs run from the ring to the black roads: one east, one west. */
@@ -436,7 +497,7 @@
   W.onPath = function (x, z) {
     var i = W.isleOf(x);
     W.toLocal(i, x, z, L);
-    if (ISLES[i].whole) return pathWood(L.x, L.z) || (!!ISLES[i].onward && W.onFarSpur(L.x, L.z)) || (!!ISLES[i].strand && W.onPoolWalk(L.x, L.z));
+    if (ISLES[i].whole) return pathWood(L.x, L.z) || (!!ISLES[i].onward && W.onFarSpur(L.x, L.z)) || (!!ISLES[i].strand && W.onPoolWalk(L.x, L.z)) || (!!ISLES[i].downs && W.onFieldWalk(L.x, L.z));
     return pathCore(L.x, L.z) || (i === 0 && (W.onEastSpur(x, z) || W.onWestSpur(x, z))) || (i === 1 && W.onDamSpur(L.x, L.z));
   };
   W.onPath0 = function (x, z) { return pathCore(x, z); };       // Meadow Isle's paths as first laid out
@@ -445,10 +506,10 @@
   W.onPathCinder0 = function (x, z) { W.toLocal(1, x, z, L); return pathCore(L.x, L.z); };     // and Cinder Isle's, before its far spur
   /* Any isle's paths as first laid out, before a spur was added for an isle beyond it. What grows on an isle is set out
      against these, so that a spur laid later moves nothing: it is cleared afterwards instead. */
-  W.onPathFirst = function (i, x, z) { W.toLocal(i, x, z, L); return ISLES[i].whole ? pathWood(L.x, L.z) || (!!ISLES[i].strand && W.onPoolWalk(L.x, L.z)) : pathCore(L.x, L.z); };
+  W.onPathFirst = function (i, x, z) { W.toLocal(i, x, z, L); return ISLES[i].whole ? pathWood(L.x, L.z) || (!!ISLES[i].strand && W.onPoolWalk(L.x, L.z)) || (!!ISLES[i].downs && W.onFieldWalk(L.x, L.z)) : pathCore(L.x, L.z); };
 
   W.inChannel = function (x, z, margin) {
-    if (ISLES[W.isleOf(x)].whole) return false;               // Lantern Wood, Saffron Sands, Jade Jungle and Longstrand have none
+    if (ISLES[W.isleOf(x)].whole) return false;               // Lantern Wood, Saffron Sands, Jade Jungle, Longstrand and Patchwork Downs have none
     W.toLocal(W.isleOf(x), x, z, L);
     for (var i = 0; i < CH.length; i++) {
       if (L.x * CH[i].cx + L.z * CH[i].cz > 20 && Math.abs(L.x * CH[i].cz - L.z * CH[i].cx) < margin) return true;
@@ -533,6 +594,12 @@
       {
         sand: C(0xf0e6c8), sandWet: C(0xcbbd9c), rock: C(0x9c968a), rockDark: C(0x6b685f), path: C(0xe6d9c2), spire: C(0xd6cfa8), rim: C(0xb4c088), rimMix: 0.4,
         ground: [C(0xdcd3a4), C(0xc6c98c), C(0xb6c48a), C(0xd8cda0), C(0xc9c291)]
+      },
+      {
+        /* Patchwork Downs: white chalk wherever the turf is broken, and a crop colour for each field of the quilt:
+           pasture, barley, lavender, clover, beans, flax and fresh-turned earth. margin: the strip of long grass between two fields. */
+        sand: C(0xe9e2cc), sandWet: C(0xc4bca2), rock: C(0xefece2), rockDark: C(0xbdb9aa), path: C(0xf2ecdc), spire: C(0xdcd8c6), rim: C(0x8cc070), rimMix: 0.28,
+        ground: [C(0x7fb85a), C(0xd9c163), C(0xa990d2), C(0xd0808f), C(0x5fa862), C(0x7fa9d9), C(0xb38c64)], margin: C(0x4c8a4c)
       }
     ];
     var glow = C(0xff8a2a), scorch = C(0x2c2228);
@@ -552,7 +619,8 @@
       else {
         if (r < 9.5) c.copy(P.spire);
         else {
-          c.copy(P.ground[W.sectorOf(x, z)]);
+          if (I.downs) { W.toLocal(isle, x, z, L); m = W.patchOf(L.x, L.z); c.copy(m < 0 ? P.margin : P.ground[m]); }      // a field of the quilt, or the margin between two
+          else c.copy(P.ground[W.sectorOf(x, z)]);
           if (r < 47) c.lerp(P.rim, P.rimMix);
           c.lerp(white, clamp((h - 12) / 50, 0, 0.22));
           if (W.onGreen(x, z, -W.GREEN.r1 + W.GREEN.r0 + 1.5)) c.lerp(P.path, 0.4 * smooth(W.GREEN.r0 + 1.5, W.GREEN.r0 - 2, Math.hypot(x - W.GREENS[isle].x, z - W.GREENS[isle].z)));      // trodden ground

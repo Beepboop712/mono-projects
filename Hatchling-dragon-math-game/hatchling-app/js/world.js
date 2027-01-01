@@ -1,5 +1,5 @@
 /* The world you can see: sky and sea, the isles and what grows on them, the lava, the bridges, the
-   lantern rings, the tile courts, the balances and the piers, the den stones, the sleeping Elders, the black roads, the sparks to collect, the lights and glows of sunset,
+   lantern rings, the tile courts, the balances, the piers and the walled fields, the den stones, the sleeping Elders, the black roads, the sparks to collect, the lights and glows of sunset,
    and the way the finished picture is drawn.
    The look is that of a 64-bit console: smooth vertex lighting, soft textures, distance fog, blob shadows. */
 (function (root) {
@@ -1638,6 +1638,7 @@
     for (i = 0; i < 152; i++) [-0.8, 0, 0.8].forEach(function (off) { pave(off + (rnd() - 0.5) * 0.4, 12 + i * 0.56 + (rnd() - 0.5) * 0.2); });
     W.poolWalk.forEach(function (q) { [-0.45, 0.45].forEach(function (off) { pave(q[0] + q[2] * off + (rnd() - 0.5) * 0.3, q[1] + q[3] * off + (rnd() - 0.5) * 0.3, true); }); });
     laneStones(6, paving, stoneTones);
+    spurStones(6, paving, stoneTones);          // down its far spur, which was laid when Patchwork Downs was found
 
     instanced(6, G.far, GEO.trunk, flat(0xffffff), trunks, placeTrunk);
     instanced(6, G.far, GEO.trunk, flat(0xffffff), leans, placeTilted);
@@ -1663,6 +1664,151 @@
       part(cone, 0x3a3f48, x - fxb * 0.34, y + 0.3, z - fzb * 0.34, 0.06, 0.26, 0.03, -1.75, rot);       // wing tips, crossed over the tail
     });
     G.far.add(bake(birds));
+  }
+
+  function buildPlants7() {
+    /* Patchwork Downs. Everything here is set out against the paths the Downs had to begin with (W.onPathFirst), and
+       nothing is set out down the middle of its far shore, where a road to an isle beyond may one day begin. */
+    var rnd = H.rng(5310), G = isleGroups[7], F = W.FIELD, i;
+    var trunks = [], rounds = [], fleeces = [], rocks = [], bales = [], tufts = [], flowers = [], paving = [], taken = [];
+    function free(x, z, gap) {
+      for (var n = 0; n < taken.length; n++) { var dx = taken[n][0] - x, dz = taken[n][1] - z; if (dx * dx + dz * dz < gap * gap) return false; }
+      return true;
+    }
+    /* Is this spot in one of the walled fields, or on the walk round the Great Field? In the isle's own frame. */
+    function onField(lx, lz) {
+      var half = F.SIDE / 2 + F.WALL, n, c, u, v;
+      if (Math.abs(lx - W.GREAT.x) < half + 2.7 && Math.abs(W.GREAT.z - lz - F.NEAR - F.SIDE / 2) < half + 2.7) return true;
+      for (n = 0; n < W.CH.length; n++) {
+        c = W.CH[n]; u = (lx - c.cx * W.DECK_R) * c.cz - (lz - c.cz * W.DECK_R) * c.cx; v = -(lx - c.cx * W.DECK_R) * c.cx - (lz - c.cz * W.DECK_R) * c.cz;
+        if (Math.abs(u) < half + 1 && Math.abs(v - F.NEAR - F.SIDE / 2) < half + 1) return true;
+      }
+      return false;
+    }
+    function fit(p, gap, steep) {
+      var lp = W.toLocal(7, p.x, p.z);
+      if (W.keepClear(p.x, p.z) || W.onPathFirst(7, p.x, p.z) || farStrip(7, p.x, p.z) || onField(lp.x, lp.z)) return null;
+      var h = W.groundAt(p.x, p.z);
+      if (h < 2.4 || W.gradAt(p.x, p.z).mag > (steep || 0.5) || !free(p.x, p.z, gap)) return null;
+      taken.push([p.x, p.z]);
+      return { x: p.x, y: h, z: p.z, patch: W.patchOf(lp.x, lp.z) };
+    }
+    function spot(sector, rMin, rMax, gap, steep) {
+      for (var t = 0; t < 30; t++) {
+        var q = fit(W.polarOn(7, 54 + sector * 72 + 3 + rnd() * 66, rMin + rnd() * (rMax - rMin)), gap, steep);
+        if (q) return q;
+      }
+      return null;
+    }
+    function pick(pal) { return pal[(rnd() * pal.length) | 0]; }
+    function times(n, fn) { for (var k = 0; k < n; k++) fn(k); }
+    var LEAF = [0x4f8f48, 0x5a9a4c, 0x477f44, 0x68a654], BARK = [0x6a5240, 0x7a6048, 0x5c4838], CHALK = [0xf2efe6, 0xe4e0d4, 0xd6d2c4, 0xfaf8f2], STRAW = [0xe2cf74, 0xd6c064, 0xeedb88];
+    /* What stands in each kind of field: the colours of its crop, how tall it grows, and the flower that is mixed in with it. */
+    var CROP = [
+      { c: [0x8fc868, 0x7fba5c, 0x9ed474], tall: 0.6, bloom: [0xfff6e0, 0xffe07a], often: 0.12 },      // pasture, with daisies
+      { c: [0xe6d070, 0xd8c060, 0xf0dc84], tall: 1.15, bloom: null, often: 0 },                      // barley
+      { c: [0x9c82cc, 0xb096dc, 0x8a72be], tall: 1.0, bloom: [0xc4b0f0], often: 0.3 },               // lavender
+      { c: [0x6fae5c, 0x7fba66], tall: 0.55, bloom: [0xe07f96, 0xf09aae, 0xffd2dc], often: 0.55 },   // clover
+      { c: [0x4f9a54, 0x5fa862, 0x6cb46c], tall: 1.0, bloom: [0xfff6e0], often: 0.1 },               // beans
+      { c: [0x6f9a78, 0x7fa886], tall: 0.8, bloom: [0x6f9cf0, 0x8ab4ff], often: 0.6 },               // flax
+      { c: [0x9a7652, 0xa8845e], tall: 0.4, bloom: null, often: 0 }                                  // earth turned over, with a few clods
+    ];
+
+    /* A tree with a round head, such as grows alone in the corner of a field. */
+    function addTree(p) {
+      var th = 2.4 + rnd() * 1.4, c = pick(LEAF), s = 1.7 + rnd() * 0.9;
+      trunks.push({ x: p.x, y: p.y, z: p.z, w: 1.5 + rnd() * 0.5, h: th, c: pick(BARK) });
+      rounds.push({ x: p.x, y: p.y + th + s * 0.45, z: p.z, sx: s, sy: s * 0.8, sz: s, c: c, rot: rnd() * 6.28 });
+      times(2, function (k) {
+        var a = rnd() * 6.28, d = s * 0.55, s2 = s * (0.55 + rnd() * 0.2);
+        rounds.push({ x: p.x + Math.cos(a) * d, y: p.y + th + s * 0.2 + k * 0.3, z: p.z + Math.sin(a) * d, sx: s2, sy: s2 * 0.8, sz: s2, c: shade(c, k ? 0.04 : -0.04), rot: rnd() * 6.28 });
+      });
+      H.addCollider(p.x, p.z, 0.36, p.y + th + 0.6);
+      H.addBlob(p.x, p.z, s * 1.05);
+    }
+    function addRock(p, big) {
+      var size = big ? 0.9 + rnd() * 1.1 : 0.35 + rnd() * 0.6;
+      rocks.push({ x: p.x, y: p.y + size * 0.2, z: p.z, sx: size * (0.8 + rnd() * 0.5), sy: size * (0.5 + rnd() * 0.4), sz: size * (0.8 + rnd() * 0.5), c: pick(CHALK), rot: rnd() * 6.28 });
+      if (size > 0.9) { H.addCollider(p.x, p.z, size * 0.8, p.y + size * 1.1); H.addBlob(p.x, p.z, size); }
+    }
+    /* A sheep, grazing: a round fleece, a dark head held low, and no hurry at all. */
+    function addSheep(p) {
+      var rot = rnd() * 6.28, s = 0.85 + rnd() * 0.3, hx = Math.sin(rot), hz = Math.cos(rot);
+      fleeces.push({ x: p.x, y: p.y + 0.5 * s, z: p.z, sx: 0.42 * s, sy: 0.36 * s, sz: 0.6 * s, tilt: 0, c: pick([0xf6f2e6, 0xeee8d8, 0xfbf8f0]), rot: rot });
+      fleeces.push({ x: p.x + hx * 0.62 * s, y: p.y + 0.42 * s, z: p.z + hz * 0.62 * s, sx: 0.15 * s, sy: 0.16 * s, sz: 0.2 * s, tilt: 0.3, c: 0x3a3436, rot: rot });
+      [[-0.2, -0.3], [0.2, -0.3], [-0.2, 0.3], [0.2, 0.3]].forEach(function (o) {
+        trunks.push({ x: p.x + (hz * o[0] + hx * o[1]) * s, y: p.y + 0.12, z: p.z + (-hx * o[0] + hz * o[1]) * s, w: 0.3, h: 0.1 * s, c: 0x3a3436 });
+      });
+      H.addCollider(p.x, p.z, 0.5 * s, p.y + 1.0);
+      H.addBlob(p.x, p.z, 0.7 * s);
+    }
+    /* A round bale of straw, lying where the field was cut. */
+    function addBale(p) {
+      var rot = rnd() * 6.28, rad = 0.62 + rnd() * 0.12;
+      bales.push({ x: p.x, y: p.y + rad * 0.93, z: p.z, sx: rad, sy: 17 + rnd() * 2, sz: rad, tilt: Math.PI / 2, rot: rot, c: pick(STRAW) });
+      H.addCollider(p.x, p.z, 0.75, p.y + 1.4);
+      H.addBlob(p.x, p.z, 1.0);
+    }
+
+    /* What stands where. Sector 0 is the pasture the seventh road arrives on. Chalk Tor stands in sector 4. */
+    [7, 9, 8, 9, 6].forEach(function (count, sector) { times(count, function () { var p = spot(sector, 18, 100, 8); if (p) addTree(p); }); });
+    [8, 9, 9, 9, 12].forEach(function (count, sector) { times(count, function (k) { var p = spot(sector, 16, 102, 1.8, 0.8); if (p) addRock(p, k % 3 === 0); }); });
+    times(150, function () { var p = spot((rnd() * 5) | 0, 16, 100, 2.6, 0.4); if (p && p.patch === 0) addSheep(p); });      // sheep keep to the pasture
+    times(90, function () { var p = spot((rnd() * 5) | 0, 16, 100, 4, 0.35); if (p && p.patch === 1) addBale(p); });       // and bales to the barley
+    times(14, function () {     // chalk on the beach
+      var bp = W.polarOn(7, rnd() * 360, 97 + rnd() * 8), bs = 0.3 + rnd() * 0.7, lp = W.toLocal(7, bp.x, bp.z);
+      if (Math.hypot(lp.x - W.START.x, lp.z - W.START.z) < 9 || Math.abs(lp.x) < 5 && Math.abs(lp.z) > 90) return;
+      rocks.push({ x: bp.x, y: W.groundAt(bp.x, bp.z) + bs * 0.2, z: bp.z, sx: bs * 1.2, sy: bs * 0.7, sz: bs, c: pick(CHALK), rot: rnd() * 6.28 });
+    });
+
+    function open(p, h, steep) {
+      var lp = W.toLocal(7, p.x, p.z);
+      return !(h < 2.5 || W.onPathFirst(7, p.x, p.z) || W.onLane(p.x, p.z) || W.onGreen(p.x, p.z, 0.5) || farStrip(7, p.x, p.z) || W.gradAt(p.x, p.z).mag > steep || onField(lp.x, lp.z) || Math.hypot(lp.x, lp.z) < 9);
+    }
+    /* Every field grows its own crop. Along the margins between fields there are bushes, poppies, cornflowers and daisies. */
+    [900, 820, 860, 820, 780].forEach(function (count, sector) {
+      times(count, function () {
+        var p = W.polarOn(7, 54 + sector * 72 + 1 + rnd() * 70, 12 + rnd() * 89), h = W.groundAt(p.x, p.z), lp = W.toLocal(7, p.x, p.z), patch = W.patchOf(lp.x, lp.z), C, s;
+        if (!open(p, h, 0.65)) return;
+        if (patch < 0) {
+          if (rnd() < 0.3) { s = 0.5 + rnd() * 0.45; rounds.push({ x: p.x, y: h + s * 0.5, z: p.z, sx: s, sy: s * 0.75, sz: s, c: pick(LEAF), rot: rnd() * 6.28 }); }
+          else {
+            tufts.push({ x: p.x, y: h - 0.03, z: p.z, s: 1.1 + rnd() * 0.9, c: pick(LEAF), rot: rnd() * 6.28 });
+            flowers.push({ x: p.x + 0.25, y: h + 0.12, z: p.z + 0.2, s: 0.7 + rnd() * 0.5, c: pick([0xe23a2e, 0xe23a2e, 0x6f9cf0, 0xfff6e0]), rot: rnd() * 6.28 });
+          }
+          return;
+        }
+        C = CROP[patch]; s = 0.8 + rnd() * 0.7;
+        tufts.push({ x: p.x, y: h - 0.03, z: p.z, s: s * C.tall, c: pick(C.c), rot: rnd() * 6.28 });
+        if (C.bloom && rnd() < C.often) flowers.push({ x: p.x + 0.3, y: h + 0.2 * C.tall, z: p.z + 0.2, s: 0.6 + rnd() * 0.4, c: pick(C.bloom), rot: rnd() * 6.28 });
+      });
+    });
+
+    /* White flagstones of chalk along the ring path and the spur, and round the Great Field, where the way up the hill parts. */
+    var stoneTones = [0xf4f0e4, 0xe6e1d2, 0xfbf9f2, 0xd8d3c2];
+    function pave(lx, lz, any) {
+      var q = W.toWorld(7, lx, lz), h;
+      if (!any && !W.onPathFirst(7, q.x, q.z) || Math.abs(lx - W.GREAT.x) < F.SIDE / 2 + F.WALL + 0.3 && Math.abs(W.GREAT.z - lz - F.NEAR - F.SIDE / 2) < F.SIDE / 2 + F.WALL + 0.3) return;
+      h = W.groundAt(q.x, q.z);
+      if (h < 2 || W.gradAt(q.x, q.z).mag > 0.85) return;
+      paving.push({ x: q.x, y: h + 0.02, z: q.z, sx: 0.36 + rnd() * 0.3, sz: 0.3 + rnd() * 0.22, c: pick(stoneTones), rot: rnd() * 6.28 });
+    }
+    for (i = 0; i < 800; i++) {
+      var pa = i / 800 * 360;
+      [-0.85, 0, 0.85].forEach(function (off) { var pp = W.polar(pa + rnd() * 0.3, W.DECK_R + off + (rnd() - 0.5) * 0.4); pave(pp.x, pp.z); });
+    }
+    for (i = 0; i < 152; i++) [-0.8, 0, 0.8].forEach(function (off) { pave(off + (rnd() - 0.5) * 0.4, 12 + i * 0.56 + (rnd() - 0.5) * 0.2); });
+    W.fieldWalk.forEach(function (q) { [-0.45, 0.45].forEach(function (off) { pave(q[0] + q[2] * off + (rnd() - 0.5) * 0.3, q[1] + q[3] * off + (rnd() - 0.5) * 0.3, true); }); });
+    laneStones(7, paving, stoneTones);
+
+    instanced(7, G.far, GEO.trunk, flat(0xffffff), trunks, placeTrunk);
+    instanced(7, G.far, GEO.round, flat(0xffffff), rounds, placeBlobby);
+    instanced(7, G.far, GEO.round, flat(0xffffff), fleeces, placeTilted);
+    instanced(7, G.far, GEO.rock, flat(0xffffff), rocks, placeBlobby);
+    instanced(7, G.far, GEO.pave, flat(0xffffff), bales, placeTilted);
+    instanced(7, G.near, GEO.pave, flat(0xffffff), paving, placePave);
+    instanced(7, G.near, GEO.tuft, flat(0xffffff), tufts, placeUpright);
+    instanced(7, G.near, GEO.petal, flat(0xffffff), flowers, placeUpright);
   }
 
   /* ---------- the nest on the beach where the game begins ---------- */
@@ -2433,6 +2579,264 @@
     return pier;
   }
 
+  /* ---------- fields: a walled patch of tilled earth on the Downs, so many square beds across and so many up. A post
+     stands at the corner a plot is set out from, and the hatchling's breath sows what is set out. The wall is always
+     the same length, so the beds are broad where a field has few of them and narrow where it has many.
+     The rules are in plot.js. ---------- */
+  var FIELD = H.FIELD = W.FIELD, SPROUT = 0.4;            // SPROUT: how far apart the green shoots of a sown plot stand
+  /* What comes up in each field when it is sown, and the colour it flowers in when the field is finished: one crop for
+     each of the five fields, in order round the ring, and one for the Great Field. */
+  var CROPS = [[0x74c45e, 0xfff6e0], [0xdcc95e, 0xfff2a8], [0x9f86dc, 0xe0d2ff], [0xdd7688, 0xffd2da], [0x6fb4ee, 0xe2f2ff], [0xf0bd36, 0xffee9a]];
+  function makeField(den, x, z, toward) {
+    var F = FIELD, y = W.groundAt(x, z) + 0.04, g = new THREE.Group(), HALF = F.SIDE / 2, FARV = F.NEAR + F.SIDE, MIDV = F.NEAR + HALF, k, a;
+    var fx = toward.x - x, fz = toward.z - z, n = Math.hypot(fx, fz);
+    fx /= n; fz /= n;
+    var rx = -fz, rz = fx;                       // to the right, for someone who faces the middle of the isle
+    g.position.set(x, y, z);
+    g.rotation.y = Math.atan2(fx, fz);           // the group's own +z points at the middle of the isle, and its -x to the right
+    H.scene.add(g);
+    var crop = CROPS[den.kind === 'elder' ? 5 : den.slot % 5];
+    var field = {
+      den: den, x: x, y: y, z: z, group: g, level: 1, beats: 0, v: null, bed: F.SIDE / 12, flowering: false,
+      /* A place beside the field as a point in the world: u metres to the right, v metres towards the middle of the isle. */
+      at: function (u, v, up, out) { return (out || new THREE.Vector3()).set(x + rx * u + fx * v, y + (up || 0), z + rz * u + fz * v); },
+      /* A place in the field, so many beds across and up from its near left corner: as a point in the world, and in the
+         field's own frame, for what is drawn on the field itself. */
+      on: function (bx, by, up, out) { return field.at(-HALF + bx * field.bed, F.NEAR + by * field.bed, up, out); },
+      loc: function (bx, by, up) { return new THREE.Vector3(HALF - bx * field.bed, up || 0, F.NEAR + by * field.bed); },
+      /* Where the hatchling sits, and where the sign hangs. */
+      perch: function (up) { return field.at(-HALF - 0.55, FARV + 0.55, 1.12 + (up || 0)); },
+      sign: function () { return field.at(0, FARV + 0.75, 1.34); }
+    };
+    var fixed = [], rnd = H.rng(7700 + H.DENS.indexOf(den)), WALLS = [0xd9d5c8, 0xc8c4b6, 0xe6e2d6, 0xb9b5a7], SOIL = 0x6b4c38, TIMBER = 0x7a5c40;
+    function solid(list, geo, hex, u, v, up, sx, sy, sz, turn, tilt) {
+      var q = new THREE.Quaternion();
+      if (turn || tilt) q.setFromEuler(new THREE.Euler(tilt || 0, turn || 0, 0, 'YXZ'));
+      list.push([geo, hex, new THREE.Matrix4().compose(new THREE.Vector3(-u, up || 0, v), q, new THREE.Vector3(sx || 1, sy || 1, sz || 1))]);
+    }
+    /* The tilled earth, and a wall of chalk and flint round it: a block to every stride, a taller stone at each
+       corner, and a gate of three bars in the middle of the near side. */
+    solid(fixed, BOX, SOIL, 0, MIDV, 0.03, F.SIDE, 0.06, F.SIDE);
+    function block(list, u, v, along) {
+      var h = 0.5 + rnd() * 0.14, l = 0.76 + rnd() * 0.06;
+      solid(list, BOX, WALLS[(rnd() * 4) | 0], u, v, h / 2, along ? l : F.WALL, h, along ? F.WALL : l, (rnd() - 0.5) * 0.08);
+    }
+    for (a = -HALF + 0.4; a < HALF; a += 0.8) {
+      if (Math.abs(a) > 0.9) block(fixed, a, F.NEAR - F.WALL / 2, true);
+      block(fixed, a, FARV + F.WALL / 2, true);
+      block(fixed, -HALF - F.WALL / 2, F.NEAR + HALF + a, false);
+      block(fixed, HALF + F.WALL / 2, F.NEAR + HALF + a, false);
+    }
+    [[-1, 0], [1, 0], [-1, 1], [1, 1]].forEach(function (c) {
+      var far = c[1] === 1, tall = far ? (c[0] < 0 ? 1.1 : 0.82) : 0.6;    // the far left one is the hatchling's seat, and the near ones are low, so that the post can be seen over them
+      solid(fixed, PILLAR_GEO, 0xcfcbbd, c[0] * (HALF + (far ? 0.55 : 0.2)), far ? FARV + 0.55 : F.NEAR - 0.2, tall / 2, far ? 1.25 : 1.05, tall, far ? 1.25 : 1.05);
+      if (far) { var cw = field.at(c[0] * (HALF + 0.55), FARV + 0.55); H.addCollider(cw.x, cw.z, 0.5, y + tall + 0.1); }
+    });
+    [-0.86, 0.86].forEach(function (u) { solid(fixed, BOX, TIMBER, u, F.NEAR - F.WALL / 2, 0.45, 0.16, 0.9, 0.16); });
+    [0.24, 0.45, 0.66].forEach(function (up) { solid(fixed, BOX, 0x9a7650, 0, F.NEAR - F.WALL / 2, up, 1.62, 0.07, 0.05); });
+    /* A board on two posts behind the far wall, for what the problem asks. */
+    [-0.62, 0.62].forEach(function (u) { solid(fixed, BOX, TIMBER, u, FARV + 0.75, 0.75, 0.11, 1.5, 0.11); });
+    solid(fixed, BOX, 0xe2cfa2, 0, FARV + 0.72, 1.32, 1.7, 0.5, 0.07);
+    g.add(bake(fixed));
+    /* Nobody walks through the wall, but a child who wants to stand in a field can hop over it. */
+    for (a = -HALF; a <= HALF + 0.01; a += 0.8) {
+      [[a, F.NEAR - F.WALL / 2], [a, FARV + F.WALL / 2], [-HALF - F.WALL / 2, F.NEAR + HALF + a], [HALF + F.WALL / 2, F.NEAR + HALF + a]].forEach(function (c) {
+        var w = field.at(c[0], c[1]); H.addCollider(w.x, w.z, 0.42, y + 0.78);
+      });
+    }
+
+    /* What is drawn on the field for one problem: lines, the plot that is marked, a pond, a side that is laid out. */
+    var given = new THREE.Group(), green = new THREE.Group();
+    g.add(given); g.add(green);
+    function empty(grp) {
+      while (grp.children.length) {
+        var c = grp.children[0];
+        grp.remove(c);
+        if (c.geometry && c.geometry !== BOX) c.geometry.dispose();
+        if (c.material) c.material.dispose();
+      }
+    }
+    /* A flat slab over some beds, a thin bar from one place in the field to another, and a slab with three corners. */
+    field.slab = function (parent, bx, by, bw, bh, lift, mat) {
+      var m = new THREE.Mesh(BOX, mat);
+      m.scale.set(Math.max(bw * field.bed, 0.001), 0.02, Math.max(bh * field.bed, 0.001));
+      m.position.set(HALF - (bx + bw / 2) * field.bed, lift, F.NEAR + (by + bh / 2) * field.bed);
+      parent.add(m);
+      return m;
+    };
+    field.bar = function (parent, p, q, thick, lift, mat) {
+      var A = field.loc(p[0], p[1], lift), B = field.loc(q[0], q[1], lift), dx = B.x - A.x, dz = B.z - A.z, m = new THREE.Mesh(BOX, mat);
+      m.scale.set(Math.hypot(dx, dz) + thick, thick * 0.6, thick);
+      m.position.set((A.x + B.x) / 2, lift, (A.z + B.z) / 2);
+      m.rotation.y = Math.atan2(-dz, dx);
+      parent.add(m);
+      return m;
+    };
+    field.wedge = function (parent, bx, by, bw, bh, lift, mat) {       // the half of a rectangle that keeps its near left corner
+      var A = field.loc(bx, by, lift), B = field.loc(bx + bw, by, lift), C = field.loc(bx, by + bh, lift), geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([A.x, A.y, A.z, C.x, C.y, C.z, B.x, B.y, B.z]), 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0]), 3));
+      var m = new THREE.Mesh(geo, mat);
+      parent.add(m);
+      return m;
+    };
+    /* Bed lines: one set for whole beds and a fainter one for half beds. They are drawn where the field's own problem
+       has them, and everywhere once dragon sight is asked for. */
+    function lineSet(opacity) {
+      var l = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xf6ecd2, transparent: true, opacity: opacity, depthWrite: false }));
+      l.frustumCulled = false; l.visible = false; l.renderOrder = 2; g.add(l);
+      return l;
+    }
+    var whole = lineSet(0.62), halves = lineSet(0.26);
+    function rule(set, step, skip) {
+      var v = field.v, pts = [], nx = v.field[0], ny = v.field[1], i, A, B;
+      for (i = 0; i <= nx + 1e-9; i += step) { if (skip && Math.abs(i - Math.round(i)) < 1e-9) continue; A = field.loc(i, 0, 0.075); B = field.loc(i, ny, 0.075); pts.push(A.x, A.y, A.z, B.x, B.y, B.z); }
+      for (i = 0; i <= ny + 1e-9; i += step) { if (skip && Math.abs(i - Math.round(i)) < 1e-9) continue; A = field.loc(0, i, 0.075); B = field.loc(nx, i, 0.075); pts.push(A.x, A.y, A.z, B.x, B.y, B.z); }
+      set.geometry.dispose();
+      set.geometry = new THREE.BufferGeometry();
+      set.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pts), 3));
+    }
+    field.lines = function (on, half) { whole.visible = !!on; halves.visible = !!on && !!half; };
+    /* A field that is not as tall as it is wide has a wall across it, and rough grass beyond. */
+    var crossParts = [], cross, fallow = new THREE.Mesh(BOX, flat(0x7c9a5c));
+    for (a = -HALF + 0.4; a < HALF; a += 0.8) block(crossParts, a, 0, true);
+    cross = bake(crossParts); cross.visible = false; g.add(cross);
+    fallow.visible = false; g.add(fallow);
+    /* The post a plot is set out from: a tall stake with a golden top, so that it stands clear of the wall beside it. */
+    var post = new THREE.Group(), cap = new THREE.Mesh(new THREE.OctahedronGeometry(0.21, 0), new THREE.MeshBasicMaterial({ color: 0xffd24a }));
+    var stake = new THREE.Mesh(BOX, flat(0x7a5a3c)); stake.scale.set(0.12, 1.0, 0.12); stake.position.y = 0.5;
+    cap.position.y = 1.16; post.add(stake); post.add(cap); g.add(post);
+    field.post = function (bx, by) { post.visible = bx != null; if (bx != null) post.position.copy(field.loc(bx, by, 0.06)); };
+    /* Green shoots, as many as the biggest plot can hold, and the flowers that open on them when the field is finished. */
+    var CAP = Math.pow(Math.round(F.SIDE / SPROUT), 2), m4 = new THREE.Matrix4(), mq = new THREE.Quaternion(), mv = new THREE.Vector3(), ms = new THREE.Vector3(), mc = new THREE.Color(), me = new THREE.Euler();
+    function many(geo) {
+      var gg = geo.clone(), im = new THREE.InstancedMesh(gg, new THREE.MeshLambertMaterial({ color: 0xffffff }), CAP), i;
+      gg.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.5, MIDV), F.SIDE);
+      im.instanceColor = new THREE.BufferAttribute(new Float32Array(CAP * 3), 3);      // room for every colour from the start: it is not made bigger later
+      for (i = 0; i < CAP * 3; i++) im.instanceColor.array[i] = 1;
+      im.count = 0; g.add(im);
+      return im;
+    }
+    var shoots = many(GEO.tuft), heads = many(GEO.petal);
+    /* Draw what is sown: each rectangle { x, y, w, h, take } in beds, the last of them grown to k of its full height
+       (1 if k is not given). One with take is the pond, bare again. tri: only the half by the post is sown. */
+    field.sow = function (list, k) {
+      var v = field.v, bed = field.bed, tri = !!(v && v.tri), cells = Math.round(F.SIDE / SPROUT), ns = 0, nh = 0, last = list.length - 1, i, j, r, cx, cy, ux, uy, hit, t, size, seed;
+      empty(green);
+      list.forEach(function (q) {
+        if (q.take) field.slab(green, q.x, q.y, q.w, q.h, 0.092, new THREE.MeshBasicMaterial({ color: 0x5cc4e0 }));
+        else if (tri) field.wedge(green, q.x, q.y, q.w, q.h, 0.08, flat(0x3f7a3a, { side: THREE.DoubleSide }));
+        else field.slab(green, q.x, q.y, q.w, q.h, 0.072, flat(0x3f7a3a));
+      });
+      for (j = 0; j < cells; j++) for (i = 0; i < cells; i++) {
+        cx = (i + 0.5) * SPROUT / bed; cy = (j + 0.5) * SPROUT / bed; hit = -1;
+        for (r = 0; r < list.length; r++) {
+          t = list[r]; ux = cx - t.x; uy = cy - t.y;
+          if (ux < 0 || uy < 0 || ux > t.w || uy > t.h) continue;
+          if (t.take) { hit = -1; break; }                                   // nothing grows in the pond
+          if (tri && ux / t.w + uy / t.h > 1) continue;
+          if (hit < 0) hit = r;
+        }
+        if (hit < 0) continue;
+        seed = Math.sin((i * 12.9898 + j * 78.233) * 43758.5453); seed -= Math.floor(seed);
+        size = (0.8 + seed * 0.5) * (hit === last && k != null ? Math.max(0.001, k) : 1);
+        mv.set(HALF - (i + 0.5 + (seed - 0.5) * 0.3) * SPROUT, 0.07, F.NEAR + (j + 0.5 + (0.5 - seed) * 0.3) * SPROUT);
+        mq.setFromEuler(me.set(0, seed * 6.28, 0)); ms.set(size, size * 1.25, size);
+        m4.compose(mv, mq, ms); shoots.setMatrixAt(ns, m4); shoots.setColorAt(ns, mc.setHex(shade(crop[0], (seed - 0.5) * 0.12))); ns++;
+        if (field.flowering && (i + j) % 2 === 0) {
+          mv.y = 0.07 + 0.3 * size; ms.set(0.62, 0.62, 0.62);
+          m4.compose(mv, mq, ms); heads.setMatrixAt(nh, m4); heads.setColorAt(nh, mc.setHex(shade(crop[1], (seed - 0.5) * 0.08))); nh++;
+        }
+      }
+      shoots.count = ns; heads.count = nh;
+      shoots.visible = ns > 0; heads.visible = nh > 0;
+      [shoots, heads].forEach(function (im) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; });
+    };
+
+    /* Set the field out for one problem: its wall, its lines, the plot that is marked in it, a pond, a side that is
+       laid out, and the post at the corner the problem begins from. Nothing is sown. */
+    field.set = function (v) {
+      var bed = field.bed = F.SIDE / v.field[0], low = v.field[1] < v.field[0], top = F.NEAR + v.field[1] * bed, first = new H.PlotModel(v).at;
+      var half = v.tiles.indexOf(0.5) >= 0, STRING = 0xfff4d6, r, sides;
+      field.v = v;
+      empty(given);
+      cross.visible = fallow.visible = low;
+      if (low) {
+        cross.position.z = top + F.WALL / 2;
+        fallow.scale.set(F.SIDE, 0.04, FARV - top - F.WALL); fallow.position.set(0, 0.07, (top + F.WALL + FARV) / 2);
+      }
+      rule(whole, 1, false); rule(halves, 0.5, true);
+      field.lines(!!v.grid, half);
+      if (v.plot && !v.hide) {
+        r = v.plot[0];
+        if (v.tri) field.wedge(given, r[0], r[1], r[2], r[3], 0.064, flat(0x8f6d4e, { side: THREE.DoubleSide }));
+        else v.plot.forEach(function (q) { field.slab(given, q[0], q[1], q[2], q[3], 0.056, flat(0x8f6d4e)); });
+        sides = H.plotSides(v);
+        sides.forEach(function (s) {
+          field.bar(given, s.a, s.b, 0.075, 0.1, new THREE.MeshBasicMaterial({ color: STRING }));
+          var peg = new THREE.Mesh(BOX, flat(0xd9b06a)); peg.scale.set(0.13, 0.24, 0.13); peg.position.copy(field.loc(s.a[0], s.a[1], 0.12)); given.add(peg);
+        });
+      }
+      if (v.take) {
+        r = v.take;
+        field.slab(given, r[0], r[1], r[2], r[3], 0.066, new THREE.MeshBasicMaterial({ color: 0x4fb4d4 }));
+        [[[r[0], r[1]], [r[0] + r[2], r[1]]], [[r[0] + r[2], r[1]], [r[0] + r[2], r[1] + r[3]]], [[r[0] + r[2], r[1] + r[3]], [r[0], r[1] + r[3]]], [[r[0], r[1] + r[3]], [r[0], r[1]]]].forEach(function (e) {
+          field.bar(given, e[0], e[1], 0.06, 0.104, new THREE.MeshBasicMaterial({ color: 0xd4f2ff }));
+        });
+      }
+      if (v.set) {                               // a side that is laid out: a thick rope from the post, with a knot at its far end
+        var end = v.set.w != null ? [first[0] + v.set.w, first[1]] : [first[0], first[1] + v.set.h];
+        field.bar(given, first, end, 0.13, 0.11, new THREE.MeshBasicMaterial({ color: 0xe8a03c }));
+        var knot = new THREE.Mesh(BOX, flat(0xb0722a)); knot.scale.set(0.2, 0.26, 0.2); knot.position.copy(field.loc(end[0], end[1], 0.13)); given.add(knot);
+      }
+      field.post(first[0], first[1]);
+      field.sow([]);
+    };
+
+    /* When the field is finished its crop flowers, poppies and daisies open along the wall, and a scarecrow stands
+       up on the far corner stone. They are baked into one shape. */
+    var parts = [], sx = HALF + 0.55, sv = FARV + 0.55;
+    function piece(geo, hex, u, v, up, px, py, pz, turn, tilt) { solid(parts, geo, hex, u, v, up, px, py, pz, turn, tilt); }
+    piece(BOX, 0x6a5038, sx, sv, 1.75, 0.09, 1.9, 0.09);                                   // the pole, from the corner stone
+    piece(BOX, 0x6a5038, sx, sv, 2.12, 1.35, 0.08, 0.08, 0.5);                             // its arms
+    piece(BOX, [0xc8452e, 0x3f86c8, 0x8a5fb0, 0x4f8a4a, 0xd98a3a, 0x2f8f96][H.DENS.indexOf(den) % 6], sx, sv, 1.86, 0.5, 0.62, 0.2, 0.5);      // a coat
+    piece(BOX, 0xe0b04a, sx + 0.1, sv + 0.09, 1.74, 0.16, 0.16, 0.03, 0.5);                // with a patch on it
+    piece(GEO.round, 0xe6d3a0, sx, sv, 2.36, 0.19, 0.21, 0.19);                            // a head of sacking
+    piece(GEO.pine, 0x8a6a3c, sx, sv, 2.5, 0.34, 0.3, 0.34);                               // and a hat
+    piece(GEO.pave, 0x8a6a3c, sx, sv, 2.5, 0.42, 0.5, 0.42);
+    [[-0.68, 0.37], [0.68, -0.37]].forEach(function (o) { piece(GEO.tuft, 0xe6cf6a, sx + o[0] * Math.cos(0.5), sv + o[1], 2.1, 1.1, 0.9, 1.1, 0, 1.6); });      // straw hands
+    for (k = 0; k < 60; k++) {
+      var side = k % 3, t = rnd() * 2 - 1, out = 0.12 + rnd() * 0.26, u = side === 0 ? -HALF - F.WALL - out : (side === 1 ? HALF + F.WALL + out : t * (HALF - 0.9));
+      var vv = side === 2 ? FARV + F.WALL + out : F.NEAR + (t + 1) * HALF, bw = field.at(u, vv), bup = W.groundAt(bw.x, bw.z) - y, hex = [0xe23a2e, 0xfff6e0, 0xe23a2e, 0x6f9cf0][(rnd() * 4) | 0], s1 = 0.7 + rnd() * 0.5, rot = rnd() * 6.28;
+      piece(GEO.tuft, 0x5f9a4c, u, vv, bup - 0.02, 1.2, 1.4 * s1, 1.2, rot);
+      piece(GEO.petal, hex, u, vv, bup + 0.3 * s1, 0.7, 0.7, 0.7, rot);
+    }
+    var bloom = bake(parts);
+    g.add(bloom);
+    field.bloom = function (on) { field.flowering = on; bloom.visible = on; };
+
+    /* Set the field out as the saved game has it: the problem that comes next, or the last one with its plot in flower. */
+    field.setLevel = function (level) { field.level = level; field.setDone(field.beats); };
+    field.setDone = function (beats) {
+      var total = den.beats.length, done = beats >= total, v = den.beats[Math.min(beats, total - 1)].variants[field.level], m;
+      field.beats = beats;
+      field.bloom(done);
+      field.set(v);
+      if (!done) return;
+      m = new H.PlotModel(v);
+      (H.plotSolve(v) || []).forEach(function (s) { m.w = s.w; m.h = s.h; m.sow(); });
+      field.post(null);
+      field.sow(m.sown);
+    };
+
+    var sp = field.at(3.63, -9.0);
+    den.stones = [makeStone(den, 0, sp.x, sp.z, { x: x, z: z })];
+    den.field = field; den.at = { x: x, z: z };
+    H.fields.push(field);
+    field.setDone(0);
+    return field;
+  }
+
   /* ---------- den stones: a carved stone with a glowing rune ---------- */
   function makeStone(den, side, x, z, faceTo) {
     var y = W.groundAt(x, z), g = new THREE.Group(), i;
@@ -2470,9 +2874,15 @@
   }
 
   function buildDens() {
-    H.bridges = []; H.rings = []; H.courts = []; H.balances = []; H.piers = []; H.stones = [];
+    H.bridges = []; H.rings = []; H.courts = []; H.balances = []; H.piers = []; H.fields = []; H.stones = [];
     H.DENS.forEach(function (den) {
       var i = den.isle, A, B, b;
+      if (den.power === 'sow') {                 // a walled field: one where each bridge would be, and the Great Field below the hilltop
+        A = den.kind === 'den' ? W.toWorld(i, W.CH[den.slot].cx * W.DECK_R, W.CH[den.slot].cz * W.DECK_R) : W.toWorld(i, W.GREAT.x, W.GREAT.z);
+        makeField(den, A.x, A.z, { x: W.ISLES[i].cx, z: W.ISLES[i].cz });
+        den.stones.forEach(function (s) { H.stones.push(s); });
+        return;
+      }
       if (den.power === 'leap') {                // a pier: one where each bridge would be, and the Great Pier below the hilltop
         A = den.kind === 'den' ? W.toWorld(i, W.CH[den.slot].cx * W.DECK_R, W.CH[den.slot].cz * W.DECK_R) : W.toWorld(i, W.GREAT.x, W.GREAT.z);
         makePier(den, A.x, A.z, { x: W.ISLES[i].cx, z: W.ISLES[i].cz });
@@ -2538,7 +2948,8 @@
     { skin: 0xb07a3c, belly: 0xf2d9a0, dark: 0x6f4a2a, horn: 0xfff0d0, asleep: 0x9a6a2a, awake: 0xffe08a, aura: 0xffc85a, puff: 0xf2e0b8, light: 0xffd27a },
     { skin: 0x7a4a9a, belly: 0xf0c86a, dark: 0x4a2a66, horn: 0xfff0d0, asleep: 0x7a3f9a, awake: 0xffb0f0, aura: 0xe08af0, puff: 0xf0d8f8, light: 0xf0b8ff },
     { skin: 0x8fb4d2, belly: 0xeaf5fb, dark: 0x4a6a8c, horn: 0xffffff, asleep: 0x5f9ad0, awake: 0xd6f6ff, aura: 0xa8e4ff, puff: 0xeefaff, light: 0xcfefff },
-    { skin: 0x2f5fae, belly: 0xf2e2b8, dark: 0x1b3a70, horn: 0xfff6e0, asleep: 0x4a78c8, awake: 0xffe9a8, aura: 0x8fb8ff, puff: 0xe6f0ff, light: 0xbcd4ff }
+    { skin: 0x2f5fae, belly: 0xf2e2b8, dark: 0x1b3a70, horn: 0xfff6e0, asleep: 0x4a78c8, awake: 0xffe9a8, aura: 0x8fb8ff, puff: 0xe6f0ff, light: 0xbcd4ff },
+    { skin: 0x86b23c, belly: 0xf4e6a0, dark: 0x4f7024, horn: 0xfff6d8, asleep: 0x7aa83a, awake: 0xf0ffa0, aura: 0xd0f070, puff: 0xf2f8d0, light: 0xeaffb0 }
   ];
   H.ELDER_LOOK = ELDER_LOOK;                    // the Gathering at the end of the game paints its flying Elders from these
   function buildElder(isle) {
@@ -2648,7 +3059,7 @@
 
   /* ---------- the black roads: basalt columns that rise from the sea when the first Elder wakes.
      One runs east to Cinder Isle and another on from there to Frostfell. One runs west to Lantern Wood, and others go
-     on from far shore to far shore: to Saffron Sands, to Jade Jungle, to Longstrand. ---------- */
+     on from far shore to far shore: to Saffron Sands, to Jade Jungle, to Longstrand, to Patchwork Downs. ---------- */
   function makeRoad(R, seed) {
     var L = R.bx - R.ax, group = new THREE.Group(), rnd = H.rng(seed), cols = [], srcs = [], guards = [], x, row;
     var tones = [0x3f3a46, 0x4b4552, 0x35303c, 0x454050];
@@ -2807,6 +3218,19 @@
     [20, 160, 250, 320].forEach(function (d) { p = W.polarOn(6, d, 100); add(p.x, p.z); });
     [72, 108, 180, 252, 324].forEach(function (d) { p = W.polarOn(6, d, 41.5); add(p.x, p.z); });
     [[0, 0], [1, 0.6], [-0.8, 0.7], [0.2, -1]].forEach(function (o) { add(W.GULL.x + o[0], W.GULL.z + o[1]); });      // on top of Gull Rock
+
+    /* Everything below was added with Patchwork Downs. */
+    [-81, -86.5, -92, -97.5].forEach(function (lz) { p = W.toWorld(6, -Math.sin(lz * 0.3) * 0.5, lz); add(p.x, p.z); });      // down Longstrand's far spur
+    for (a = -1312; a >= -1389; a -= 12.7) add(a, W.ROAD7.az, W.ROAD7.y);               // along the seventh road
+    [92, 86, 80, 75].forEach(function (lz) { p = W.toWorld(7, 0, lz); add(p.x, p.z); });
+    for (a = 0; a < 360; a += 12) {                                                     // round the ring path, but not in front of the fields' gates
+      if (W.CHANNEL_DEG.some(function (d) { return Math.abs(((a - d + 540) % 360) - 180) < 10; })) continue;
+      p = W.polarOn(7, a, W.DECK_R); add(p.x, p.z);
+    }
+    [[6.4, 2.2], [-6.4, 2.2]].forEach(function (o) { p = W.toWorld(7, o[0], o[1]); add(p.x, p.z); });      // beside the Elder of the Fields
+    [20, 160, 250, 320].forEach(function (d) { p = W.polarOn(7, d, 100); add(p.x, p.z); });
+    [72, 108, 180, 252, 324].forEach(function (d) { p = W.polarOn(7, d, 41.5); add(p.x, p.z); });
+    [[0, 0], [1, 0.6], [-0.8, 0.7], [0.2, -1]].forEach(function (o) { add(W.TOR.x + o[0], W.TOR.z + o[1]); });      // on top of Chalk Tor
   }
 
   /* ---------- signposts ---------- */
@@ -2875,6 +3299,14 @@
     sign(s18.x, s18.z, 'The High Dune. The Great Pier stands on the terrace above, and the Elder of the Tides sleeps at the top. The way up goes round the pool.');
     var s19 = W.polarOn(6, 162, 72.4);
     sign(s19.x, s19.z, 'Gull Rock. A long climb, straight up. From the top the whole strand can be seen, curving away like a number line with no end.');
+    var s20 = W.toWorld(6, -2.7, -95.5);
+    sign(s20.x, s20.z, 'The Downs Road. Follow it west to Patchwork Downs, where walled fields wait for a dragon\'s Sow breath.');
+    var s21 = W.toWorld(7, -2.7, 95.4);
+    sign(s21.x, s21.z, 'Patchwork Downs. Blue lights mark the fields. A Sow breath turns a plot of earth green: so many beds across, and so many rows up.');
+    var s22 = W.toWorld(7, 3.4, 50);
+    sign(s22.x, s22.z, 'Furrow Hill. The Great Field lies on the terrace above, and the Elder of the Fields sleeps at the top. The way up goes round the wall.');
+    var s23 = W.polarOn(7, 18, 72.4);
+    sign(s23.x, s23.z, 'Chalk Tor. A long climb, straight up. From the top the Downs look like a quilt. Every patch is a field, and no two that touch are the same colour.');
   }
 
   /* ---------- particles: sparks, splashes, embers, fireflies ---------- */
@@ -3017,12 +3449,13 @@
     H.terrain = W.buildMeshes(THREE, H.groundTex);
     H.terrain.forEach(function (m) { scene.add(m); });
     buildShapes(); buildGroups();
-    buildPlants(); buildPlants1(); buildPlants2(); buildPlants3(); buildPlants4(); buildPlants5(); buildPlants6(); buildCamp(); buildDens(); buildElders(); buildRoads(); buildSparks(); buildSigns(); buildBlobs();
+    buildPlants(); buildPlants1(); buildPlants2(); buildPlants3(); buildPlants4(); buildPlants5(); buildPlants6(); buildPlants7(); buildCamp(); buildDens(); buildElders(); buildRoads(); buildSparks(); buildSigns(); buildBlobs();
     H.fogDusk = new THREE.Color(0xc98a86); H.fogWood = new THREE.Color(0x6f8f86); H.hemi.wood = new THREE.Color(0x3f5a4a);
     H.fogSand = new THREE.Color(0xdba070); H.hemi.sand = new THREE.Color(0x9a6a48);
     H.fogJungle = new THREE.Color(0x5f9a84); H.hemi.jungle = new THREE.Color(0x2f5a44);
     H.fogFrost = new THREE.Color(0xb4c8dc); H.hemi.frost = new THREE.Color(0x8ea6c0);
     H.fogStrand = new THREE.Color(0xd8c2b0); H.hemi.strand = new THREE.Color(0x9a8c74);
+    H.fogDowns = new THREE.Color(0xd6c79a); H.hemi.downs = new THREE.Color(0x7f9058);
     H.chimneyTop = W.groundAt(W.CHIMNEY.x, W.CHIMNEY.z);
   };
 
@@ -3045,7 +3478,10 @@
     /* Over Longstrand it is the pale gold of sea haze with the low sun in it, and a little further off: there is not much to hide behind. */
     var strand = W.ISLES[6], inStrand = title ? 0 : 1 - H.smooth(86, 114, Math.hypot(fx - strand.cx, fz - strand.cz));
     if (inStrand > 0) H.scene.fog.near = lerp(H.scene.fog.near, 58, inStrand);
-    H.scene.fog.color.copy(H.fogDusk).lerp(H.fogWood, inWood * 0.7).lerp(H.fogSand, inSand * 0.55).lerp(H.fogJungle, inJungle * 0.72).lerp(H.fogFrost, inFrost * 0.62).lerp(H.fogStrand, inStrand * 0.6);
+    /* Over Patchwork Downs it is the warm gold of a harvest evening, and it begins further off: the hills are open, and the quilt of fields should be seen. */
+    var downs = W.ISLES[7], inDowns = title ? 0 : 1 - H.smooth(86, 114, Math.hypot(fx - downs.cx, fz - downs.cz));
+    if (inDowns > 0) H.scene.fog.near = lerp(H.scene.fog.near, 66, inDowns);
+    H.scene.fog.color.copy(H.fogDusk).lerp(H.fogWood, inWood * 0.7).lerp(H.fogSand, inSand * 0.55).lerp(H.fogJungle, inJungle * 0.72).lerp(H.fogFrost, inFrost * 0.62).lerp(H.fogStrand, inStrand * 0.6).lerp(H.fogDowns, inDowns * 0.55);
     H.scene.background.copy(H.scene.fog.color);
     H.sun.position.set(fx + 98, fy + 44, fz + 49);
     H.sun.target.position.set(fx, fy, fz);
@@ -3059,7 +3495,7 @@
     H.lava.material.color.setScalar(0.9 + Math.sin(t * 0.8) * 0.1);
     /* Near the lava, the light from below turns warm. */
     var hot = W.ISLES[1], cam = H.camera.position;
-    H.hemi.groundColor.copy(H.hemi.cool).lerp(H.hemi.warm, 1 - H.smooth(110, 170, Math.hypot(fx - hot.cx, fz - hot.cz))).lerp(H.hemi.wood, inWood * 0.6).lerp(H.hemi.sand, inSand * 0.5).lerp(H.hemi.jungle, inJungle * 0.6).lerp(H.hemi.frost, inFrost * 0.55).lerp(H.hemi.strand, inStrand * 0.5);
+    H.hemi.groundColor.copy(H.hemi.cool).lerp(H.hemi.warm, 1 - H.smooth(110, 170, Math.hypot(fx - hot.cx, fz - hot.cz))).lerp(H.hemi.wood, inWood * 0.6).lerp(H.hemi.sand, inSand * 0.5).lerp(H.hemi.jungle, inJungle * 0.6).lerp(H.hemi.frost, inFrost * 0.55).lerp(H.hemi.strand, inStrand * 0.5).lerp(H.hemi.downs, inDowns * 0.5);
     /* Nothing further off than the haze reaches is drawn. (The title screen has thinner haze, and shows everything.) */
     cullT -= dt;
     if (cullT <= 0) {
@@ -3077,6 +3513,7 @@
       for (i = 0; i < H.courts.length; i++) { s = H.courts[i]; s.group.visible = Math.hypot(cam.x - s.x, cam.z - s.z) < reach; }
       for (i = 0; i < H.balances.length; i++) { s = H.balances[i]; s.group.visible = Math.hypot(cam.x - s.x, cam.z - s.z) < reach; }
       for (i = 0; i < H.piers.length; i++) { s = H.piers[i]; s.group.visible = Math.hypot(cam.x - s.x, cam.z - s.z) < reach; }
+      for (i = 0; i < H.fields.length; i++) { s = H.fields[i]; s.group.visible = Math.hypot(cam.x - s.x, cam.z - s.z) < reach; }
       for (i = 0; i < H.roads.length; i++) { s = H.roads[i]; s.group.visible = !!s.shown && Math.abs(cam.x - (s.A.x + s.B.x) / 2) < reach + s.L / 2; }
       for (i = 0; i < H.stalls.length; i++) { s = H.stalls[i]; s.group.visible = Math.hypot(cam.x - s.x, cam.z - s.z) < reach; }
       for (i = 0; i < H.stones.length; i++) { s = H.stones[i]; s.group.visible = Math.hypot(cam.x - s.x, cam.z - s.z) < reach; }
