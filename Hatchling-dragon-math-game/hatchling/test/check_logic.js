@@ -150,6 +150,37 @@ H.DENS.filter(den => den.power === 'fuse' || den.power === 'forge').forEach(den 
   ok(den.dreams.length >= 1 && den.dreams.every(d => d.length >= 2 && (!forge || d.scale > 0)), den.id + ' has no worked example');
 });
 
+// A plank the saved game has lost is put back: no hole of a finished part stays open, and what is put back fits the hole's own rule.
+(function () {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  let mended = 0;
+  H.DENS.filter(den => den.power === 'fuse' || den.power === 'forge').forEach(den => {
+    const forge = den.power === 'forge';
+    for (let level = 0; level < H.LEVELS; level++) {
+      const gaps = [], tag = den.id + ' level ' + (level + 1);        // the holes as the bridge lays them out (world.js)
+      den.beats.forEach((beat, bi) => beat.variants[level].gaps.forEach(g => gaps.push({ a: g[0], b: forge ? 1 : g[1], opt: forge ? (g[1] || {}) : {}, beat: bi, def: g })));
+      const all = H.wholeFills(gaps, den.beats.length, [], forge);
+      ok(all.length === gaps.length && all.every((f, i) => f[0] === i), tag + ': a finished bridge with nothing on record is not made whole');
+      all.forEach(f => {
+        const m = new H.PuzzleModel([], [gaps[f[0]].def], [], forge ? 'whole' : 'frac');
+        ok(Number.isInteger(f[1]) && Number.isInteger(f[2]) && f[1] >= 1 && f[2] >= 1 && m.judge({ n: f[1], d: f[2] }, m.gaps[0]) === 'fit', tag + ' hole ' + (f[0] + 1) + ': the plank put back does not fit');
+        mended++;
+      });
+      // only finished parts are touched, and what the record holds is kept as it is
+      const first = H.wholeFills(gaps, 1, [], forge);
+      ok(first.length === gaps.filter(g => g.beat === 0).length && first.every(f => gaps[f[0]].beat === 0), tag + ': a part not yet finished was filled');
+      const kept = gaps.map((g, i) => [i, 7, 9]);
+      ok(same(H.wholeFills(gaps, den.beats.length, kept, forge), kept), tag + ': fillings on record were changed');
+      ok(H.wholeFills(gaps, 0, [], forge).length === 0, tag + ': an untouched bridge was filled');
+    }
+  });
+  ok(same(H.wholeFills([{ a: 12, b: 1, opt: { many: true }, beat: 0 }, { a: 7, b: 1, opt: { many: true }, beat: 0 }, { a: 12, b: 1, opt: { seg: 3 }, beat: 0 }, { a: 5, b: 1, opt: {}, beat: 0 }], 1, [], true),
+    [[0, 2, 6], [1, 7, 1], [2, 4, 3], [3, 1, 5]]), 'a crystal hole is not refilled the plainest way its rule allows');
+  ok(same(H.wholeFills([{ a: 3, b: 4, opt: {}, beat: 0 }, { a: 1, b: 2, opt: {}, beat: 1 }], 2, [[1, 2, 4], [9, 1, 1], [1, 5, 5]], false), [[1, 2, 4], [0, 3, 4]]),
+    'a lost plank is not put back beside the ones on record');
+  console.log('bridges: ' + mended + ' holes can be made whole again from the record, each with a filling its hole accepts');
+})();
+
 // what each Forge den is meant to teach must actually be forced by its numbers
 (function () {
   const den = id => H.denById(id);

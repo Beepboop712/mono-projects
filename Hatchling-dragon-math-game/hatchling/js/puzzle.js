@@ -111,7 +111,8 @@
   P.leave = function (done) {
     if (!S) return;
     var s = S, depth = s.deckY + 4, grp = s.group;
-    if (!done) {
+    var kept = s.ds.beatsDone > s.beatIndex;      // this part is already in the record: its planks stay, and its misses are counted
+    if (!done && !kept) {
       s.ds.mistakes += s.model.mistakes;
       s.ds.maxHint = Math.max(s.ds.maxHint, s.hint);
       s.gaps.forEach(function (g) { if (g.filled) s.bridge.unfill(g); });     // an unfinished beat starts again next time

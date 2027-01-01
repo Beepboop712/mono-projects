@@ -194,12 +194,15 @@
     if (den.court) { den.court.level = level; den.court.setDone(beats); return; }
     if (den.balance) { den.balance.level = level; den.balance.setDone(beats); return; }
     den.bridge.setLevel(level);
-    (fills || []).forEach(function (f) { var g = den.bridge.gaps[f[0]]; if (g) den.bridge.fill(g, f[1], f[2]); });
+    var all = H.wholeFills(den.bridge.gaps, beats, fills, den.power === 'forge');      // no hole of a finished part stays open
+    all.forEach(function (f) { den.bridge.fill(den.bridge.gaps[f[0]], f[1], f[2]); });
+    return all;
   };
   /* Set a den out as the saved game has it. A den not yet visited shows what it would hold today. */
   H.showDen = function (den) {
     var st = H.state, ds = st.dens[den.id];
-    H.layDen(den, ds.level == null ? st.level : ds.level, ds.beatsDone, ds.fills);
+    var all = H.layDen(den, ds.level == null ? st.level : ds.level, ds.beatsDone, ds.fills);
+    if (all && all.length !== (ds.fills || []).length) ds.fills = all;      // a plank the record had lost is written back
   };
   function applyState() {
     var st = H.state;

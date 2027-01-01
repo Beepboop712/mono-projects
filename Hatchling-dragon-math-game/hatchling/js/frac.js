@@ -195,5 +195,22 @@
     return { ok: false, gap: best, n: p.n, d: p.d, kind: verdict };
   };
 
+  /* The fillings a bridge should hold: those the saved game lists, and one more for any hole of a finished part that it
+     does not list, made the plainest way the hole allows. A hole of a finished part is never left open.
+     gaps are the bridge's holes ({a, b, opt, beat}), fills are [hole, n, d] as the saved game keeps them. */
+  H.wholeFills = function (gaps, beatsDone, fills, forge) {
+    var have = {}, out = [];
+    (fills || []).forEach(function (f) { if (gaps[f[0]] && !have[f[0]]) { have[f[0]] = true; out.push(f); } });
+    gaps.forEach(function (g, i) {
+      if (have[i] || g.beat >= beatsDone) return;
+      var o = g.opt || {}, k = 2;
+      if (!forge) out.push([i, g.a, g.b]);                                  // a plank of a parts, each 1/b of a log
+      else if (o.seg) out.push([i, g.a / o.seg, o.seg]);                    // rows of the size the hole asks for
+      else if (o.many && g.a >= 2) { while (g.a % k) k++; out.push([i, k, g.a / k]); }      // the fewest equal rows that make a chain
+      else out.push([i, 1, g.a]);                                           // one row of all its gems
+    });
+    return out;
+  };
+
   H.PuzzleModel = PuzzleModel;
 })(typeof window !== 'undefined' ? window : globalThis);

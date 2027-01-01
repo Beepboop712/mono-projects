@@ -491,6 +491,22 @@ body.touch .keys.for-touch { display: grid; }
   .pitch { font-size: 17px; }
 }
 
+/* A phone held sideways is too short for the tool bench, the stalls and the journal, so the child is asked to turn it
+   upright. Nothing else is ever this short with a finger for a pointer: a tablet on its side is taller, and a low
+   window on a desk has a mouse. The second rule is for a browser that does not say what its pointer is. */
+.turn {
+  display: none; position: fixed; inset: 0; place-content: center; justify-items: center; gap: 8px; padding: 20px;
+  background: #141a4a; text-align: center;
+}
+.turn b { font: 30px/1.1 var(--display); color: var(--sun); text-shadow: var(--stroke); }
+.turn span { font-size: 17px; color: var(--dim); }
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .turn { display: grid; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  body.touch .turn { display: grid; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   #fade { transition: none; }
 }
