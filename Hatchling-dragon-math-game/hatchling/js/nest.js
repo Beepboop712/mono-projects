@@ -4,7 +4,7 @@
    isles, so that it fills with keepsakes of the journey: a string of lanterns, a banner with the hatchling's name, a
    perch the dragon rests on, a shelf that shows every scale earned, a fire bowl that burns in the colour of the
    dragon's fire, a weather vane that turns an eighth of a turn at a time, a rug woven like a tile court, pots of
-   orchids, an ice lantern, a sandcastle and a scarecrow. Each has a place of its own, and can be put out or packed away at the nest.
+   orchids, an ice lantern, a sandcastle, a scarecrow and a little cairn. Each has a place of its own, and can be put out or packed away at the nest.
    None of them changes the math.
 
    Because the nest is a long walk from the later isles, the journal can fly the child home and back again.
@@ -20,7 +20,7 @@
   var sample = null, holding = false, shelfSaid = false, sig = '', sigT = 0, drawn = null, nameTex = null, nameCv = null;
   var fireOuter, fireInner, coalMat, fireGlow;
   var MEDAL = { gold: 0xffd24a, silver: 0xe1e8ee, bronze: 0xcf8a4f };
-  var ISLE_HEX = [0x6fbf4a, 0xa06aff, 0x2fa07a, 0xf2b233, 0xe070b8, 0x8fd0f0, 0x4f7fe0, 0xb4d84a];      // the colour of each isle's row on the shelf
+  var ISLE_HEX = [0x6fbf4a, 0xa06aff, 0x2fa07a, 0xf2b233, 0xe070b8, 0x8fd0f0, 0x4f7fe0, 0xb4d84a, 0xb4b8c6];      // the colour of each isle's row on the shelf
   var SEAT = 1.52;            // how high the perch's bar is
   /* Where each thing stands, in metres east and south of the nest, and which way it is turned. */
   var SPOT = {
@@ -34,7 +34,8 @@
     'nest-orchids': [0, 0, 0],
     'nest-icelamp': [-2.3, -1.4, 0],
     'nest-castle': [-0.9, 3.5, 0.35],
-    'nest-scarecrow': [-3.5, 2.7, 0.6]
+    'nest-scarecrow': [-3.5, 2.7, 0.6],
+    'nest-cairn': [2.4, 3.8, 0]
   };
 
   function mesh(geo, mat, x, y, z, parent) { var m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m; }
@@ -216,6 +217,14 @@
     [-1, 1].forEach(function (sd) { cone(0.09, 0.24, 5, straw, sd * 0.72, 1.28, 0, g).rotation.z = -sd * Math.PI / 2; });      // straw for hands
     cone(0.17, 0.3, 6, straw, 0, 0.6, 0, g).rotation.z = Math.PI;                         // and straw below the coat
     if (T.real) T.cols.push([0, 0, 0.35, 1.9]);
+  };
+
+  /* A little cairn from Tallystone: seven flat stones, the biggest at the bottom, and a white pebble on the top. */
+  BUILD['nest-cairn'] = function (g, gy, T) {
+    var tones = [0xb6b8be, 0x7b7e89, 0xc0c2c7, 0x858893], k, r;      // pale and dark by turns
+    for (k = 0; k < 7; k++) { r = 0.42 - k * 0.04; cyl(r, r + 0.03, 0.13, 6, flat(tones[k % 4]), (k % 3 - 1) * 0.015, 0.075 + k * 0.14, 0, g).rotation.y = k * 1.1; }
+    ball(0.09, flat(0xf6f4ee), 0, 0.075 + 7 * 0.14 + 0.01, 0, g).scale.set(1, 0.75, 1);
+    if (T.real) T.cols.push([0, 0, 0.45, 1.2]);
   };
 
   /* A bowl of black stone on three feet. Its flame is the colour of the hatchling's own fire. */

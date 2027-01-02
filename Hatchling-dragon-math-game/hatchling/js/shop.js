@@ -20,7 +20,7 @@
   ];
 
   /* slot: only one thing is worn in each slot at a time.
-     at: which isle's stall sells it (0 Meadow Isle, 1 Cinder Isle, 2 Lantern Wood, 3 Saffron Sands, 4 Jade Jungle, 5 Frostfell, 6 Longstrand, 7 Patchwork Downs, null every stall).
+     at: which isle's stall sells it (0 Meadow Isle, 1 Cinder Isle, 2 Lantern Wood, 3 Saffron Sands, 4 Jade Jungle, 5 Frostfell, 6 Longstrand, 7 Patchwork Downs, 8 Cairn Moor, null every stall).
      hex: the colour of its swatch, and of the thing itself where it is one colour. */
   var STOCK = [
     { id: 'cloak-green', kind: 'clothes', slot: 'cloak', name: 'Meadow cloak', note: 'Green as the long grass.', price: 5, at: 0, hex: 0x5fa64c },
@@ -82,6 +82,13 @@
     { id: 'daisies', kind: 'dragon', slot: 'neck', name: 'Daisy chain', note: 'Twelve daisies linked in a ring, for a dragon\'s neck.', price: 16, at: 7, hex: 0xfff6e0 },
     { id: 'fire-poppy', kind: 'fire', slot: 'fire', name: 'Poppy fire', note: 'Red as the poppies along the edges of the fields.', price: 16, at: 7, hex: 0xe8483a },
     { id: 'lamb', kind: 'familiar', slot: 'familiar', name: 'Lamb', note: 'Trots along behind you, and when you stop it skips once round a little square: four sides, all the same.', price: 50, at: 7, hex: 0xf6f2e6 },
+    /* The wares of Cairn Moor. */
+    { id: 'cloak-heather', kind: 'clothes', slot: 'cloak', name: 'Heather cloak', note: 'Purple-brown, like the moor at the end of summer.', price: 8, at: 8, hex: 0x8a4f86 },
+    { id: 'hat-tweed', kind: 'clothes', slot: 'hat', name: 'Tweed cap', note: 'A flat cap of moor tweed, with two grouse feathers tucked in the band.', price: 18, at: 8, hex: 0x7a7250 },
+    { id: 'leaf-tally', kind: 'glider', slot: 'glider', name: 'Tally kite', note: 'A slate kite chalked with a tally: two gates of five and two strokes more, which makes 12. It glides just the same.', price: 24, at: 8, hex: 0x5a6070 },
+    { id: 'pebbles', kind: 'dragon', slot: 'neck', name: 'Pebble string', note: 'Nine moor pebbles on a cord, in order from the smallest to the biggest. The fifth is the middle one.', price: 16, at: 8, hex: 0xb0b2ba },
+    { id: 'fire-tarn', kind: 'fire', slot: 'fire', name: 'Tarn fire', note: 'Deep blue, like a moor pool on a clear evening.', price: 16, at: 8, hex: 0x5a7aff },
+    { id: 'calf', kind: 'familiar', slot: 'familiar', name: 'Shaggy calf', note: 'Ambles along behind you with its fringe over its eyes. When you stop it counts like a tally: four stamps of a hoof, and a little jump for five.', price: 50, at: 8, hex: 0xb8743c },
     { id: 'moth', kind: 'familiar', slot: 'familiar', name: 'Spark-moth', note: 'Flies towards the nearest spark you have not found, and dances when you catch it.', price: 80, at: null, hex: 0xffd24a, perk: true },
     /* For the nest on Meadow Isle's beach, where every game begins. Each thing stands in a place of its own there,
        so each has a slot of its own and all of them can be out at once. */
@@ -95,7 +102,8 @@
     { id: 'nest-orchids', kind: 'nest', slot: 'nest-flowers', name: 'Orchid pots', note: 'Three pots of jungle orchids that do not mind the sea wind.', price: 12, at: 4, hex: 0xd070c8 },
     { id: 'nest-icelamp', kind: 'nest', slot: 'nest-ice', name: 'Ice lantern', note: 'A block of clear ice with a light frozen inside it. It never melts.', price: 20, at: 5, hex: 0xbfeaff },
     { id: 'nest-castle', kind: 'nest', slot: 'nest-castle', name: 'Sandcastle', note: 'Four towers, a gate and a flag. The tide never comes this far up the beach.', price: 26, at: 6, hex: 0xe6d3a0 },
-    { id: 'nest-scarecrow', kind: 'nest', slot: 'nest-scarecrow', name: 'Scarecrow', note: 'A straw scarecrow in a patched coat, from Hurdlewick. It keeps the gulls off the nest.', price: 26, at: 7, hex: 0xe0b04a }
+    { id: 'nest-scarecrow', kind: 'nest', slot: 'nest-scarecrow', name: 'Scarecrow', note: 'A straw scarecrow in a patched coat, from Hurdlewick. It keeps the gulls off the nest.', price: 26, at: 7, hex: 0xe0b04a },
+    { id: 'nest-cairn', kind: 'nest', slot: 'nest-cairn', name: 'Little cairn', note: 'Seven flat stones from Cairn Moor, the biggest at the bottom, with a white pebble on the top.', price: 28, at: 8, hex: 0x9a9ca4 }
   ];
   var byId = {};
   STOCK.forEach(function (it) { byId[it.id] = it; });
@@ -111,7 +119,8 @@
     'fire-jade': { halo: 0x4fe08a, light: 0xd0f8dc, trail: 0x7af0a0, glow: 0.8 },
     'fire-frost': { halo: 0xa8e4ff, light: 0xe6f8ff, trail: 0xbfeaff, glow: 0.8 },
     'fire-pink': { halo: 0xff8fb0, light: 0xffe0ea, trail: 0xffa8c4, glow: 0.8 },
-    'fire-poppy': { halo: 0xff5040, light: 0xffe2da, trail: 0xff8a76, glow: 0.8 }
+    'fire-poppy': { halo: 0xff5040, light: 0xffe2da, trail: 0xff8a76, glow: 0.8 },
+    'fire-tarn': { halo: 0x5a7aff, light: 0xdde4ff, trail: 0x8aa0ff, glow: 0.8 }
   };
 
   var shop = H.shop = { KINDS: KINDS, STOCK: STOCK, byId: byId, FIRE: FIRE, open: false, stall: null, atNest: false, wide: true, fx: 0, fz: 1 };
@@ -128,8 +137,8 @@
     return out;
   };
   shop.soldAt = function (it, isle) { return it.at == null || it.at === isle; };
-  /* An isle's name with the little word that goes before it: "on Meadow Isle", "in Lantern Wood", "on Patchwork Downs". */
-  shop.where = function (isle) { var name = H.ISLE_TEXT[isle].name; return (/ (Isle|Downs)$/.test(name) ? 'on ' : 'in ') + name; };
+  /* An isle's name with the little word that goes before it: "on Meadow Isle", "in Lantern Wood", "on Patchwork Downs", "on Cairn Moor". */
+  shop.where = function (isle) { var name = H.ISLE_TEXT[isle].name; return (/ (Isle|Downs|Moor)$/.test(name) ? 'on ' : 'in ') + name; };
   /* '' when the thing can be bought here and now, else the reason it cannot. */
   shop.whyNot = function (st, id, isle, purse) {
     var it = byId[id];
@@ -211,6 +220,7 @@
   var bug, bugWings, bugLight, newt, newtParts, moth, mothWings, fox, foxParts, frog, frogParts, frogHop = 0, hare, hareParts, hareHop = 0, owl, owlParts, owlStep = 0, owlT = 3;
   var crab, crabParts, crabRun = false, crabStep = 0, crabT = 0.6;
   var lamb, lambParts, lambLap = 0, lambT = 2.5, lambHome = null;
+  var calf, calfParts, calfCount = 0, calfT = 2.5;
   var mothGoal = null, mothT = 0, twirl = 0, leafUntil = 0, bellT = 0, lastDragon = null, nowT = 0;
   var $ = function (id) { return document.getElementById(id); };
 
@@ -304,6 +314,12 @@
       ball(0.045, flat(0xe23a2e), Math.sin(a) * 0.255, 0.165, Math.cos(a) * 0.255, g).scale.set(1, 0.8, 0.6);
       ball(0.016, flat(0x2a2028), Math.sin(a) * 0.285, 0.165, Math.cos(a) * 0.285, g);
     });
+
+    g = thing('hat-tweed', head);              // a flat cap of moor tweed: a low crown, a short peak, and two grouse feathers tucked in the band
+    mesh(new THREE.CylinderGeometry(0.235, 0.25, 0.08, 14), flat(0x7a7250), 0, 0.15, -0.01, g).scale.set(1, 1, 1.12);
+    mesh(new THREE.SphereGeometry(0.235, 12, 6, 0, H.TAU, 0, Math.PI / 2), flat(0x8a8260), 0, 0.19, -0.01, g).scale.set(1, 0.32, 1.12);
+    box(0.3, 0.025, 0.17, flat(0x6a6244), 0, 0.125, 0.29, g).rotation.x = 0.2;
+    [0, 1].forEach(function (n) { cone(0.028, 0.2, 5, flat(n ? 0xb5623f : 0x6a4a30), -0.22 - n * 0.025, 0.27 + n * 0.02, -0.03 + n * 0.07, g).rotation.z = 0.35 + n * 0.25; });
   }
 
   /* ---------- glider leaves: the plain one stays, the others take its place overhead ---------- */
@@ -379,6 +395,18 @@
     box(2.3, 0.03, 0.045, flat(0x7a5c3e), 0, 0.012, 0, g).rotation.y = -Math.PI / 4;
     box(0.02, 0.02, 0.9, flat(0xf4ead2), 0, 0.02, -1.28, g);
     [[-1.05, 0xd9523a], [-1.32, 0xe0b04a], [-1.6, 0x3f7fd0]].forEach(function (q) { box(0.22, 0.014, 0.09, flat(q[1], both), 0, 0.025, q[0], g); });
+
+    g = thing('leaf-tally', leaf);             // a kite of slate grey, chalked with a tally of 12: two gates of five (four strokes and one across), and two strokes more
+    box(1.7, 0.014, 1.7, flat(0x5a6070, both), 0, 0.035, 0, g).rotation.y = Math.PI / 4;
+    box(2.3, 0.03, 0.045, flat(0x7a5c3e), 0, 0.012, 0, g);
+    box(0.045, 0.03, 2.3, flat(0x7a5c3e), 0, 0.012, 0, g);
+    [-0.66, -0.06].forEach(function (x0) {
+      for (var ti = 0; ti < 4; ti++) box(0.04, 0.012, 0.36, flat(0xf4f0e4, both), x0 + ti * 0.12, 0.05, 0.02, g);
+      box(0.56, 0.012, 0.04, flat(0xf4f0e4, both), x0 + 0.18, 0.052, 0.02, g).rotation.y = 0.55;
+    });
+    [0.54, 0.66].forEach(function (x) { box(0.04, 0.012, 0.36, flat(0xf4f0e4, both), x, 0.05, 0.02, g); });
+    box(0.02, 0.02, 0.9, flat(0xf4ead2), 0, 0.02, -1.62, g);
+    [[-1.4, 0x8a4f86], [-1.67, 0xe0b04a], [-1.95, 0x5f8c4c]].forEach(function (q) { box(0.22, 0.014, 0.09, flat(q[1], both), 0, 0.025, q[0], g); });
   }
 
   /* ---------- things for the hatchling ---------- */
@@ -430,6 +458,15 @@
       var da = di / 12 * H.TAU, dx0 = Math.cos(da) * 0.205, dy0 = Math.sin(da) * 0.205;
       ball(0.034, flat(0xfff6e0), dx0, dy0, 0, m).scale.set(1, 1, 0.4);
       ball(0.014, flat(0xf2c23a), dx0, dy0, 0.014, m);
+    }
+
+    g = thing('pebbles', D.inner);             // nine moor pebbles on a cord round the neck, each a little bigger than the one before: the fifth is the middle one
+    m = new THREE.Group();
+    m.position.set(0, 0.13, 0.29); m.rotation.x = -0.64; g.add(m);
+    ring(0.19, 0.008, flat(0x5a4636), 0, 0, 0, m);
+    for (var pi = 0; pi < 9; pi++) {
+      var pa = (pi - 4) / 9 * H.TAU - Math.PI / 2, pr = 0.016 + pi * 0.0034;
+      ball(pr, flat([0xb0b2ba, 0x8a8d96, 0xc9cad0][pi % 3]), Math.cos(pa) * 0.2, Math.sin(pa) * 0.2, 0, m).scale.set(1, 1, 0.75);
     }
 
     g = thing('rings', D.head);
@@ -614,6 +651,21 @@
     });
     lambParts = { body: lbody, head: lhead };
 
+    /* The shaggy calf: a round ginger coat down to its knees, a fringe that hides its eyes, two small horns and a tuft on its tail. */
+    calf = thing('calf', scene);
+    var coat = flat(0xb8743c), coatDark = flat(0x9a5c2c), hoof = flat(0x3a2c24), cbody2 = new THREE.Group(), chead = new THREE.Group(), cleg;
+    calf.add(cbody2);
+    m = mesh(new THREE.SphereGeometry(1, 10, 8), coat, 0, 0.22, 0, cbody2); m.scale.set(0.125, 0.115, 0.18);
+    m = mesh(new THREE.SphereGeometry(1, 8, 6), coatDark, 0, 0.16, 0, cbody2); m.scale.set(0.13, 0.07, 0.17);      // the long hair along its sides
+    ball(0.03, coatDark, 0, 0.2, -0.2, cbody2);                                                                   // the tuft of its tail
+    [-1, 1].forEach(function (sd) { [-0.1, 0.1].forEach(function (z) { var leg = box(0.034, 0.14, 0.034, hoof, sd * 0.06, 0.07, z, cbody2); if (sd > 0 && z > 0) cleg = leg; }); });
+    chead.position.set(0, 0.29, 0.17); cbody2.add(chead);
+    ball(0.07, coat, 0, 0.01, 0, chead);
+    m = ball(0.045, flat(0xd9a070), 0, -0.025, 0.055, chead); m.scale.set(0.95, 0.8, 1.1);                        // a pale muzzle
+    m = ball(0.055, coatDark, 0, 0.04, 0.035, chead); m.scale.set(1.25, 0.55, 0.9);                               // the fringe, right over its eyes
+    [-1, 1].forEach(function (sd) { cone(0.014, 0.07, 5, flat(0xf2e6c8), sd * 0.065, 0.075, -0.01, chead).rotation.z = -sd * 0.7; });
+    calfParts = { body: cbody2, head: chead, leg: cleg };
+
     /* The wood owl: round and brown, with a pale face, tufted ears and gold eyes. Its own origin is the middle of its body. */
     owl = thing('owl', scene);
     var brown = flat(0x8a6a48), tawny = flat(0xb08a5a), face = flat(0xe8d8b8), obody = new THREE.Group();
@@ -647,7 +699,7 @@
     var W = H.W, flat = H.flatMat;
     H.stalls = [];
     W.ISLES.forEach(function (I) {
-      var cinder = I.id === 1, inWood = !!I.wood, sand = I.id === 3, jungle = I.id === 4, frost = !!I.frost, strand = !!I.strand, downs = !!I.downs, c = W.toWorld(I.id, 6.2, 93.2), f = W.toWorld(I.id, 5.2, 93.35);
+      var cinder = I.id === 1, inWood = !!I.wood, sand = I.id === 3, jungle = I.id === 4, frost = !!I.frost, strand = !!I.strand, downs = !!I.downs, moor = !!I.moor, c = W.toWorld(I.id, 6.2, 93.2), f = W.toWorld(I.id, 5.2, 93.35);
       var fx = f.x - c.x, fz = f.z - c.z, n = Math.hypot(fx, fz), y = W.groundAt(c.x, c.z), g = new THREE.Group(), top = inWood ? 0.35 : 0.25, i;      // the wood's stall stands on a steeper bank
       fx /= n; fz /= n;
       g.position.set(c.x, y, c.z);
@@ -661,7 +713,7 @@
       /* A striped awning. */
       var cv = document.createElement('canvas'), ctx, cloth;
       cv.width = 64; cv.height = 8; ctx = cv.getContext('2d');
-      for (i = 0; i < 8; i++) { ctx.fillStyle = i % 2 ? '#f3e9c8' : (cinder ? '#7d5fc0' : (inWood ? '#2f7a4a' : (sand ? '#2f9a94' : (jungle ? '#c0509a' : (frost ? '#3f7fd0' : (strand ? '#f08a3a' : (downs ? '#9a6fd0' : '#d9523a'))))))); ctx.fillRect(i * 8, 0, 8, 8); }
+      for (i = 0; i < 8; i++) { ctx.fillStyle = i % 2 ? '#f3e9c8' : (cinder ? '#7d5fc0' : (inWood ? '#2f7a4a' : (sand ? '#2f9a94' : (jungle ? '#c0509a' : (frost ? '#3f7fd0' : (strand ? '#f08a3a' : (downs ? '#9a6fd0' : (moor ? '#55627a' : '#d9523a')))))))); ctx.fillRect(i * 8, 0, 8, 8); }
       cloth = new THREE.CanvasTexture(cv);
       box(2.9, 0.07, 1.8, flat(0xffffff, { map: cloth }), 0, top + 2.36, 0, g).rotation.x = 0.2;
       /* Wares on the counter, a lamp, and a spark for a shop sign. */
@@ -683,7 +735,7 @@
       }
 
       /* The trader, behind the counter. */
-      var t = new THREE.Group(), robe = flat(cinder ? 0x8a3a3a : (inWood ? 0x2f6a62 : (sand ? 0x3f5fae : (jungle ? 0xb5763f : (frost ? 0x5a7ab8 : (strand ? 0x3f8f96 : (downs ? 0xb8923a : 0x4f8a4a))))))), skin = flat(cinder ? 0xc98a62 : (inWood ? 0xd9a878 : (sand ? 0xa8724e : (jungle ? 0x8a5a3c : 0xe8b890)))), black = glowMat(0x23232b);
+      var t = new THREE.Group(), robe = flat(cinder ? 0x8a3a3a : (inWood ? 0x2f6a62 : (sand ? 0x3f5fae : (jungle ? 0xb5763f : (frost ? 0x5a7ab8 : (strand ? 0x3f8f96 : (downs ? 0xb8923a : (moor ? 0x7a5a86 : 0x4f8a4a)))))))), skin = flat(cinder ? 0xc98a62 : (inWood ? 0xd9a878 : (sand ? 0xa8724e : (jungle ? 0x8a5a3c : 0xe8b890)))), black = glowMat(0x23232b);
       t.position.set(0, top, -0.5); g.add(t);
       mesh(new THREE.CylinderGeometry(0.26, 0.4, 0.95, 10), robe, 0, 0.475, 0, t);
       ball(0.2, skin, 0, 1.14, 0, t);
@@ -715,6 +767,11 @@
         mesh(new THREE.CylinderGeometry(0.41, 0.43, 0.03, 14), flat(0xdcc25c), 0, 1.31, 0, t);
         ring(0.232, 0.02, flat(0x5f8f3a), 0, 1.335, 0, t).rotation.x = Math.PI / 2;
         [-0.5, 0, 0.5].forEach(function (pa) { ball(0.042, flat(0xe23a2e), Math.sin(pa) * 0.245, 1.345, Math.cos(pa) * 0.245, t).scale.set(1, 0.8, 0.6); });
+      } else if (moor) {                                          // a flat cap of moor tweed with two feathers in it, as sold on the counter
+        mesh(new THREE.CylinderGeometry(0.225, 0.24, 0.08, 12), flat(0x7a7250), 0, 1.33, -0.01, t).scale.set(1, 1, 1.12);
+        mesh(new THREE.SphereGeometry(0.225, 10, 6, 0, H.TAU, 0, Math.PI / 2), flat(0x8a8260), 0, 1.37, -0.01, t).scale.set(1, 0.32, 1.12);
+        box(0.28, 0.025, 0.16, flat(0x6a6244), 0, 1.305, 0.27, t).rotation.x = 0.2;
+        [0, 1].forEach(function (n) { cone(0.028, 0.2, 5, flat(n ? 0xb5623f : 0x6a4a30), -0.21 - n * 0.025, 1.45 + n * 0.02, -0.03 + n * 0.07, t).rotation.z = 0.35 + n * 0.25; });
       } else cone(0.42, 0.28, 14, flat(0xe6cf8a), 0, 1.44, 0, t);
       box(0.09, 0.5, 0.09, robe, -0.33, 0.78, 0.04, t).rotation.z = -0.15;
       var arm = new THREE.Group();
@@ -953,6 +1010,41 @@
       }
       lamb.position.y = H.groundY(lamb.position.x, lamb.position.z, p.y + 1.5);
     } else { lambHome = null; lambLap = 0; }
+
+    /* the shaggy calf ambles along behind the child. When the child stands still it waits a little, and then counts as a
+       tally is kept: four stamps of one front hoof, and a little jump for the fifth */
+    calf.visible = fam === 'calf';
+    if (calf.visible) {
+      var ax = Math.sin(p.facing), az = Math.cos(p.facing), beat, f;
+      if (shop.open) { tx = p.x + shop.fz * 0.95 + shop.fx * 0.5; tz = p.z - shop.fx * 0.95 + shop.fz * 0.5; }
+      else { tx = p.x - ax * 1.2 - az * 0.6; tz = p.z - az * 1.2 + ax * 0.6; }
+      dx = tx - calf.position.x; dz = tz - calf.position.z; dist = Math.hypot(dx, dz);
+      if (dist > 12) { calf.position.x = tx; calf.position.z = tz; dist = 0; }
+      calfParts.leg.position.y = 0.07;
+      if (dist > 0.35) {                         // the child has moved on: amble after them
+        calfCount = 0; calfT = 2.5;
+        k = Math.min(1, Math.min(9, dist * 4.5) * dt / dist);
+        calf.position.x += dx * k; calf.position.z += dz * k;
+        calf.rotation.y += H.angDiff(calf.rotation.y, Math.atan2(dx, dz)) * Math.min(1, dt * 10);
+        calfParts.body.position.y = Math.abs(Math.sin(t * 10)) * 0.035;
+        calfParts.head.rotation.x = 0.1;
+      } else if (calfCount > 0) {                // counting: one, two, three, four, and up for five
+        calfCount += dt / 2.8;
+        if (calfCount >= 1) { calfCount = 0; calfT = 4 + Math.random() * 3; calfParts.body.position.y = 0; }
+        else {
+          beat = Math.floor(calfCount * 5); f = calfCount * 5 - beat;
+          if (beat < 4) { calfParts.leg.position.y = 0.07 + Math.sin(Math.min(1, f * 1.6) * Math.PI) * 0.05; calfParts.body.position.y = 0; calfParts.head.rotation.x = 0.25; }
+          else { calfParts.body.position.y = Math.sin(f * Math.PI) * 0.13; calfParts.head.rotation.x = -0.25; }
+        }
+      } else {                                   // standing still, with its head down to the grass now and then
+        if (shop.open) calf.rotation.y += H.angDiff(calf.rotation.y, Math.atan2(shop.fx, shop.fz)) * Math.min(1, dt * 6);
+        calfParts.body.position.y = 0;
+        calfParts.head.rotation.x = Math.sin(t * 0.9) > 0.7 ? 0.55 : 0.1;
+        calfT -= shop.open ? 0 : dt;
+        if (calfT <= 0) calfCount = 0.0001;
+      }
+      calf.position.y = H.groundY(calf.position.x, calf.position.z, p.y + 1.5);
+    } else calfCount = 0;
 
     /* the hermit crab scuttles along at the child's side, sideways, as crabs go. When the child stands still it keeps
        count: three steps on and one step back, three on and one back, until it has wandered off and must scuttle home */

@@ -1,5 +1,5 @@
 /* The world you can see: sky and sea, the isles and what grows on them, the lava, the bridges, the
-   lantern rings, the tile courts, the balances, the piers and the walled fields, the den stones, the sleeping Elders, the black roads, the sparks to collect, the lights and glows of sunset,
+   lantern rings, the tile courts, the balances, the piers, the walled fields and the rows of cairns, the den stones, the sleeping Elders, the black roads, the sparks to collect, the lights and glows of sunset,
    and the way the finished picture is drawn.
    The look is that of a 64-bit console: smooth vertex lighting, soft textures, distance fog, blob shadows. */
 (function (root) {
@@ -1800,6 +1800,7 @@
     for (i = 0; i < 152; i++) [-0.8, 0, 0.8].forEach(function (off) { pave(off + (rnd() - 0.5) * 0.4, 12 + i * 0.56 + (rnd() - 0.5) * 0.2); });
     W.fieldWalk.forEach(function (q) { [-0.45, 0.45].forEach(function (off) { pave(q[0] + q[2] * off + (rnd() - 0.5) * 0.3, q[1] + q[3] * off + (rnd() - 0.5) * 0.3, true); }); });
     laneStones(7, paving, stoneTones);
+    spurStones(7, paving, stoneTones);          // down its far spur, which was laid when Cairn Moor was found
 
     instanced(7, G.far, GEO.trunk, flat(0xffffff), trunks, placeTrunk);
     instanced(7, G.far, GEO.round, flat(0xffffff), rounds, placeBlobby);
@@ -1809,6 +1810,168 @@
     instanced(7, G.near, GEO.pave, flat(0xffffff), paving, placePave);
     instanced(7, G.near, GEO.tuft, flat(0xffffff), tufts, placeUpright);
     instanced(7, G.near, GEO.petal, flat(0xffffff), flowers, placeUpright);
+  }
+
+  /* ---------- Cairn Moor: heather in drifts, moor grass, bracken, bog cotton in the peat, gorse, a few thorn trees bent
+     by the wind, boulders and old standing stones of grey granite, and a small waymark cairn at every tenth of the ring path ---------- */
+  function buildPlants8() {
+    /* Everything here is set out against the paths the moor had to begin with (W.onPathFirst), and nothing is set out
+       down the middle of its far shore, where a road to an isle beyond may one day begin. */
+    var rnd = H.rng(6420), G = isleGroups[8], C = W.CAIRNROW, i;
+    var leans = [], rounds = [], rocks = [], menhirs = [], tufts = [], flowers = [], paving = [], marks = [], taken = [];
+    var WIND = 1.2;                            // the way the thorn trees lean: the wind comes over the moor from the open sea in the west
+    function free(x, z, gap) {
+      for (var n = 0; n < taken.length; n++) { var dx = taken[n][0] - x, dz = taken[n][1] - z; if (dx * dx + dz * dz < gap * gap) return false; }
+      return true;
+    }
+    /* Is this spot on the floor of a row of cairns, or close in front of it, where the child stands to see the row?
+       In the isle's own frame. The Great Cairns stand in a row along the hill path, a little to one side of it. */
+    function onFloor(lx, lz) {
+      var n, c, u, v;
+      function near(u, v) { return Math.abs(u) < 8 && v > -2.5 && v < C.MID + C.BOARD + 1.6; }
+      if (near(W.GREAT.z - lz, W.GREAT.x - C.SIDE - lx)) return true;
+      for (n = 0; n < W.CH.length; n++) {
+        c = W.CH[n]; u = (lx - c.cx * W.DECK_R) * c.cz - (lz - c.cz * W.DECK_R) * c.cx; v = -(lx - c.cx * W.DECK_R) * c.cx - (lz - c.cz * W.DECK_R) * c.cz;
+        if (near(u, v)) return true;
+      }
+      return false;
+    }
+    function fit(p, gap, steep) {
+      var lp = W.toLocal(8, p.x, p.z);
+      if (W.keepClear(p.x, p.z) || W.onPathFirst(8, p.x, p.z) || farStrip(8, p.x, p.z) || onFloor(lp.x, lp.z)) return null;
+      var h = W.groundAt(p.x, p.z);
+      if (h < 2.4 || W.gradAt(p.x, p.z).mag > (steep || 0.5) || !free(p.x, p.z, gap)) return null;
+      taken.push([p.x, p.z]);
+      return { x: p.x, y: h, z: p.z, heath: W.heathOf(lp.x, lp.z) };
+    }
+    function spot(sector, rMin, rMax, gap, steep) {
+      for (var t = 0; t < 30; t++) {
+        var q = fit(W.polarOn(8, 54 + sector * 72 + 3 + rnd() * 66, rMin + rnd() * (rMax - rMin)), gap, steep);
+        if (q) return q;
+      }
+      return null;
+    }
+    function pick(pal) { return pal[(rnd() * pal.length) | 0]; }
+    function times(n, fn) { for (var k = 0; k < n; k++) fn(k); }
+    var HEATHER = [0x9a62a8, 0x8a5298, 0xa874b4, 0x7c4a8c], BELLS = [0xc79ad6, 0xd8b0e2, 0xb888cc], GRASS = [0xc4b46c, 0xb2a45e, 0xd2c27e, 0xa89a58];
+    var BRACKEN = [0xb8743c, 0xa8642f, 0xc4844a, 0x8f7a3c], MOSS = [0x5f8c4c, 0x6c9a56, 0x527c44], GORSE = [0x4f6f3c, 0x5a7c44, 0x466438];
+    var GRANITE = [0x9a9ca4, 0x8a8c94, 0xa8aab0, 0x7c7e88], THORN = [0x5a7048, 0x66804f, 0x4e6642], BARK = [0x5e5248, 0x6c6054, 0x52463e];
+
+    /* A thorn tree that the wind has bent: a leaning trunk, and a crown combed out to one side. */
+    function addThorn(p) {
+      var th = 2.0 + rnd() * 1.4, tilt = 0.4 + rnd() * 0.3, rot = WIND + (rnd() - 0.5) * 0.5, c = pick(THORN), w = 1.1 + rnd() * 0.5;
+      var lx = Math.sin(rot), lz = Math.cos(rot), topX = p.x + lx * Math.sin(tilt) * th, topZ = p.z + lz * Math.sin(tilt) * th, topY = p.y + Math.cos(tilt) * th;
+      leans.push({ x: p.x, y: p.y - 0.15, z: p.z, sx: w, sy: th + 0.2, sz: w, tilt: tilt, rot: rot, c: pick(BARK) });
+      times(3, function (k) {
+        var s = 1.3 - k * 0.28 + rnd() * 0.3, d = 0.3 + k * 0.95;
+        rounds.push({ x: topX + lx * d, y: topY + 0.15 - k * 0.14, z: topZ + lz * d, sx: s * 0.8, sy: s * 0.42, sz: s * 1.1, c: shade(c, k % 2 ? 0.04 : -0.04), rot: rot });
+      });
+      H.addCollider(p.x, p.z, 0.32, p.y + 1.6);
+      H.addBlob(topX + lx * 0.8, topZ + lz * 0.8, 1.5);
+    }
+    function addRock(p, big) {
+      var size = big ? 1.0 + rnd() * 1.4 : 0.4 + rnd() * 0.7;
+      rocks.push({ x: p.x, y: p.y + size * 0.2, z: p.z, sx: size * (0.8 + rnd() * 0.5), sy: size * (0.5 + rnd() * 0.4), sz: size * (0.8 + rnd() * 0.5), c: pick(GRANITE), rot: rnd() * 6.28 });
+      if (size > 0.9) { H.addCollider(p.x, p.z, size * 0.8, p.y + size * 1.1); H.addBlob(p.x, p.z, size); }
+    }
+    /* A standing stone: a tall slab set on end long ago, leaning a little now. */
+    function addMenhir(p) {
+      var tall = 1.1 + rnd() * 0.7, wide = 0.42 + rnd() * 0.2;
+      menhirs.push({ x: p.x, y: p.y + tall * 0.78, z: p.z, sx: wide, sy: tall, sz: wide * 0.6, tilt: (rnd() - 0.5) * 0.22, rot: rnd() * 6.28, c: pick(GRANITE) });
+      H.addCollider(p.x, p.z, wide * 0.9, p.y + tall * 1.7);
+      H.addBlob(p.x, p.z, wide * 1.5);
+    }
+    /* A gorse bush: dark, round and prickly, with yellow flowers all over it. */
+    function addGorse(p) {
+      var s = 0.8 + rnd() * 0.6;
+      rounds.push({ x: p.x, y: p.y + s * 0.5, z: p.z, sx: s, sy: s * 0.7, sz: s, c: pick(GORSE), rot: rnd() * 6.28 });
+      times(6, function () {
+        var a = rnd() * 6.28, up = 0.35 + rnd() * 0.5;
+        flowers.push({ x: p.x + Math.cos(a) * s * 0.7, y: p.y + s * up, z: p.z + Math.sin(a) * s * 0.7, s: 0.55 + rnd() * 0.3, c: pick([0xf2d23a, 0xffe066, 0xe6c22a]), rot: rnd() * 6.28 });
+      });
+      H.addCollider(p.x, p.z, s * 0.7, p.y + s * 1.2);
+      H.addBlob(p.x, p.z, s);
+    }
+
+    /* What stands where. Sector 0 is the heath the eighth road arrives on. The Outlier stands in sector 3. */
+    [3, 4, 3, 2, 5].forEach(function (count, sector) { times(count, function () { var p = spot(sector, 18, 100, 9); if (p) addThorn(p); }); });
+    [14, 16, 14, 18, 16].forEach(function (count, sector) { times(count, function (k) { var p = spot(sector, 16, 102, 1.8, 0.8); if (p) addRock(p, k % 3 === 0); }); });
+    [2, 3, 2, 3, 2].forEach(function (count, sector) { times(count, function () { var p = spot(sector, 20, 98, 6, 0.4); if (p) addMenhir(p); }); });
+    [5, 6, 5, 6, 5].forEach(function (count, sector) { times(count, function () { var p = spot(sector, 16, 100, 3.2, 0.5); if (p && p.heath !== 3) addGorse(p); }); });
+    times(14, function () {     // granite on the beach
+      var bp = W.polarOn(8, rnd() * 360, 97 + rnd() * 8), bs = 0.3 + rnd() * 0.7, lp = W.toLocal(8, bp.x, bp.z);
+      if (Math.hypot(lp.x - W.START.x, lp.z - W.START.z) < 9 || Math.abs(lp.x) < 5 && Math.abs(lp.z) > 90) return;
+      rocks.push({ x: bp.x, y: W.groundAt(bp.x, bp.z) + bs * 0.2, z: bp.z, sx: bs * 1.2, sy: bs * 0.7, sz: bs, c: pick(GRANITE), rot: rnd() * 6.28 });
+    });
+
+    function open(p, h, steep) {
+      var lp = W.toLocal(8, p.x, p.z);
+      return !(h < 2.5 || W.onPathFirst(8, p.x, p.z) || W.onLane(p.x, p.z) || W.onGreen(p.x, p.z, 0.5) || farStrip(8, p.x, p.z) || W.gradAt(p.x, p.z).mag > steep || onFloor(lp.x, lp.z) || Math.hypot(lp.x, lp.z) < 9);
+    }
+    /* The small things grow in the same drifts the ground is painted in: heather where it is purple, long grass where it
+       is gold, bracken where it is rust, bog cotton on the bare peat, and moss with bilberries in the green hollows. */
+    [840, 800, 820, 800, 780].forEach(function (count, sector) {
+      times(count, function () {
+        var p = W.polarOn(8, 54 + sector * 72 + 1 + rnd() * 70, 12 + rnd() * 89), h = W.groundAt(p.x, p.z), lp = W.toLocal(8, p.x, p.z), heath = W.heathOf(lp.x, lp.z), s;
+        if (!open(p, h, 0.7)) return;
+        if (heath === 0) {                       // heather: low cushions and stiff sprigs, with pale bells on some
+          if (rnd() < 0.3) { s = 0.45 + rnd() * 0.4; rounds.push({ x: p.x, y: h + s * 0.32, z: p.z, sx: s, sy: s * 0.55, sz: s, c: pick(HEATHER), rot: rnd() * 6.28 }); }
+          else tufts.push({ x: p.x, y: h - 0.03, z: p.z, s: 1.0 + rnd() * 0.7, c: pick(HEATHER), rot: rnd() * 6.28 });
+          if (rnd() < 0.35) flowers.push({ x: p.x + 0.2, y: h + 0.18, z: p.z + 0.15, s: 0.5 + rnd() * 0.35, c: pick(BELLS), rot: rnd() * 6.28 });
+        } else if (heath === 1) tufts.push({ x: p.x, y: h - 0.03, z: p.z, s: 1.2 + rnd() * 0.9, c: pick(GRASS), rot: rnd() * 6.28 });
+        else if (heath === 2) {                  // bracken: tall fronds, and now and then a whole clump gone over
+          tufts.push({ x: p.x, y: h - 0.03, z: p.z, s: 1.6 + rnd() * 0.9, c: pick(BRACKEN), rot: rnd() * 6.28 });
+          if (rnd() < 0.18) { s = 0.5 + rnd() * 0.3; rounds.push({ x: p.x + 0.3, y: h + s * 0.3, z: p.z - 0.2, sx: s, sy: s * 0.5, sz: s, c: pick(BRACKEN), rot: rnd() * 6.28 }); }
+        } else if (heath === 3) {                // bare peat, with bog cotton: a thin stem and a white tuft
+          if (rnd() < 0.4) {
+            s = 0.7 + rnd() * 0.4;
+            tufts.push({ x: p.x, y: h - 0.02, z: p.z, s: s, c: 0x7a8a5a, rot: rnd() * 6.28 });
+            flowers.push({ x: p.x, y: h + 0.2 * s, z: p.z, s: 0.55 + rnd() * 0.25, c: 0xfbf8f0, rot: rnd() * 6.28 });
+          }
+        } else {                                 // moss, and bilberries in it
+          s = 0.4 + rnd() * 0.35;
+          rounds.push({ x: p.x, y: h + s * 0.12, z: p.z, sx: s, sy: s * 0.3, sz: s, c: pick(MOSS), rot: rnd() * 6.28 });
+          if (rnd() < 0.5) flowers.push({ x: p.x + 0.1, y: h + 0.02, z: p.z - 0.1, s: 0.4, c: pick([0x3a4a8c, 0x4a3a7c]), rot: rnd() * 6.28 });
+        }
+      });
+    });
+
+    /* Grey flagstones along the ring path and the spur. */
+    var stoneTones = [0xb9b6ac, 0xa9a69c, 0xc8c5bb, 0x9c998f];
+    function pave(lx, lz) {
+      var q = W.toWorld(8, lx, lz), h;
+      if (!W.onPathFirst(8, q.x, q.z)) return;
+      h = W.groundAt(q.x, q.z);
+      if (h < 2 || W.gradAt(q.x, q.z).mag > 0.85) return;
+      paving.push({ x: q.x, y: h + 0.02, z: q.z, sx: 0.36 + rnd() * 0.3, sz: 0.3 + rnd() * 0.22, c: pick(stoneTones), rot: rnd() * 6.28 });
+    }
+    for (i = 0; i < 800; i++) {
+      var pa = i / 800 * 360;
+      [-0.85, 0, 0.85].forEach(function (off) { var pp = W.polar(pa + rnd() * 0.3, W.DECK_R + off + (rnd() - 0.5) * 0.4); pave(pp.x, pp.z); });
+    }
+    for (i = 0; i < 152; i++) [-0.8, 0, 0.8].forEach(function (off) { pave(off + (rnd() - 0.5) * 0.4, 12 + i * 0.56 + (rnd() - 0.5) * 0.2); });
+    laneStones(8, paving, stoneTones);
+
+    /* The waymarks: a little cairn at every tenth of the ring path, on its seaward side. Going left from where the path
+       from the road comes in, the first has 1 stone and the ninth has 9, so that the way can be read off them. */
+    W.WAYMARKS.forEach(function (m) {
+      var q = W.toWorld(8, m.x, m.z), y = W.groundAt(q.x, q.z), k, r;
+      for (k = 0; k < m.n; k++) {
+        r = (0.38 - k * 0.014) * (k % 2 ? 0.88 : 1);           // pale and dark by turns, broad and narrow by turns, so that they can be counted
+        marks.push({ x: q.x + (rnd() - 0.5) * 0.04, y: y + 0.08 + k * 0.16, z: q.z + (rnd() - 0.5) * 0.04, sx: r, sy: 0.148 / 0.07, sz: r, tilt: 0, rot: rnd() * 6.28, c: k % 2 ? 0x7b7e89 : 0xb6b8be });
+      }
+      H.addCollider(q.x, q.z, 0.45, y + m.n * 0.16 + 0.1);
+      H.addBlob(q.x, q.z, 0.6);
+    });
+
+    instanced(8, G.far, GEO.trunk, flat(0xffffff), leans, placeTilted);
+    instanced(8, G.far, GEO.round, flat(0xffffff), rounds, placeBlobby);
+    instanced(8, G.far, GEO.rock, flat(0xffffff), rocks, placeBlobby);
+    instanced(8, G.far, GEO.rock, flat(0xffffff), menhirs, placeTilted);
+    instanced(8, G.far, GEO.pave, flat(0xffffff), marks, placeTilted);
+    instanced(8, G.near, GEO.pave, flat(0xffffff), paving, placePave);
+    instanced(8, G.near, GEO.tuft, flat(0xffffff), tufts, placeUpright);
+    instanced(8, G.near, GEO.petal, flat(0xffffff), flowers, placeUpright);
   }
 
   /* ---------- the nest on the beach where the game begins ---------- */
@@ -2837,6 +3000,182 @@
     return field;
   }
 
+  /* ---------- rows of cairns: on Cairn Moor a den is a floor of flagstones with a row of up to six cairns on it. A cairn
+     is a stack of flat stones with a name plate at its foot, so the row is a bar graph made of stone. A pile of spare
+     stones lies on a sled at the left end, a slate board stands behind the row for the tally and for what one stone
+     stands for, and the hatchling sits on a stone at the right end. Its breath lifts one stone at a time.
+     The rules are in cairn.js. ---------- */
+  var CAIRNROW = H.CAIRNROW = W.CAIRNROW;
+  /* The stones of a cairn are pale and dark by turns, and broad and narrow by turns, so that they can be counted from a way off.
+     Those of a cairn that is finished are mossy. */
+  var CAIRN_GREY = [[0xb6b8be, 0xabadb5, 0xc0c2c7], [0x7b7e89, 0x858893, 0x727581]], CAIRN_MOSS = [[0x9cb082, 0x91a678, 0xa6b88c], [0x6b7e57, 0x75885e, 0x627450]];
+  function makeCairns(den, x, z, toward) {
+    var C = CAIRNROW, y = W.groundAt(x, z) + 0.04, g = new THREE.Group(), FLOOR = 0.1, FOOT = 0.2, ROWN = H.CAIRN.ROW, MAXN = H.CAIRN.MAX, PILE_N = 36, a, k;
+    var fx = toward.x - x, fz = toward.z - z, n = Math.hypot(fx, fz);
+    fx /= n; fz /= n;
+    var rx = -fz, rz = fx;                       // to the right, for someone who faces the way the row is seen from
+    g.position.set(x, y, z);
+    g.rotation.y = Math.atan2(fx, fz);           // the group's own +z points away from whoever looks at the row, and its -x to the right
+    H.scene.add(g);
+    var row = {
+      den: den, x: x, y: y, z: z, group: g, level: 1, beats: 0, v: null, n: 0, fixed: [], pile: false, crowned: false,
+      /* A place beside the row as a point in the world: u metres to the right, v metres away from whoever looks at it. */
+      at: function (u, v, up, out) { return (out || new THREE.Vector3()).set(x + rx * u + fx * v, y + (up || 0), z + rz * u + fz * v); },
+      /* How far to the right the cairn in a place stands: the row is centred, however many cairns it has. */
+      u: function (place) { return (place - (row.n - 1) / 2) * C.GAP; },
+      /* The top of so many stones on the cairn in a place, its name plate, the spare pile, the foot of the tally
+         board, and the stone the hatchling sits on: as points in the world. du: how far the cairn has been carried to one side. */
+      top: function (place, stones, up, out, du) { return row.at(row.u(place) + (du || 0), C.MID, FOOT + stones * C.STONE + (up || 0), out); },
+      foot: function (place, out, du, dv) { return row.at(row.u(place) + (du || 0), C.MID - 0.95 + (dv || 0), 0.3, out); },
+      pileAt: function (up, out) { return row.at(C.PILE, C.MID - 1.0, up || 0.3, out); },
+      pileTop: function (count, up, out) { return row.at(C.PILE, C.MID, FLOOR + Math.ceil(Math.max(count, 1) / 4) * C.STONE + (up || 0), out); },
+      boardAt: function (out) { return row.at(0, C.MID + C.BOARD, C.BOARD_LO + 0.05, out); },
+      perchU: function () { return row.u(row.n - 1) + 1.45; },
+      perch: function (up) { return row.at(row.perchU(), C.MID + 0.1, 1.3 + (up || 0)); },
+      /* How far to the left and to the right what is set out reaches. */
+      span: function () { return [row.pile ? C.PILE - 0.95 : -Math.max(row.u(row.n - 1) + C.R + 0.3, C.BOARD_HALF + 0.25), Math.max(row.perchU() + 0.8, C.BOARD_HALF + 0.25)]; },
+      /* The same places in the row's own frame, for what is drawn on the row itself. */
+      topLoc: function (place, stones) { return new THREE.Vector3(-row.u(place), FOOT + (stones + 0.5) * C.STONE, C.MID); },
+      pileLoc: function (count) { var j = count % 4; return new THREE.Vector3(-(C.PILE + (j % 2 ? 0.4 : -0.4)), FLOOR + (Math.floor(count / 4) + 0.5) * C.STONE, C.MID + (j < 2 ? -0.4 : 0.4)); }
+    };
+    var fixed = [], rnd = H.rng(8800 + H.DENS.indexOf(den)), FLAG = [0x8e9098, 0x82848e, 0x9a9ca2, 0x777a84], SLATE = 0x3d4350, TIMBER = 0x6a5240;
+    function solid(list, geo, hex, u, v, up, sx, sy, sz, turn, tilt) {
+      var q = new THREE.Quaternion();
+      if (turn || tilt) q.setFromEuler(new THREE.Euler(tilt || 0, turn || 0, 0, 'YXZ'));
+      list.push([geo, hex, new THREE.Matrix4().compose(new THREE.Vector3(-u, up || 0, v), q, new THREE.Vector3(sx || 1, sy || 1, sz || 1))]);
+    }
+    /* The floor: a long bed of grey stone, laid with flagstones. */
+    solid(fixed, BOX, 0x6c6f7a, (C.LEFT + C.RIGHT) / 2, C.MID, FLOOR / 2 - 0.02, C.RIGHT - C.LEFT, FLOOR, 2.3);
+    for (a = C.LEFT + 0.32; a < C.RIGHT - 0.2; a += 0.6) {
+      [-0.84, -0.28, 0.28, 0.84].forEach(function (dv, j) {
+        solid(fixed, GEO.pave, FLAG[(rnd() * 4) | 0], a + (j % 2 ? 0.3 : 0) + (rnd() - 0.5) * 0.06, C.MID + dv + (rnd() - 0.5) * 0.05, FLOOR - 0.01, 0.31 + rnd() * 0.04, 0.6, 0.29 + rnd() * 0.03, rnd() * 6.28);
+      });
+    }
+    /* The tally board: a slate between two posts, behind the row and above it. */
+    [-1, 1].forEach(function (sd) { solid(fixed, BOX, TIMBER, sd * C.BOARD_HALF, C.MID + C.BOARD, (C.BOARD_HI + 0.2) / 2, 0.16, C.BOARD_HI + 0.2, 0.16); });
+    solid(fixed, BOX, SLATE, 0, C.MID + C.BOARD, (C.BOARD_LO + C.BOARD_HI) / 2, 2 * C.BOARD_HALF - 0.1, C.BOARD_HI - C.BOARD_LO, 0.07);
+    solid(fixed, BOX, TIMBER, 0, C.MID + C.BOARD, C.BOARD_HI + 0.05, 2 * C.BOARD_HALF + 0.3, 0.1, 0.2);
+    solid(fixed, BOX, TIMBER, 0, C.MID + C.BOARD, C.BOARD_LO - 0.05, 2 * C.BOARD_HALF + 0.16, 0.08, 0.14);
+    g.add(bake(fixed));
+    /* Nobody walks through the row, or under the board. */
+    for (a = C.LEFT + 0.6; a <= C.RIGHT - 0.5; a += 0.9) { var cw = row.at(a, C.MID); H.addCollider(cw.x, cw.z, 1.1, y + 2.9); }
+    [-1, 1].forEach(function (sd) { var cp = row.at(sd * C.BOARD_HALF, C.MID + C.BOARD); H.addCollider(cp.x, cp.z, 0.3, y + 3.2); });
+
+    /* The sled the spare pile lies on, where a row has one. */
+    var sledParts = [], sled;
+    [-0.62, 0.62].forEach(function (dv) { solid(sledParts, BOX, TIMBER, C.PILE, C.MID + dv, FLOOR + 0.04, 1.75, 0.1, 0.13); });
+    [-0.72, 0, 0.72].forEach(function (du) { solid(sledParts, BOX, 0x7a6048, C.PILE + du, C.MID, FLOOR + 0.02, 0.12, 0.06, 1.5); });
+    sled = bake(sledParts); g.add(sled);
+    /* The stone the hatchling sits on: it stands just past the last cairn, wherever that is. */
+    var seat = new THREE.Mesh(GEO.rock, flat(0x868994)); seat.scale.set(0.36, 0.7, 0.32); g.add(seat);
+
+    /* Everything that is stacked afresh for each problem: the stones, a plinth and a plaque for each cairn, a capstone
+       for a cairn that is finished, and a ring of light round the place the next stone will be lifted from. */
+    var m4 = new THREE.Matrix4(), mq = new THREE.Quaternion(), mv = new THREE.Vector3(), ms = new THREE.Vector3(), mc = new THREE.Color(), me = new THREE.Euler(0, 0, 0, 'YXZ');
+    function many(geo, mat, cap) {
+      var gg = geo.clone(), im = new THREE.InstancedMesh(gg, mat, cap), i;
+      gg.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.2, C.MID), 8.5);
+      im.instanceColor = new THREE.BufferAttribute(new Float32Array(cap * 3), 3);      // room for every colour from the start: it is not made bigger later
+      for (i = 0; i < cap * 3; i++) im.instanceColor.array[i] = 1;
+      im.count = 0; g.add(im);
+      return im;
+    }
+    var stones = many(GEO.pave, flat(0xffffff), ROWN * MAXN + PILE_N), bases = many(GEO.pave, flat(0xffffff), ROWN), plaques = many(BOX, flat(0xffffff), ROWN);
+    var caps = many(GEO.round, new THREE.MeshBasicMaterial({ color: 0xffffff }), ROWN);
+    var ring = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.045, 6, 22), new THREE.MeshBasicMaterial({ color: 0xffd24a }));
+    ring.rotation.x = Math.PI / 2; ring.visible = false; g.add(ring);
+    function seed(a, b) { var s = Math.sin((a * 12.9898 + b * 78.233 + H.DENS.indexOf(den) * 3.7) * 43758.5453); return s - Math.floor(s); }
+    function put(im, i, px, py, pz, turn, tilt, sx, sy, sz, hex) {
+      mv.set(px, py, pz); mq.setFromEuler(me.set(tilt, turn, 0)); ms.set(sx, sy, sz);
+      im.setMatrixAt(i, m4.compose(mv, mq, ms)); im.setColorAt(i, mc.setHex(hex));
+    }
+    /* Stack the stones as they stand. st: { h, who, spare }: the stones on the cairn in each place, which cairn stands
+       there, and the stones on the pile. opt.less: how many of the top stones of each place are still in the air, and
+       opt.pileLess how many of the pile's, so that they are not drawn before they land. opt.shift: for each place,
+       how far its cairn has been carried to the right and away, on its way to change places with another: [du, dv]. */
+    row.draw = function (st, opt) {
+      var ns = 0, nc = 0, less = opt && opt.less, shift = opt && opt.shift, p, who, cnt, du, dv, ux, isFixed, pal, r, s1, s2, j;
+      for (p = 0; p < row.n; p++) {
+        who = st.who[p]; cnt = Math.max(0, st.h[p] - (less ? less[p] || 0 : 0));
+        du = shift && shift[p] ? shift[p][0] : 0; dv = shift && shift[p] ? shift[p][1] : 0; ux = -(row.u(p) + du);
+        isFixed = row.fixed.indexOf(who) >= 0; pal = isFixed ? CAIRN_MOSS : CAIRN_GREY;
+        put(bases, p, ux, FLOOR + (FOOT - FLOOR) / 2, C.MID + dv, 0.5, 0, 0.58, (FOOT - FLOOR) / 0.07, 0.58, isFixed ? 0x4f5a44 : 0x50535e);
+        put(plaques, p, ux, 0.3, C.MID - 0.95 + dv, 0, 0.5, 0.78, 0.36, 0.06, 0x4a4f5c);
+        for (k = 0; k < cnt; k++) {
+          s1 = seed(who + 1, k); s2 = seed(k, who + 7); r = C.R * (k % 2 ? 0.87 : 1) * (0.97 + s1 * 0.06);
+          put(stones, ns++, ux + (s2 - 0.5) * 0.04, FOOT + (k + 0.5) * C.STONE, C.MID + dv + (s1 - 0.5) * 0.04, s2 * 6.28, 0, r, C.STONE * 0.92 / 0.07, r, pal[k % 2][Math.floor(s1 * 3)]);
+        }
+        if ((isFixed || row.crowned) && cnt > 0) put(caps, nc++, ux, FOOT + cnt * C.STONE + 0.07, C.MID + dv, 0, 0, 0.17, 0.1, 0.17, row.crowned ? 0xffd24a : 0xe9e9f0);
+      }
+      cnt = row.pile ? Math.max(0, Math.min(PILE_N, st.spare - (opt && opt.pileLess || 0))) : 0;
+      for (k = 0; k < cnt; k++) {                // the spare pile: four stacks side by side, filled a layer at a time
+        j = k % 4; s1 = seed(k, 40); r = C.R * (Math.floor(k / 4) % 2 ? 0.87 : 1) * (0.97 + s1 * 0.06);
+        put(stones, ns++, -(C.PILE + (j % 2 ? 0.4 : -0.4)), FLOOR + (Math.floor(k / 4) + 0.5) * C.STONE, C.MID + (j < 2 ? -0.4 : 0.4), s1 * 6.28, 0, r, C.STONE * 0.92 / 0.07, r, CAIRN_GREY[Math.floor(k / 4) % 2][Math.floor(s1 * 3)]);
+      }
+      stones.count = ns; bases.count = plaques.count = row.n; caps.count = nc;
+      stones.visible = ns > 0; caps.visible = nc > 0;
+      [stones, bases, plaques, caps].forEach(function (im) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; });
+    };
+    /* Ring the place the next stone will come from: a cairn, the spare pile (-1), or nothing (null). */
+    row.pick = function (place) {
+      ring.visible = place != null;
+      if (place == null) return;
+      if (place < 0) { ring.position.set(-C.PILE, FLOOR + 0.04, C.MID); ring.scale.setScalar(1.95); }
+      else { ring.position.set(-row.u(place), FOOT + 0.03, C.MID); ring.scale.setScalar(1); }
+    };
+    /* A stone in the air: a few of them are kept ready, so that several can be on their way at once. */
+    var fliers = [];
+    row.fly = function (slot, pos) {
+      var f = fliers[slot];
+      if (!f) { f = fliers[slot] = new THREE.Mesh(GEO.pave, flat(0xb6b8be)); f.scale.set(C.R, C.STONE * 0.92 / 0.07, C.R); g.add(f); }
+      f.visible = true; f.position.copy(pos);
+    };
+    row.land = function (slot) { if (fliers[slot]) fliers[slot].visible = false; };
+    row.grounded = function () { fliers.forEach(function (f) { if (f) f.visible = false; }); };
+
+    /* Set the row out for one problem: so many cairns, as they begin, with the spare pile where the problem has one. */
+    row.set = function (v) {
+      row.v = v; row.n = v.h.length; row.fixed = v.fixed || []; row.pile = (v.moves || []).indexOf('pile') >= 0;
+      sled.visible = row.pile;
+      seat.position.set(-row.perchU(), 0.62, C.MID + 0.1);
+      row.pick(null); row.grounded();
+      row.draw({ h: v.h, who: v.h.map(function (q, i) { return i; }), spare: v.spare || 0 });
+    };
+
+    /* When the row is finished every cairn has a golden capstone, and heather comes into flower all round the floor.
+       The flowers are baked into one shape. */
+    var parts = [];
+    for (k = 0; k < 70; k++) {
+      var side = k % 4, t = rnd(), out = 0.1 + rnd() * 0.3, u = side < 2 ? C.LEFT + t * (C.RIGHT - C.LEFT) : (side === 2 ? C.LEFT - out : C.RIGHT + out);
+      var vv = side === 0 ? C.MID - 1.15 - out : (side === 1 ? C.MID + 1.15 + out : C.MID - 1.15 + t * 2.3), bw = row.at(u, vv), bup = W.groundAt(bw.x, bw.z) - y, s1 = 0.8 + rnd() * 0.6, rot = rnd() * 6.28;
+      solid(parts, GEO.tuft, [0x9a62a8, 0x8a5298, 0xa874b4][(rnd() * 3) | 0], u, vv, bup - 0.02, 1.5, 1.3 * s1, 1.5, rot);
+      solid(parts, GEO.petal, [0xd8b0e2, 0xf0d0f4, 0xc79ad6][(rnd() * 3) | 0], u, vv, bup + 0.28 * s1, 0.7, 0.7, 0.7, rot);
+    }
+    var bloom = bake(parts);
+    g.add(bloom);
+    row.crown = function (on) { row.crowned = on; bloom.visible = on; };
+
+    /* Set the row out as the saved game has it: the problem that comes next as it begins, or the last one as it stood
+       when it was done (built, level, or in order), with every cairn capped. */
+    row.setLevel = function (level) { row.level = level; row.setDone(row.beats); };
+    row.setDone = function (beats) {
+      var total = den.beats.length, done = beats >= total, v = den.beats[Math.min(beats, total - 1)].variants[row.level], e;
+      row.beats = beats;
+      row.crown(done);
+      row.set(v);
+      if (!done) return;
+      e = H.cairnEnd(v);
+      row.draw({ h: e.h, who: e.who, spare: e.spare });
+    };
+
+    var sp = row.at(3.63, -9.0);
+    den.stones = [makeStone(den, 0, sp.x, sp.z, { x: x, z: z })];
+    den.cairns = row; den.at = { x: x, z: z };
+    H.cairnRows.push(row);
+    row.setDone(0);
+    return row;
+  }
+
   /* ---------- den stones: a carved stone with a glowing rune ---------- */
   function makeStone(den, side, x, z, faceTo) {
     var y = W.groundAt(x, z), g = new THREE.Group(), i;
@@ -2874,9 +3213,16 @@
   }
 
   function buildDens() {
-    H.bridges = []; H.rings = []; H.courts = []; H.balances = []; H.piers = []; H.fields = []; H.stones = [];
+    H.bridges = []; H.rings = []; H.courts = []; H.balances = []; H.piers = []; H.fields = []; H.cairnRows = []; H.stones = [];
     H.DENS.forEach(function (den) {
       var i = den.isle, A, B, b;
+      if (den.power === 'stack') {               // a row of cairns: one where each bridge would be, and the Great Cairns on the terrace below the hilltop, in a row along the path
+        if (den.kind === 'den') { A = W.toWorld(i, W.CH[den.slot].cx * W.DECK_R, W.CH[den.slot].cz * W.DECK_R); B = { x: W.ISLES[i].cx, z: W.ISLES[i].cz }; }
+        else { A = W.toWorld(i, W.GREAT.x - CAIRNROW.SIDE, W.GREAT.z); B = W.toWorld(i, W.GREAT.x - CAIRNROW.SIDE - 30, W.GREAT.z); }
+        makeCairns(den, A.x, A.z, B);
+        den.stones.forEach(function (s) { H.stones.push(s); });
+        return;
+      }
       if (den.power === 'sow') {                 // a walled field: one where each bridge would be, and the Great Field below the hilltop
         A = den.kind === 'den' ? W.toWorld(i, W.CH[den.slot].cx * W.DECK_R, W.CH[den.slot].cz * W.DECK_R) : W.toWorld(i, W.GREAT.x, W.GREAT.z);
         makeField(den, A.x, A.z, { x: W.ISLES[i].cx, z: W.ISLES[i].cz });
@@ -2949,7 +3295,8 @@
     { skin: 0x7a4a9a, belly: 0xf0c86a, dark: 0x4a2a66, horn: 0xfff0d0, asleep: 0x7a3f9a, awake: 0xffb0f0, aura: 0xe08af0, puff: 0xf0d8f8, light: 0xf0b8ff },
     { skin: 0x8fb4d2, belly: 0xeaf5fb, dark: 0x4a6a8c, horn: 0xffffff, asleep: 0x5f9ad0, awake: 0xd6f6ff, aura: 0xa8e4ff, puff: 0xeefaff, light: 0xcfefff },
     { skin: 0x2f5fae, belly: 0xf2e2b8, dark: 0x1b3a70, horn: 0xfff6e0, asleep: 0x4a78c8, awake: 0xffe9a8, aura: 0x8fb8ff, puff: 0xe6f0ff, light: 0xbcd4ff },
-    { skin: 0x86b23c, belly: 0xf4e6a0, dark: 0x4f7024, horn: 0xfff6d8, asleep: 0x7aa83a, awake: 0xf0ffa0, aura: 0xd0f070, puff: 0xf2f8d0, light: 0xeaffb0 }
+    { skin: 0x86b23c, belly: 0xf4e6a0, dark: 0x4f7024, horn: 0xfff6d8, asleep: 0x7aa83a, awake: 0xf0ffa0, aura: 0xd0f070, puff: 0xf2f8d0, light: 0xeaffb0 },
+    { skin: 0x70768a, belly: 0xd2d4dc, dark: 0x3f4352, horn: 0xf2efe6, asleep: 0x8a8fa4, awake: 0xf6f2ff, aura: 0xd8d0f6, puff: 0xe8e8f2, light: 0xe6e0ff }
   ];
   H.ELDER_LOOK = ELDER_LOOK;                    // the Gathering at the end of the game paints its flying Elders from these
   function buildElder(isle) {
@@ -3059,7 +3406,7 @@
 
   /* ---------- the black roads: basalt columns that rise from the sea when the first Elder wakes.
      One runs east to Cinder Isle and another on from there to Frostfell. One runs west to Lantern Wood, and others go
-     on from far shore to far shore: to Saffron Sands, to Jade Jungle, to Longstrand, to Patchwork Downs. ---------- */
+     on from far shore to far shore: to Saffron Sands, to Jade Jungle, to Longstrand, to Patchwork Downs, to Cairn Moor. ---------- */
   function makeRoad(R, seed) {
     var L = R.bx - R.ax, group = new THREE.Group(), rnd = H.rng(seed), cols = [], srcs = [], guards = [], x, row;
     var tones = [0x3f3a46, 0x4b4552, 0x35303c, 0x454050];
@@ -3231,6 +3578,19 @@
     [20, 160, 250, 320].forEach(function (d) { p = W.polarOn(7, d, 100); add(p.x, p.z); });
     [72, 108, 180, 252, 324].forEach(function (d) { p = W.polarOn(7, d, 41.5); add(p.x, p.z); });
     [[0, 0], [1, 0.6], [-0.8, 0.7], [0.2, -1]].forEach(function (o) { add(W.TOR.x + o[0], W.TOR.z + o[1]); });      // on top of Chalk Tor
+
+    /* Everything below was added with Cairn Moor. */
+    [-81, -86.5, -92, -97.5].forEach(function (lz) { p = W.toWorld(7, -Math.sin(lz * 0.3) * 0.5, lz); add(p.x, p.z); });      // down the far spur of Patchwork Downs
+    for (a = -1612; a >= -1689; a -= 12.7) add(a, W.ROAD8.az, W.ROAD8.y);               // along the eighth road
+    [92, 86, 80, 75].forEach(function (lz) { p = W.toWorld(8, 0, lz); add(p.x, p.z); });
+    for (a = 0; a < 360; a += 12) {                                                     // round the ring path, but not in front of the rows of cairns
+      if (W.CHANNEL_DEG.some(function (d) { return Math.abs(((a - d + 540) % 360) - 180) < 10; })) continue;
+      p = W.polarOn(8, a, W.DECK_R); add(p.x, p.z);
+    }
+    [[6.4, 2.2], [-6.4, 2.2]].forEach(function (o) { p = W.toWorld(8, o[0], o[1]); add(p.x, p.z); });      // beside the Elder of the Stones
+    [20, 160, 250, 320].forEach(function (d) { p = W.polarOn(8, d, 100); add(p.x, p.z); });
+    [72, 108, 180, 252, 324].forEach(function (d) { p = W.polarOn(8, d, 41.5); add(p.x, p.z); });
+    [[0, 0], [1, 0.6], [-0.8, 0.7], [0.2, -1]].forEach(function (o) { add(W.OUTLIER.x + o[0], W.OUTLIER.z + o[1]); });      // on top of the Outlier
   }
 
   /* ---------- signposts ---------- */
@@ -3307,6 +3667,16 @@
     sign(s22.x, s22.z, 'Furrow Hill. The Great Field lies on the terrace above, and the Elder of the Fields sleeps at the top. The way up goes round the wall.');
     var s23 = W.polarOn(7, 18, 72.4);
     sign(s23.x, s23.z, 'Chalk Tor. A long climb, straight up. From the top the Downs look like a quilt. Every patch is a field, and no two that touch are the same colour.');
+    var s24 = W.toWorld(7, -2.7, -95.5);
+    sign(s24.x, s24.z, 'The Moor Road. Follow it west to Cairn Moor, where rows of cairns wait for a dragon\'s Stack breath.');
+    var s25 = W.toWorld(8, -2.7, 95.4);
+    sign(s25.x, s25.z, 'Cairn Moor. Blue lights mark the rows of cairns. A Stack breath lifts one flat stone at a time, and the height of a cairn says how many.');
+    var s26 = W.toWorld(8, 3.4, 50);
+    sign(s26.x, s26.z, 'Beacon Hill. The Great Cairns stand on the terrace above, beside the path, and the Elder of the Stones sleeps at the top.');
+    var s27 = W.polarOn(8, 306, 72.4);
+    sign(s27.x, s27.z, 'The Outlier. A long climb, straight up. It stands so far above every other rock on the moor that it hardly seems to belong with them.');
+    var s28 = W.toWorld(8, 3.2, 73.6);
+    sign(s28.x, s28.z, 'Waymarks. A small cairn stands at every tenth of the ring path. Going left they have 1 stone, then 2, then 3, and so on up to 9. Count the stones, and you know how far round you are.');
   }
 
   /* ---------- particles: sparks, splashes, embers, fireflies ---------- */
@@ -3449,13 +3819,14 @@
     H.terrain = W.buildMeshes(THREE, H.groundTex);
     H.terrain.forEach(function (m) { scene.add(m); });
     buildShapes(); buildGroups();
-    buildPlants(); buildPlants1(); buildPlants2(); buildPlants3(); buildPlants4(); buildPlants5(); buildPlants6(); buildPlants7(); buildCamp(); buildDens(); buildElders(); buildRoads(); buildSparks(); buildSigns(); buildBlobs();
+    buildPlants(); buildPlants1(); buildPlants2(); buildPlants3(); buildPlants4(); buildPlants5(); buildPlants6(); buildPlants7(); buildPlants8(); buildCamp(); buildDens(); buildElders(); buildRoads(); buildSparks(); buildSigns(); buildBlobs();
     H.fogDusk = new THREE.Color(0xc98a86); H.fogWood = new THREE.Color(0x6f8f86); H.hemi.wood = new THREE.Color(0x3f5a4a);
     H.fogSand = new THREE.Color(0xdba070); H.hemi.sand = new THREE.Color(0x9a6a48);
     H.fogJungle = new THREE.Color(0x5f9a84); H.hemi.jungle = new THREE.Color(0x2f5a44);
     H.fogFrost = new THREE.Color(0xb4c8dc); H.hemi.frost = new THREE.Color(0x8ea6c0);
     H.fogStrand = new THREE.Color(0xd8c2b0); H.hemi.strand = new THREE.Color(0x9a8c74);
     H.fogDowns = new THREE.Color(0xd6c79a); H.hemi.downs = new THREE.Color(0x7f9058);
+    H.fogMoor = new THREE.Color(0xa9a0b8); H.hemi.moor = new THREE.Color(0x6c5e7c);
     H.chimneyTop = W.groundAt(W.CHIMNEY.x, W.CHIMNEY.z);
   };
 
@@ -3481,7 +3852,10 @@
     /* Over Patchwork Downs it is the warm gold of a harvest evening, and it begins further off: the hills are open, and the quilt of fields should be seen. */
     var downs = W.ISLES[7], inDowns = title ? 0 : 1 - H.smooth(86, 114, Math.hypot(fx - downs.cx, fz - downs.cz));
     if (inDowns > 0) H.scene.fog.near = lerp(H.scene.fog.near, 66, inDowns);
-    H.scene.fog.color.copy(H.fogDusk).lerp(H.fogWood, inWood * 0.7).lerp(H.fogSand, inSand * 0.55).lerp(H.fogJungle, inJungle * 0.72).lerp(H.fogFrost, inFrost * 0.62).lerp(H.fogStrand, inStrand * 0.6).lerp(H.fogDowns, inDowns * 0.55);
+    /* Over Cairn Moor it is the grey of low cloud with a little heather in it, and it lies closer: there is always some mist on a moor. */
+    var moor = W.ISLES[8], inMoor = title ? 0 : 1 - H.smooth(86, 114, Math.hypot(fx - moor.cx, fz - moor.cz));
+    if (inMoor > 0) { H.scene.fog.near = lerp(H.scene.fog.near, 40, inMoor); H.scene.fog.far = lerp(H.scene.fog.far, 270, inMoor); }
+    H.scene.fog.color.copy(H.fogDusk).lerp(H.fogWood, inWood * 0.7).lerp(H.fogSand, inSand * 0.55).lerp(H.fogJungle, inJungle * 0.72).lerp(H.fogFrost, inFrost * 0.62).lerp(H.fogStrand, inStrand * 0.6).lerp(H.fogDowns, inDowns * 0.55).lerp(H.fogMoor, inMoor * 0.6);
     H.scene.background.copy(H.scene.fog.color);
     H.sun.position.set(fx + 98, fy + 44, fz + 49);
     H.sun.target.position.set(fx, fy, fz);
@@ -3495,7 +3869,7 @@
     H.lava.material.color.setScalar(0.9 + Math.sin(t * 0.8) * 0.1);
     /* Near the lava, the light from below turns warm. */
     var hot = W.ISLES[1], cam = H.camera.position;
-    H.hemi.groundColor.copy(H.hemi.cool).lerp(H.hemi.warm, 1 - H.smooth(110, 170, Math.hypot(fx - hot.cx, fz - hot.cz))).lerp(H.hemi.wood, inWood * 0.6).lerp(H.hemi.sand, inSand * 0.5).lerp(H.hemi.jungle, inJungle * 0.6).lerp(H.hemi.frost, inFrost * 0.55).lerp(H.hemi.strand, inStrand * 0.5).lerp(H.hemi.downs, inDowns * 0.5);
+    H.hemi.groundColor.copy(H.hemi.cool).lerp(H.hemi.warm, 1 - H.smooth(110, 170, Math.hypot(fx - hot.cx, fz - hot.cz))).lerp(H.hemi.wood, inWood * 0.6).lerp(H.hemi.sand, inSand * 0.5).lerp(H.hemi.jungle, inJungle * 0.6).lerp(H.hemi.frost, inFrost * 0.55).lerp(H.hemi.strand, inStrand * 0.5).lerp(H.hemi.downs, inDowns * 0.5).lerp(H.hemi.moor, inMoor * 0.5);
     /* Nothing further off than the haze reaches is drawn. (The title screen has thinner haze, and shows everything.) */
     cullT -= dt;
     if (cullT <= 0) {
@@ -3514,6 +3888,7 @@
       for (i = 0; i < H.balances.length; i++) { s = H.balances[i]; s.group.visible = Math.hypot(cam.x - s.x, cam.z - s.z) < reach; }
       for (i = 0; i < H.piers.length; i++) { s = H.piers[i]; s.group.visible = Math.hypot(cam.x - s.x, cam.z - s.z) < reach; }
       for (i = 0; i < H.fields.length; i++) { s = H.fields[i]; s.group.visible = Math.hypot(cam.x - s.x, cam.z - s.z) < reach; }
+      for (i = 0; i < H.cairnRows.length; i++) { s = H.cairnRows[i]; s.group.visible = Math.hypot(cam.x - s.x, cam.z - s.z) < reach; }
       for (i = 0; i < H.roads.length; i++) { s = H.roads[i]; s.group.visible = !!s.shown && Math.abs(cam.x - (s.A.x + s.B.x) / 2) < reach + s.L / 2; }
       for (i = 0; i < H.stalls.length; i++) { s = H.stalls[i]; s.group.visible = Math.hypot(cam.x - s.x, cam.z - s.z) < reach; }
       for (i = 0; i < H.stones.length; i++) { s = H.stones[i]; s.group.visible = Math.hypot(cam.x - s.x, cam.z - s.z) < reach; }

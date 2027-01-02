@@ -113,6 +113,19 @@
       finale: function (n) { return 'You and ' + n + ' set out and sowed every plot you needed, bed by bed and fence by fence, and woke the Elder of the Fields. '; },
       back: function (n) { return 'A seventh road leads on from the far shore of Longstrand to Patchwork Downs, where ' + n + ' can try a new breath: Sow.'; },
       use: { great: 'Sow the Great Field', begin: 'Sow the plots of ', on: 'Go on sowing at ', done: 'The field is in flower' }
+    },
+    {
+      flag: 'stack', tint: 0xc8a8f0, glow: 0xe6dcff,
+      hello: function (n) { return 'Cairn Moor! ' + n + ' snorts at a heap of flat stones, and one of them lifts into the air and settles on top of another. Its Stack breath is awake. Blue lights mark the rows of cairns.'; }, helloFor: 11,
+      first: 'Follow the blue light to a row of cairns', next: ' scales on Cairn Moor. Find the next row of cairns', wake: 'Pass the three trials of the Great Cairns to wake the Elder of the Stones',
+      elder: 'Elder of the Stones', from: ' from Cairn Moor', asleep: 'The Elder of the Stones, fast asleep and as grey as the rock it lies on. ',
+      four: function (n) { return 'Four scales from Cairn Moor! ' + n + ' feels strong enough to wake the Elder of the Stones. Climb Beacon Hill to the Great Cairns.'; },
+      great: 'The Great Cairns have their capstones.',
+      says: 'Well stacked, small ones. You let the stones do the counting, you shared them out until every cairn had the same, and you found the one in the middle. Cairn Moor is yours to roam',
+      awake: 'The Elder of the Stones is awake',
+      finale: function (n) { return 'You and ' + n + ' built, read, levelled and put in order every row of cairns you needed, and woke the Elder of the Stones. '; },
+      back: function (n) { return 'An eighth road leads on from the far shore of Patchwork Downs to Cairn Moor, where ' + n + ' can try a new breath: Stack.'; },
+      use: { great: 'Take the trials of the Great Cairns', begin: 'Stack the stones of ', on: 'Go on stacking at ', done: 'Every cairn has its capstone' }
     }
   ];
   H.ISLE_SAY = SAY;

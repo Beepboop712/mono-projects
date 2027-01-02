@@ -1,6 +1,6 @@
 {
   "app": "The Hatchling",
-  "build": "e7039003c70a",
+  "build": "b30181de4538",
   "made_by": "hatchling/tools/build_app.py",
   "files": [
     "README.md",
@@ -26,6 +26,7 @@
     "js/actors.js",
     "js/balance.js",
     "js/beam.js",
+    "js/cairn.js",
     "js/cloud.js",
     "js/court.js",
     "js/dens.js",
@@ -39,6 +40,7 @@
     "js/leap.js",
     "js/line.js",
     "js/main.js",
+    "js/moor.js",
     "js/music.js",
     "js/nest.js",
     "js/plot.js",
@@ -49,6 +51,7 @@
     "js/sand.js",
     "js/shop.js",
     "js/sow.js",
+    "js/stack.js",
     "js/strand.js",
     "js/terrain.js",
     "js/ui.js",

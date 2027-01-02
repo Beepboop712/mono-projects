@@ -7,12 +7,14 @@
    All five are laid out alike in their own frame, with five places for dens on a ring path and a spur
    from the beach to the middle. Every isle but Meadow Isle is turned a quarter turn,
    so that the black road arrives where its own path begins. The isles stand in a row from west to east:
-   Patchwork Downs, Longstrand, Jade Jungle, Saffron Sands, Lantern Wood, Meadow Isle, Cinder Isle, Frostfell.
+   Cairn Moor, Patchwork Downs, Longstrand, Jade Jungle, Saffron Sands, Lantern Wood, Meadow Isle, Cinder Isle, Frostfell.
    Frostfell is a ring of land round a lagoon, like Meadow Isle and Cinder Isle, under snow. A ring isle has a channel
    on its far side, so nothing can lie beyond it: isles that come later are whole isles, added at the west end of the row.
    Longstrand is the first of those: a low isle of sand and dune grass, with a pool at each place where a den would be.
    Patchwork Downs is the second: rolling chalk hills laid out in fields of different crops, like a quilt, with a walled
    field at each place where a den would be.
+   Cairn Moor is the third: a high moor of heather, bracken and peat under grey stone, with a row of cairns on a floor
+   of flagstones at each place where a den would be.
    The ground is one height function sampled on a grid, so collision is a lookup.
    Nothing here needs a browser until buildMeshes is called. */
 (function (root) {
@@ -21,10 +23,10 @@
   var DEG = Math.PI / 180;
 
   var W = H.W = {
-    CELL: 1.5, X0: -1665, Z0: -165, NX: 1620, NZ: 220,  // the sampled grid: 2430 m by 330 m
+    CELL: 1.5, X0: -1965, Z0: -165, NX: 1820, NZ: 220,  // the sampled grid: 2730 m by 330 m
     NX0: 1020,                               // how far east the grid reached when there were five isles (what was drawn then is drawn the same now)
-    NXW: 400,                                // how many columns have been added at its west end since then: 200 for each isle there (300 m)
-    WEST: [9, 10],                           // for each of those isles, nearest first, the seed of the run of numbers that nudges the colours of its ground
+    NXW: 600,                                // how many columns have been added at its west end since then: 200 for each isle there (300 m)
+    WEST: [9, 10, 11],                       // for each of those isles, nearest first, the seed of the run of numbers that nudges the colours of its ground
     RIM_H: 14,                               // height of the lagoon rim and of the spire
     DECK_H: 8.6,                             // height of the five den bridges
     DECK_R: 70,                              // their distance from the isle's centre
@@ -45,11 +47,12 @@
     ROAD5: { ax: 400.5, az: 0, bx: 499.5, bz: 0, y: 1.5, halfW: 2.4, isle: 5, from: 1 },     // east again, from the dam on Cinder Isle's far shore to Frostfell
     ROAD6: { ax: -1099.5, az: 0, bx: -1000.5, bz: 0, y: 1.5, halfW: 2.4, isle: 6, from: 4 }, // and west once more, from the far shore of Jade Jungle to Longstrand
     ROAD7: { ax: -1399.5, az: 0, bx: -1300.5, bz: 0, y: 1.5, halfW: 2.4, isle: 7, from: 6 }, // and again, from the far shore of Longstrand to Patchwork Downs
+    ROAD8: { ax: -1699.5, az: 0, bx: -1600.5, bz: 0, y: 1.5, halfW: 2.4, isle: 8, from: 7 }, // and on, from the far shore of Patchwork Downs to Cairn Moor
     GREAT: { x: 0, z: 27 },                  // in a whole isle's own frame: the terrace of its Great Ring, Great Court or Great Balance, below the hilltop
-    GREEN: { x: -24, z: 82, r0: 9, r1: 19, rise: [1.5, 2, 0, -1.2, -1.5, 1.2, -0.8, 0.4] },   // in every isle's own frame: its village green, level out to r0 and eased into the land by r1
+    GREEN: { x: -24, z: 82, r0: 9, r1: 19, rise: [1.5, 2, 0, -1.2, -1.5, 1.2, -0.8, 0.4, -0.4] },   // in every isle's own frame: its village green, level out to r0 and eased into the land by r1
     DAM_X: 24                                // in Cinder Isle's own frame: how far to one side of the lava channel its far spur comes down
   };
-  W.ROADS = [W.ROAD, W.ROAD2, W.ROAD3, W.ROAD4, W.ROAD5, W.ROAD6, W.ROAD7];        // the road to isle k is ROADS[k - 1]
+  W.ROADS = [W.ROAD, W.ROAD2, W.ROAD3, W.ROAD4, W.ROAD5, W.ROAD6, W.ROAD7, W.ROAD8];        // the road to isle k is ROADS[k - 1]
   W.polar = function (deg, r) { return { x: Math.cos(deg * DEG) * r, z: Math.sin(deg * DEG) * r }; };
 
   var CH = W.CH = W.CHANNEL_DEG.map(function (d) { return { deg: d, cx: Math.cos(d * DEG), cz: Math.sin(d * DEG) }; });
@@ -63,7 +66,8 @@
     { id: 4, name: 'Jade Jungle', cx: -900, cz: 0, c: 0, s: -1, lava: false, jungle: true, whole: true },
     { id: 5, name: 'Frostfell', cx: 600, cz: 0, c: 0, s: 1, lava: false, frost: true },
     { id: 6, name: 'Longstrand', cx: -1200, cz: 0, c: 0, s: -1, lava: false, strand: true, whole: true },
-    { id: 7, name: 'Patchwork Downs', cx: -1500, cz: 0, c: 0, s: -1, lava: false, downs: true, whole: true }
+    { id: 7, name: 'Patchwork Downs', cx: -1500, cz: 0, c: 0, s: -1, lava: false, downs: true, whole: true },
+    { id: 8, name: 'Cairn Moor', cx: -1800, cz: 0, c: 0, s: -1, lava: false, moor: true, whole: true }
   ];
   /* A whole isle that a road leaves from, for an isle further on, has a far spur down to the beach where that road begins. */
   W.ROADS.forEach(function (R) { if (ISLES[R.from].whole) ISLES[R.from].onward = true; });
@@ -321,6 +325,43 @@
     return out;
   })();
 
+  /* Cairn Moor: rough, open moorland, hummocks of heather and hollows of peat, one tall stack of grey rock that stands
+     far above everything else, a level floor for each row of cairns, and a terrace for the Great Cairns.
+     The rows of cairns where the dens are. GAP: how far apart two cairns stand. R: how wide a stone is, from its middle.
+     STONE: how thick a stone is. MID: how far towards the middle of the isle the row lies from the middle of its place,
+     so that the ring path passes in front of it. LEFT, RIGHT: where the floor the row stands on ends. PILE: where the
+     spare pile lies, to the left of the row. BOARD: how far behind the row the tally board stands, how high it begins
+     and ends, and half its width. SIDE: how far to one side of the hill path the Great Cairns stand, in a row along it. */
+  W.CAIRNROW = { GAP: 1.4, R: 0.38, STONE: 0.19, MID: 3.2, LEFT: -6.1, RIGHT: 5.6, PILE: -5.15, BOARD: 2.0, BOARD_LO: 2.14, BOARD_HI: 3.02, BOARD_HALF: 2.3, SIDE: 3 };
+  var OUTLIER_L = Object.assign(W.polar(306, 85), { r: 10.5, h: 19, flat: 0.5 });      // taller than the tall rock of any other whole isle: it is named for that
+  W.OUTLIER = Object.assign(W.polarOn(8, 306, 85), { r: 10.5, h: 19 });
+  ISLES[8].hills = [
+    OUTLIER_L,
+    Object.assign(W.polar(18, 88), { r: 15, h: 4.4, flat: 0.2 }),
+    Object.assign(W.polar(162, 87), { r: 14, h: 5.0, flat: 0.25 }),
+    Object.assign(W.polar(234, 88), { r: 15, h: 3.6, flat: 0.2 }),
+    Object.assign(W.polar(128, 45), { r: 11, h: 2.6, flat: 0.3 })
+  ];
+  ISLES[8].pads = CH.map(function (c) { return { x: c.cx * W.DECK_R, z: c.cz * W.DECK_R, r0: 10.5, r1: 17.5, h: 6.4 }; })
+    .concat([{ x: W.GREAT.x, z: W.GREAT.z, r0: 10.5, r1: 19.5, h: 10 }]);
+  ISLES[8].stack = null;
+  ISLES[8].clear = [];
+  ISLES[8].noise = function (x, z) {          // hummocks and hollows: broad swells, with the small lumps that heather grows in
+    return Math.sin(x * 0.075 + 2.6) * Math.cos(z * 0.082 + 1.2) * 1.15 +
+           Math.sin((x - z) * 0.052 - 0.6) * 0.75 +
+           Math.sin(x * 0.24 + 0.9) * Math.sin(z * 0.22 - 2.1) * 0.3;
+  };
+  ISLES[8].shape = { shelf: 6.2, shelfR: 77, heart: 48, steps: 0, land: [100, 84] };
+  /* What grows on a spot of the moor, in the isle's own frame: 0 heather, 1 moor grass, 2 bracken, 3 bare peat (in the
+     hollows, where the ground is wet), 4 moss and bilberry. The moor is painted in drifts of these, not in sectors. */
+  W.heathOf = function (lx, lz) {
+    var n = Math.sin(lx * 0.083 + 1.7) * Math.cos(lz * 0.091 - 0.6) + 0.55 * Math.sin((lx - lz) * 0.047 + 0.9) + 0.3 * Math.sin(lx * 0.21 + 2.2) * Math.sin(lz * 0.19 - 1.4);
+    return n < -0.8 ? 3 : (n < -0.2 ? 1 : (n < 0.5 ? 0 : (n < 1.0 ? 2 : 4)));
+  };
+  /* Nine small waymark cairns stand beside the ring path, one at every tenth of the way round from where the path from
+     the road crosses it, going left: the first has 1 stone and the ninth has 9. Where each stands, in the isle's own frame. */
+  W.WAYMARKS = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { var p = W.polar(90 + 36 * n + 6.5, W.DECK_R + 2.7); return { n: n, x: p.x, z: p.z }; });
+
   /* Height of a whole isle, in its own frame. No lagoon and no channels: the land rises to a hill at its heart.
      Lantern Wood's is Heart Hill. The hill of Saffron Sands is cut into three broad steps, with the path as a ramp up them. */
   function wholeHeight(I, x, z) {
@@ -481,7 +522,7 @@
   }
   /* Lantern Wood has one more spur, laid when Saffron Sands was found: from its far ring down to the beach where the third road begins.
      Saffron Sands has the same, laid when Jade Jungle was found, Jade Jungle had its own laid when Longstrand was,
-     and Longstrand when Patchwork Downs was.
+     Longstrand when Patchwork Downs was, and Patchwork Downs when Cairn Moor was.
      It is given in the isle's own frame. */
   W.onFarSpur = function (lx, lz) { return Math.abs(lx + Math.sin(lz * 0.3) * 0.5) < 1.4 && lz < -78.4 && lz > -101; };
   /* On Meadow Isle two more spurs run from the ring to the black roads: one east, one west. */
@@ -509,7 +550,7 @@
   W.onPathFirst = function (i, x, z) { W.toLocal(i, x, z, L); return ISLES[i].whole ? pathWood(L.x, L.z) || (!!ISLES[i].strand && W.onPoolWalk(L.x, L.z)) || (!!ISLES[i].downs && W.onFieldWalk(L.x, L.z)) : pathCore(L.x, L.z); };
 
   W.inChannel = function (x, z, margin) {
-    if (ISLES[W.isleOf(x)].whole) return false;               // Lantern Wood, Saffron Sands, Jade Jungle, Longstrand and Patchwork Downs have none
+    if (ISLES[W.isleOf(x)].whole) return false;               // Lantern Wood, Saffron Sands, Jade Jungle, Longstrand, Patchwork Downs and Cairn Moor have none
     W.toLocal(W.isleOf(x), x, z, L);
     for (var i = 0; i < CH.length; i++) {
       if (L.x * CH[i].cx + L.z * CH[i].cz > 20 && Math.abs(L.x * CH[i].cz - L.z * CH[i].cx) < margin) return true;
@@ -600,6 +641,12 @@
            pasture, barley, lavender, clover, beans, flax and fresh-turned earth. margin: the strip of long grass between two fields. */
         sand: C(0xe9e2cc), sandWet: C(0xc4bca2), rock: C(0xefece2), rockDark: C(0xbdb9aa), path: C(0xf2ecdc), spire: C(0xdcd8c6), rim: C(0x8cc070), rimMix: 0.28,
         ground: [C(0x7fb85a), C(0xd9c163), C(0xa990d2), C(0xd0808f), C(0x5fa862), C(0x7fa9d9), C(0xb38c64)], margin: C(0x4c8a4c)
+      },
+      {
+        /* Cairn Moor: grey granite wherever the ground is steep, pale gravel on the paths, and the colours of a moor in late
+           summer, in drifts: heather, moor grass, bracken, bare peat, and moss. */
+        sand: C(0xd6d0c2), sandWet: C(0xb0aa9c), rock: C(0x8e9098), rockDark: C(0x5c5e68), path: C(0xcfc9ba), spire: C(0x9c9da6), rim: C(0x9a7a9c), rimMix: 0.25,
+        ground: [C(0x80607f), C(0xa89c62), C(0x9c6a3e), C(0x54433a), C(0x5a8248)]
       }
     ];
     var glow = C(0xff8a2a), scorch = C(0x2c2228);
@@ -620,6 +667,7 @@
         if (r < 9.5) c.copy(P.spire);
         else {
           if (I.downs) { W.toLocal(isle, x, z, L); m = W.patchOf(L.x, L.z); c.copy(m < 0 ? P.margin : P.ground[m]); }      // a field of the quilt, or the margin between two
+          else if (I.moor) { W.toLocal(isle, x, z, L); c.copy(P.ground[W.heathOf(L.x, L.z)]); }                            // a drift of heather, grass, bracken, peat or moss
           else c.copy(P.ground[W.sectorOf(x, z)]);
           if (r < 47) c.lerp(P.rim, P.rimMix);
           c.lerp(white, clamp((h - 12) / 50, 0, 0.22));
