@@ -22,7 +22,7 @@
   var replay = H.replay = {};
   var RANK = { bronze: 1, silver: 2, gold: 3 };
   var NUMBER = ['No', 'One', 'Two', 'Three', 'Four', 'Five'];
-  var WHOLE = { fuse: 'the bridge is whole', forge: 'the bridge is whole', beam: 'the ring is alight', scale: 'the court is whole and its fountain runs', balance: 'the balance is in flower', leap: 'every lantern is alight' };
+  var WHOLE = { fuse: 'the bridge is whole', forge: 'the bridge is whole', beam: 'the ring is alight', scale: 'the court is whole and its fountain runs', balance: 'the balance is in flower', leap: 'every lantern is alight', sow: 'the field is in flower' };
 
   function isMedal(m) { return m === 'gold' || m === 'silver' || m === 'bronze'; }
   function isLevel(n) { return typeof n === 'number' && n >= 0 && n < H.LEVELS && Math.floor(n) === n; }
@@ -154,7 +154,7 @@
   var waited = -1;              // the game's clock when the offer first stood with nobody speaking, or -1
   var HEX = { gold: 0xffd24a, silver: 0xe1e8ee, bronze: 0xcf8a4f };
 
-  function visit(den) { return den.power === 'beam' ? H.beam : (den.power === 'scale' ? H.court : (den.power === 'balance' ? H.weigh : (den.power === 'leap' ? H.leap : H.puzzle))); }
+  function visit(den) { return den.power === 'beam' ? H.beam : (den.power === 'scale' ? H.court : (den.power === 'balance' ? H.weigh : (den.power === 'leap' ? H.leap : (den.power === 'sow' ? H.sow : H.puzzle)))); }
 
   /* The record a den visit reads and writes: the den's own in the saved game, or the replay's while the den is being played again. */
   replay.record = function (den) { return now && now.den === den ? now.rec : H.state.dens[den.id]; };

@@ -100,6 +100,19 @@
       finale: function (n) { return 'You and ' + n + ' leapt to every lantern you needed, forward and back, and woke the Elder of the Tides. '; },
       back: function (n) { return 'A sixth road leads on from the far shore of Jade Jungle to Longstrand, where ' + n + ' can try a new breath: Leap.'; },
       use: { great: 'Light the lanterns of the Great Pier', begin: 'Leap to the lanterns of ', on: 'Go on leaping at ', done: 'Every lantern on the pier is alight' }
+    },
+    {
+      flag: 'sow', tint: 0xd0f070, glow: 0xe8ff9a,
+      hello: function (n) { return 'Patchwork Downs! ' + n + ' sneezes over a bare patch of earth, and a neat square of green shoots comes up where the sneeze landed. Its Sow breath is awake. Blue lights mark the fields.'; }, helloFor: 11,
+      first: 'Follow the blue light to a field', next: ' scales on Patchwork Downs. Find the next field', wake: 'Sow the Great Field to wake the Elder of the Fields',
+      elder: 'Elder of the Fields', from: ' from Patchwork Downs', asleep: 'The Elder of the Fields, fast asleep with its chin on its claws. ',
+      four: function (n) { return 'Four scales from Patchwork Downs! ' + n + ' feels strong enough to wake the Elder of the Fields. Climb Furrow Hill to the Great Field.'; },
+      great: 'The Great Field is in flower.',
+      says: 'Well sown, small ones. You counted what lies inside a plot, and you walked all the way round it, and you never took the one for the other. Patchwork Downs is yours to roam',
+      awake: 'The Elder of the Fields is awake',
+      finale: function (n) { return 'You and ' + n + ' set out and sowed every plot you needed, bed by bed and fence by fence, and woke the Elder of the Fields. '; },
+      back: function (n) { return 'A seventh road leads on from the far shore of Longstrand to Patchwork Downs, where ' + n + ' can try a new breath: Sow.'; },
+      use: { great: 'Sow the Great Field', begin: 'Sow the plots of ', on: 'Go on sowing at ', done: 'The field is in flower' }
     }
   ];
   H.ISLE_SAY = SAY;

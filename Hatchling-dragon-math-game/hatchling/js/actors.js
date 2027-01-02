@@ -285,6 +285,16 @@
       });
       plates.push(side);
     }
+    /* The scales of Patchwork Downs are small leaves in pairs down the sides of its tail, a pair for each scale earned. */
+    for (i = 0; i < 5; i++) {
+      side = { mat: flat(0xb5623f), parts: [] };
+      [-1, 1].forEach(function (sx) {
+        p = add(tail, new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.1, 4), side.mat), sx * (0.075 - i * 0.008), 0.03 - i * 0.008, -0.11 - i * 0.11);
+        p.rotation.z = -sx * 1.25; p.visible = false;
+        side.parts.push(p);
+      });
+      plates.push(side);
+    }
     /* The ember in its chest, which lights the ground around it at dusk. */
     var ember = H.halo(0xff8a3d, 2.4, 0.5, true);
     ember.position.set(0, 0, 0.12);

@@ -1,15 +1,15 @@
 /* The villages and the people who live in them.
 
    Each isle has one village, on a green beside the path from the beach: Evenfold on Meadow Isle, Twelvebell on
-   Cinder Isle, Windrose in Lantern Wood, Longshadow in Saffron Sands, Levelbough in Jade Jungle, Pointmere in Frostfell, Tidemark in Longstrand. Six people belong to each. Five of them keep
-   watch at a den, a broken bridge, a dark ring of lanterns, an unfinished tile court, a balance of sealed pods or a pier of dark lanterns, and go home when it is finished: so the village fills up, and its lamps
+   Cinder Isle, Windrose in Lantern Wood, Longshadow in Saffron Sands, Levelbough in Jade Jungle, Pointmere in Frostfell, Tidemark in Longstrand, Hurdlewick on Patchwork Downs. Six people belong to each. Five of them keep
+   watch at a den, a broken bridge, a dark ring of lanterns, an unfinished tile court, a balance of sealed pods, a pier of dark lanterns or a field that lies bare, and go home when it is finished: so the village fills up, and its lamps
    come on, as the child and the hatchling go. The sixth keeps the green and never leaves it.
 
    Every villager offers the same three things:
      a way     directions, said in the isle's own math
      work      their craft, which is their den's idea in everyday form. It teaches the idea, never a puzzle's answer.
      a wonder  a fact or a legend about numbers and shapes. The ones heard are kept in the journal.
-   Each village also has one landmark that shows its isle's math: the Fold, the Twin Bells, the Wind Rose, the Shadow Posts, the Bough Balance, the Mere, the Tide Staff.
+   Each village also has one landmark that shows its isle's math: the Fold, the Twin Bells, the Wind Rose, the Shadow Posts, the Bough Balance, the Mere, the Tide Staff, the Twin Pens.
 
    The first part of this file is plain words and rules, so it can be checked without a browser. */
 (function (root) {
@@ -24,7 +24,8 @@
     { isle: 3, name: 'Longshadow', mark: 'the Shadow Posts', sign: 'Longshadow. Three posts stand on the green, and every shadow is twice as long as its post.' },
     { isle: 4, name: 'Levelbough', mark: 'the Bough Balance', sign: 'Levelbough. A great bough hangs level over the green: 3 baskets at one end balance 12 gourds at the other.' },
     { isle: 5, name: 'Pointmere', mark: 'the Mere', sign: 'Pointmere. The frozen pond on the green is the Mere: one whole, cut into 10 strips of 10 squares. A strip is 0.1 of the Mere and a square is 0.01 of it.' },
-    { isle: 6, name: 'Tidemark', mark: 'the Tide Staff', sign: 'Tidemark. The Tide Staff on the green has 20 marks, like a pier stood on its end. Its golden ring climbs 12 marks with the rising tide, from 4 up to 16, and sinks 12 again when the tide goes out.' }
+    { isle: 6, name: 'Tidemark', mark: 'the Tide Staff', sign: 'Tidemark. The Tide Staff on the green has 20 marks, like a pier stood on its end. Its golden ring climbs 12 marks with the rising tide, from 4 up to 16, and sinks 12 again when the tide goes out.' },
+    { isle: 7, name: 'Hurdlewick', mark: 'the Twin Pens', sign: 'Hurdlewick. Two sheep pens stand on the green, and each is made of 12 hurdles. The square pen has room for 9 sheep, and the long pen for only 5.' }
   ];
 
   /* den: the den this person keeps watch at (none for the keeper of the green).
@@ -378,6 +379,55 @@
         'They say the Elder of the Tides breathes in for six hours and out for six, and that the sea follows its breath up the strand and back down again.',
         'On many shores the sea rises and falls twice every day. Harbours read it from a staff like ours, and in one bay in Canada it can climb 16 metres between low tide and high.'
       ]
+    },
+    /* ---------- Hurdlewick, Patchwork Downs: area and perimeter ---------- */
+    {
+      id: 'tilly', isle: 7, den: 'sow1', name: 'Tilly', craft: 'the seed-sower', look: [0x6fa04a, 'straw', 0xe6cf8a, 0xe8b890],
+      work: 'I plant cabbages in rows. This bed has 4 rows, with 6 cabbages in every row, so I do not count them one by one: 4 times 6 is 24 cabbages. Count one row, count the rows, and multiply.',
+      wonders: [
+        'An egg box is rows of eggs: 2 rows of 6 make 12. Turn the box round and it is 6 rows of 2, and still 12. Rows times the number in a row comes out the same either way.',
+        'A chessboard has 8 rows of 8 squares, which is 64 squares. Nobody has to count them one at a time.'
+      ]
+    },
+    {
+      id: 'garth', isle: 7, den: 'sow2', name: 'Garth', craft: 'the turf-cutter', look: [0x8a6a44, 'cap', 0x5a4432, 0xa8724e],
+      work: 'I cut turf for lawns. This pile will cover 30 square paces, and the lawn is 5 paces across. So I share 30 by 5: the turf will reach 6 paces along it, and not a pace more.',
+      wonders: [
+        'Multiplying and sharing undo each other. If 5 rows of 6 make 30, then 30 shared into rows of 5 must give 6 rows. Every times table fact hides two sharing facts.',
+        'A square metre is a square one metre along each side. A square kilometre is a thousand metres along each side, so it holds a million square metres, not a thousand.'
+      ]
+    },
+    {
+      id: 'wat', isle: 7, den: 'sow3', name: 'Wat', craft: 'the hurdle-maker', look: [0xc9a05a, 'band', 0xd9523a, 0xc98a62],
+      work: 'I weave hurdles: lengths of fence, each one pace long. For a pen 4 paces by 3, I walk round it in my head: 4 and 3 and 4 and 3. That is 14 hurdles, and the gate is one of them.',
+      wonders: [
+        'The word perimeter comes from two Greek words that mean measure around. It is the length of the walk all the way round a shape.',
+        'A playing field 100 metres long and 60 metres wide is 320 metres round. Run round it three times and you have run nearly a kilometre.'
+      ]
+    },
+    {
+      id: 'mabel', isle: 7, den: 'sow4', name: 'Mabel', craft: 'the shepherd', look: [0xf0ece0, 'hood', 0x7a8a5a, 0xd9a878],
+      work: 'Twenty hurdles make me a pen. Set out 9 paces by 1, they have room for 9 sheep. Set out 6 by 4, room for 24. Set out 5 by 5, room for 25. I count my sheep first, and then I choose.',
+      wonders: [
+        'Of all the shapes that one length of fence can go round, the circle holds the most ground. Of all the rectangles, it is the square.',
+        'Bees build their cells with six sides. Six-sided cells fit together with no gaps, and take less wax for the room they hold than squares or triangles would.'
+      ]
+    },
+    {
+      id: 'posy', isle: 7, den: 'sow5', name: 'Posy', craft: 'the quilt-maker', look: [0xc0609a, 'wrap', 0x6f9cf0, 0x8a5a3c],
+      work: 'This quilt is for a bed in a corner, so it has a bend in it, like the letter L. I sew it as two plain pieces, 6 squares by 2 and 2 squares by 3, and count each: 12 and 6. The whole quilt is 18 squares.',
+      wonders: [
+        'To find the floor of a whole house, builders measure each room as a rectangle and add the rooms together. A shape that looks hard is often a few easy shapes side by side.',
+        'A triangle with a square corner is half of a rectangle. Cut a rectangle from corner to corner and you get two of them, exactly alike.'
+      ]
+    },
+    {
+      id: 'hazel', isle: 7, den: null, name: 'Hazel', craft: 'keeper of the pens', look: [0x5f8f3a, 'tall', 0x3a5a24, 0xe8b890],
+      work: 'These are the Twin Pens. Each is made of 12 hurdles, and a hurdle is one pace long. The square pen is 3 paces by 3, with room for 9 sheep. The long pen is 5 paces by 1, with room for only 5. Count the hurdles, then count the squares.',
+      wonders: [
+        'They say the Elder of the Fields sleeps curled up as round as it can, because a round shape needs the least edge to hold the most dragon.',
+        'An acre was once the land a team of oxen could plough in a day: a strip one furlong long, which means one furrow long, and a tenth as wide.'
+      ]
     }
   ];
   folk.byId = {};
@@ -402,6 +452,10 @@
   folk.MERE = { strips: 10, squares: 10 };
   /* The Tide Staff has this many marks, and its golden ring goes up from the low mark to the high one and down again. */
   folk.TIDE = { marks: 20, low: 4, high: 16 };
+  /* The Twin Pens are each made of this many hurdles, one pace long: a square pen and a long one, so many paces by so many. */
+  folk.PENS = { hurdles: 12, square: [3, 3], long: [5, 1] };
+  /* On Patchwork Downs the way is told in hurdles of fence: the ring path is 100 hurdles round, and a stretch of it is as long as the fence round a plot so many across and so many up. */
+  folk.FENCES = { 10: [3, 2], 30: [10, 5], 50: [20, 5] };
   /* Where the ring stands after so many seconds: it climbs from the low mark to the high one and sinks again, once every 48 seconds. */
   folk.tideAt = function (t) { var T = folk.TIDE; return T.low + (T.high - T.low) * (0.5 - 0.5 * Math.cos(t * Math.PI * 2 / 48)); };
 
@@ -430,9 +484,10 @@
      number k is 2k - 1 tenths of the way round, going left. On Meadow Isle that is said in fractions of the ring, on Cinder
      Isle in metres (the ring is 440 metres round, 44 to a tenth), in Lantern Wood in turns about Heart Hill,
      in Saffron Sands in percent of the way round, in Jade Jungle as a number of tenths that the child must find,
-     in Frostfell as a decimal of the ring, and in Longstrand as a mark on a number line that runs once round the ring. */
+     in Frostfell as a decimal of the ring, in Longstrand as a mark on a number line that runs once round the ring,
+     and on Patchwork Downs in hurdles of fence: as many as go round a plot of a given size. */
   var TENTHS = folk.TENTHS = ['', '1/10', '1/5', '3/10', '2/5', '1/2', '3/5', '7/10', '4/5', '9/10'];
-  var PATH_IN = ['the beach path', 'the path from the black road', 'the path from the black road', 'the path from the black road', 'the path from the black road', 'the path from the black road', 'the path from the black road'];
+  var PATH_IN = ['the beach path', 'the path from the black road', 'the path from the black road', 'the path from the black road', 'the path from the black road', 'the path from the black road', 'the path from the black road', 'the path from the black road'];
   /* What a den is on each isle, for the things villagers say about them. */
   var DEN = [
     { one: 'bridge', left: 'bridge is still broken. ', watch: 'keep watch at a broken bridge. Mend a bridge', cannot: 'while the bridge has a hole in it.', done: 'The bridge is whole!', until: 'this bridge is mended' },
@@ -441,7 +496,8 @@
     { one: 'court', left: 'court still has a floor to lay. ', watch: 'keep watch at a tile court with a floor left unlaid. Lay the tiles of a court', cannot: 'while its floor is unfinished.', done: 'The court is whole, and its fountain runs!', until: 'this floor is laid' },
     { one: 'balance', left: 'balance still has pods to open. ', watch: 'keep watch at a balance whose pods are still shut. Open the pods of a balance', cannot: 'while its pods are shut.', done: 'The pods are open, and the balance is in flower!', until: 'these pods are open' },
     { one: 'bridge', left: 'bridge is still broken. ', watch: 'keep watch at a broken bridge. Mend a bridge', cannot: 'while the bridge has a hole in it.', done: 'The bridge is whole!', until: 'this bridge is mended' },
-    { one: 'pier', left: 'pier is still dark. ', watch: 'keep watch at a pier whose lanterns are dark. Light the lanterns of a pier', cannot: 'while its lanterns are dark.', done: 'Every lantern on the pier is alight!', until: 'these lanterns are lit' }
+    { one: 'pier', left: 'pier is still dark. ', watch: 'keep watch at a pier whose lanterns are dark. Light the lanterns of a pier', cannot: 'while its lanterns are dark.', done: 'Every lantern on the pier is alight!', until: 'these lanterns are lit' },
+    { one: 'field', left: 'field is still bare. ', watch: 'keep watch at a field that lies bare. Sow the plots of a field', cannot: 'while its plots are bare.', done: 'The field is in flower!', until: 'this field is sown' }
   ];
   folk.ROUND = 440;            // metres round the ring path, to the nearest ten: the dens stand 70 metres from the middle
   /* Where the villagers of an isle send the child next, as the saved game st stands.
@@ -469,19 +525,21 @@
       'Every court in Saffron Sands is whole. Black roads lead east to Lantern Wood, and west from the far shore to Jade Jungle.',
       'Every pod in Jade Jungle is open. Black roads lead east to Saffron Sands, and west from the far shore to Longstrand.',
       'Every bridge in Frostfell is mended. The black road leads back west to Cinder Isle.',
-      'Every lantern in Longstrand is alight. The black road leads back east to Jade Jungle.'][isle];
+      'Every lantern in Longstrand is alight. Black roads lead east to Jade Jungle, and west from the far shore to Patchwork Downs.',
+      'Every field on Patchwork Downs is in flower. The black road leads back east to Longstrand.'][isle];
     if (den.kind === 'elder') return ['The Elder sleeps on the spire in the middle of the lagoon. Follow the beach path straight on, up to the rim: the causeway begins there.',
       'The Forge Elder sleeps on the spire in the middle of the crater. Follow the path from the black road straight on, up to the rim: the causeway begins there.',
       'The Great Ring lies on the terrace of Heart Hill. Follow the path from the black road straight on, and up the hill.',
       'The Great Court lies on the terrace of the Sun Stair. Follow the path from the black road straight on, and up the hill.',
       'The Great Balance stands on the terrace of Canopy Hill. Follow the path from the black road straight on, and up the hill.',
       'The Elder of the Frost sleeps on the spire in the middle of the frozen lagoon. Follow the path from the black road straight on, up to the rim: the causeway begins there.',
-      'The Great Pier stands on the terrace of the High Dune. Follow the path from the black road straight on, and up the dune.'][isle] +
+      'The Great Pier stands on the terrace of the High Dune. Follow the path from the black road straight on, and up the dune.',
+      'The Great Field lies on the terrace of Furrow Hill. Follow the path from the black road straight on, and up the hill.'][isle] +
       (g.also ? ' One keeper is still waiting, at ' + g.also.name + '.' : '');
     var tenths = 2 * den.slot + 1, shortLeft = tenths <= 5, t = shortLeft ? tenths : 10 - tenths;
     var short = shortLeft ? 'left' : 'right', long = shortLeft ? 'right' : 'left';
     var shortOk = shortLeft ? g.left : g.right, longOk = shortLeft ? g.right : g.left;
-    var lead = g.awake ? ['The Elder', 'The Forge Elder', 'The Elder of the Wood', 'The Elder of the Sands', 'The Elder of the Jungle', 'The Elder of the Frost', 'The Elder of the Tides'][isle] + ' is awake, but one ' + DEN[isle].left : '';
+    var lead = g.awake ? ['The Elder', 'The Forge Elder', 'The Elder of the Wood', 'The Elder of the Sands', 'The Elder of the Jungle', 'The Elder of the Frost', 'The Elder of the Tides', 'The Elder of the Fields'][isle] + ' is awake, but one ' + DEN[isle].left : '';
     var meet = 'Where ' + PATH_IN[isle] + ' crosses the ring path, go ', name = den.name;
     /* Half way round: the two ways are the same length, so take whichever can be walked. */
     var half = g.left && g.right ? 'either way' : (g.left ? 'left' : 'right'), shut = g.left && g.right ? '' : ' A bridge to the ' + (g.left ? 'right' : 'left') + ' is still broken.';
@@ -511,6 +569,11 @@
       if (t === 5) return lead + meet + 'either way. ' + pier + name + ' stands at 50, which is 50 on from 0 or 50 back from 100.';
       return lead + meet + short + '. ' + pier + name + ' stands at ' + mark + ', ' + (shortLeft ? mark + ' on from 0' : (100 - mark) + ' back from 100') +
         '. The other way is ' + (shortLeft ? (100 - mark) + ' back' : mark + ' on') + '.';
+    }
+    if (isle === 7) {            // the ring path counted in hurdles of fence, 100 all the way round: a stretch of it is as long as the fence round some plot
+      var hurdles = t * 10, plot = folk.FENCES[hurdles];
+      return lead + meet + (t === 5 ? 'either way. ' : short + '. ') + 'The ring path is 100 hurdles round. ' + name + ' is ' + hurdles + ' hurdles along: the fence round a plot ' + plot[0] + ' by ' + plot[1] + '.' +
+        (t === 5 ? '' : ' The other way is ' + (100 - hurdles) + '.');
     }
     if (isle === 5) {            // a decimal of the ring: the two ways round make 1
       if (t === 5) return lead + meet + half + ': ' + name + ' is 0.5 of the way round, which is one half: 0.5 of the ring to the left and 0.5 to the right.' + shut;
@@ -610,7 +673,7 @@
   }
 
   /* ---------- a house, in each isle's own manner, with a window and a lamp that come on when someone is home ---------- */
-  var LAMP = [0xffb860, 0xff9a5a, 0xc8ff9a, 0xffc878, 0xa8ffd0, 0xbfeaff, 0xffd98a];
+  var LAMP = [0xffb860, 0xff9a5a, 0xc8ff9a, 0xffc878, 0xa8ffd0, 0xbfeaff, 0xffd98a, 0xffe08a];
   var HUT = [0x3f8f96, 0xd9523a, 0xe0b04a, 0x4f7fe0, 0xd97fa0, 0x5a9450];      // the paint on the huts of Tidemark: no two next to each other are alike
   function house(isle, x, z, faceX, faceZ) {
     var y = W.groundAt(x, z), g = new THREE.Group(), win = glowMat(0x2a2f3a), lampMat = glowMat(0x3a3f48), top;
@@ -662,6 +725,15 @@
       box(0.8, 1.35, 0.12, flat(paint, { map: H.woodTex }), 0, 0.68, 1.42, g);
       box(0.55, 0.5, 0.1, win, 1.0, 1.3, 1.42, g);
       top = 3.5;
+    } else if (isle === 7) {     // a cottage of white daub and dark timber, under a deep roof of thatch
+      box(3.2, 4.4, 2.8, flat(0xf2ecdc), 0, -0.5, 0, g);
+      [-1.56, 1.56].forEach(function (bx) { box(0.14, 2.2, 2.88, flat(0x5a4432), bx, 0.62, 0, g); });
+      box(3.27, 0.16, 2.88, flat(0x5a4432), 0, 1.66, 0, g);
+      var thatch = mesh(new THREE.ConeGeometry(3.05, 2.1, 4), flat(0xd2b25e), 0, 2.72, 0, g); thatch.rotation.y = Math.PI / 4; thatch.scale.set(1, 1, 0.92);
+      var ridge = mesh(new THREE.ConeGeometry(1.6, 1.25, 4), flat(0xbf9c48), 0, 3.34, 0, g); ridge.rotation.y = Math.PI / 4; ridge.scale.set(1, 1, 0.92);
+      box(0.8, 1.35, 0.12, flat(0x4f7a4a, { map: H.woodTex }), 0, 0.68, 1.42, g);
+      box(0.55, 0.5, 0.1, win, 1.0, 1.3, 1.42, g);
+      top = 3.8;
     } else {                     // a hollow stump under a toadstool cap
       mesh(new THREE.CylinderGeometry(1.45, 1.75, 4.9, 12), flat(0x6a5238), 0, -0.25, 0, g);
       mesh(new THREE.SphereGeometry(2.45, 14, 8, 0, H.TAU, 0, Math.PI * 0.5), flat(0xb5563c), 0, 2.1, 0, g).scale.y = 0.62;
@@ -739,6 +811,36 @@
     v.float = mesh(new THREE.SphereGeometry(0.22, 8, 6), flat(0xd9523a), 0.8, 0.62, 0.3, g);      // the float on the water that the ring is tied to
     v.float.userData.live = true;
     var p = g.localToWorld(new THREE.Vector3(0, 0, 0)); H.addCollider(p.x, p.z, 1.95, v.y + 1.2);
+  }
+  /* The Twin Pens: two sheep pens, each fenced with twelve hurdles, one pace long. The square pen is 3 paces by 3 and
+     has a sheep on each of its 9 squares. The long pen is 5 paces by 1 and has room for only 5. The hurdles are
+     woven in two colours by turns, and the squares paved in two, so that both can be counted. */
+  function buildPens(v) {
+    var g = v.group, P = folk.PENS, PACE = 0.8, wool = flat(0xf6f2e6), face = flat(0x3a3436), stake = flat(0x5a4432), n = 0;
+    mesh(new THREE.CylinderGeometry(5.05, 5.25, 0.5, 40), flat(0x9cc478), 0, -0.25, 0, g);
+    function pen(cx, cz, w, d) {
+      var x0 = cx - w * PACE / 2, z0 = cz - d * PACE / 2, i, j;
+      function hurdle(x, z, along) {
+        box(along ? PACE - 0.06 : 0.07, 0.58, along ? 0.07 : PACE - 0.06, flat(n % 2 ? 0xb8925a : 0x8a6a40), x, 0.37, z, g);
+        box(along ? PACE - 0.1 : 0.09, 0.07, along ? 0.09 : PACE - 0.1, flat(0x6a5038), x, 0.68, z, g);
+        n++;
+      }
+      for (i = 0; i < w; i++) for (j = 0; j < d; j++) {
+        box(PACE - 0.03, 0.05, PACE - 0.03, flat((i + j) % 2 ? 0xe9e2cc : 0xcfc6a8), x0 + (i + 0.5) * PACE, 0.03, z0 + (j + 0.5) * PACE, g);
+        /* A sheep on every square: a round fleece and a dark face, each one turned a little differently. */
+        var sx = x0 + (i + 0.5) * PACE, sz = z0 + (j + 0.5) * PACE, rot = (i * 2.3 + j * 1.7 + w) % 6.28;
+        var body = mesh(new THREE.SphereGeometry(1, 8, 6), wool, sx, 0.36, sz, g); body.scale.set(0.2, 0.19, 0.29); body.rotation.y = rot;
+        mesh(new THREE.SphereGeometry(0.085, 6, 5), face, sx + Math.sin(rot) * 0.3, 0.42, sz + Math.cos(rot) * 0.3, g);
+      }
+      for (i = 0; i < w; i++) { hurdle(x0 + (i + 0.5) * PACE, z0, true); hurdle(x0 + (i + 0.5) * PACE, z0 + d * PACE, true); }
+      for (j = 0; j < d; j++) { hurdle(x0, z0 + (j + 0.5) * PACE, false); hurdle(x0 + w * PACE, z0 + (j + 0.5) * PACE, false); }
+      for (i = 0; i <= w; i++) for (j = 0; j <= d; j++) if (i === 0 || i === w || j === 0 || j === d) box(0.09, 0.8, 0.09, stake, x0 + i * PACE, 0.4, z0 + j * PACE, g);
+    }
+    pen(-2.2, 0, P.square[0], P.square[1]);
+    pen(1.7, 0, P.long[1], P.long[0]);             // the long pen runs away from the lane, five squares in a row
+    [[-2.2, 0, 1.75], [1.7, -1.25, 0.72], [1.7, 0, 0.72], [1.7, 1.25, 0.72]].forEach(function (c) {
+      var p = g.localToWorld(new THREE.Vector3(c[0], 0, c[1])); H.addCollider(p.x, p.z, c[2], v.y + 1.0);
+    });
   }
   /* The Twin Bells: a high bell that rings on every 3rd beat and a low bell on every 4th, and a ring of twelve stones
      that light in turn, one for each beat. Stones in the 3 times table carry a copper stud, those in the 4 times table a dark one. */
@@ -860,7 +962,7 @@
     v.group.rotation.y = Math.atan2(c0.x - G.x, c0.z - G.z);         // its own +z points along the lane
     H.scene.add(v.group);
     v.group.updateMatrixWorld(true);
-    if (V.isle === 0) buildFold(v); else if (V.isle === 1) buildBells(v); else if (V.isle === 2) buildRose(v); else if (V.isle === 3) buildPosts(v); else if (V.isle === 4) buildBough(v); else if (V.isle === 5) buildMere(v); else buildStaff(v);
+    if (V.isle === 0) buildFold(v); else if (V.isle === 1) buildBells(v); else if (V.isle === 2) buildRose(v); else if (V.isle === 3) buildPosts(v); else if (V.isle === 4) buildBough(v); else if (V.isle === 5) buildMere(v); else if (V.isle === 6) buildStaff(v); else buildPens(v);
     H.mergeStatic(v.group);                        // whatever in the landmark does not move is drawn as one
     HOUSE_DEG.forEach(function (deg) { var p = onGreen(V.isle, deg, HOUSE_R); v.houses.push(house(V.isle, p.x, p.z, G.x, G.z)); });
     /* A signpost where the lane leaves the path. */
@@ -885,6 +987,7 @@
     if (den.court) { p = den.court.at(6.86, -8.47); return { x: p.x, z: p.z, lookX: den.court.x, lookZ: den.court.z }; }
     if (den.balance) { p = den.balance.at(6.86, -8.47); return { x: p.x, z: p.z, lookX: den.balance.x, lookZ: den.balance.z }; }
     if (den.pier) { p = den.pier.at(6.86, -8.47); return { x: p.x, z: p.z, lookX: den.pier.x, lookZ: den.pier.z }; }
+    if (den.field) { p = den.field.at(6.86, -8.47); return { x: p.x, z: p.z, lookX: den.field.x, lookZ: den.field.z }; }
     vx = -b.dir.z; vz = b.dir.x; k = side ? -1 : 1;
     return { x: (side ? b.B.x : b.A.x) - k * b.dir.x * 3.4 + k * vx * 5.4, z: (side ? b.B.z : b.A.z) - k * b.dir.z * 3.4 + k * vz * 5.4, lookX: s.x, lookZ: s.z };
   }
