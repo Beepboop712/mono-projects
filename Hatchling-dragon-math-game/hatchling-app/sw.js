@@ -2,7 +2,7 @@
    tools/build_app.py fills in the two blanks. BUILD changes whenever any file of the game changes,
    and that change is what makes a device fetch the new copy. */
 'use strict';
-var BUILD = 'e7039003c70a';
+var BUILD = 'b30181de4538';
 var CACHE = 'hatchling-' + BUILD;
 var ROOT = new URL('./', self.location.href).pathname;
 var FILES = [
@@ -27,6 +27,7 @@ var FILES = [
   "js/actors.js",
   "js/balance.js",
   "js/beam.js",
+  "js/cairn.js",
   "js/cloud.js",
   "js/court.js",
   "js/dens.js",
@@ -40,6 +41,7 @@ var FILES = [
   "js/leap.js",
   "js/line.js",
   "js/main.js",
+  "js/moor.js",
   "js/music.js",
   "js/nest.js",
   "js/plot.js",
@@ -50,6 +52,7 @@ var FILES = [
   "js/sand.js",
   "js/shop.js",
   "js/sow.js",
+  "js/stack.js",
   "js/strand.js",
   "js/terrain.js",
   "js/ui.js",

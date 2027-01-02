@@ -28,7 +28,7 @@ jobs:
       # the game has no packages to install: its checks are one plain script
       # every den on the first five isles can be solved, the land is walkable, the shop adds up, saved games behave
       - run: node hatchling/test/check_logic.js
-      # Frostfell's ice dens, Longstrand's piers, the fields of Patchwork Downs, and the rules written for an isle that is not playable yet
+      # Frostfell's ice dens, Longstrand's piers, the fields of Patchwork Downs and the cairns of Cairn Moor
       - run: node hatchling/test/check_frost.js
       - run: node hatchling/test/check_strand.js
       - run: node hatchling/test/check_downs.js

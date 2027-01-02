@@ -137,7 +137,9 @@
       { sand: [233, 240, 243], path: [168, 184, 197], rock: [120, 134, 148], ground: [[241, 245, 247], [224, 235, 243], [212, 226, 219], [229, 227, 242], [242, 238, 224]] },
       { sand: [244, 234, 204], path: [176, 150, 112], rock: [150, 144, 132], ground: [[222, 213, 166], [200, 203, 142], [184, 198, 140], [218, 207, 162], [203, 196, 147]] },
       /* Patchwork Downs is painted field by field, as the ground itself is: a colour for each crop, and one for the margins between. */
-      { sand: [240, 234, 212], path: [250, 246, 232], rock: [236, 232, 220], margin: [76, 138, 76], ground: [[140, 200, 100], [232, 208, 110], [178, 152, 222], [222, 140, 156], [100, 180, 104], [136, 180, 232], [190, 150, 108]] }
+      { sand: [240, 234, 212], path: [250, 246, 232], rock: [236, 232, 220], margin: [76, 138, 76], ground: [[140, 200, 100], [232, 208, 110], [178, 152, 222], [222, 140, 156], [100, 180, 104], [136, 180, 232], [190, 150, 108]] },
+      /* Cairn Moor is painted in drifts, as the ground itself is: heather, moor grass, bracken, bare peat and moss. */
+      { sand: [220, 214, 200], path: [226, 220, 206], rock: [150, 152, 162], ground: [[146, 108, 146], [186, 172, 110], [172, 116, 68], [96, 76, 66], [100, 144, 82]] }
     ];
     for (j = 0; j < MAP; j++) for (i = 0; i < mapW; i++) {
       x = (i + 0.5) / PX + mapX0; z = (j + 0.5) / PX - SPAN / 2; h = W.groundAt(x, z); P = PAL[W.isleOf(x)];
@@ -148,6 +150,7 @@
       else if (W.gradAt(x, z).mag > 1.1) c = P.rock;
       else if (W.onPath(x, z)) c = P.path;
       else if (W.ISLES[W.isleOf(x)].downs) { W.toLocal(W.isleOf(x), x, z, mapL); h = W.patchOf(mapL.x, mapL.z); c = h < 0 ? P.margin : P.ground[h]; }
+      else if (W.ISLES[W.isleOf(x)].moor) { W.toLocal(W.isleOf(x), x, z, mapL); c = P.ground[W.heathOf(mapL.x, mapL.z)]; }
       else c = P.ground[W.sectorOf(x, z)];
       img.data[k++] = c[0]; img.data[k++] = c[1]; img.data[k++] = c[2]; img.data[k++] = 255;
     }
@@ -280,10 +283,26 @@
   ui.benchSetup = function (o) {
     $('bench-title').textContent = o.title;
     $('bench-step').textContent = o.step + (H.replay.playing() < 0 ? '' : H.replay.note(H.replay.playing()));      // a den being played again says so, and at which level
-    $('bridge-tools').hidden = !!(o.ring || o.court || o.weigh || o.leap || o.sow); $('ring-tools').hidden = !o.ring; $('court-tools').hidden = !o.court; $('weigh-tools').hidden = !o.weigh; $('leap-tools').hidden = !o.leap; $('sow-tools').hidden = !o.sow;
-    $('btn-all').hidden = !!(o.ring || o.court || o.weigh || o.leap || o.sow);
+    $('bridge-tools').hidden = !!(o.ring || o.court || o.weigh || o.leap || o.sow || o.stack); $('ring-tools').hidden = !o.ring; $('court-tools').hidden = !o.court; $('weigh-tools').hidden = !o.weigh; $('leap-tools').hidden = !o.leap; $('sow-tools').hidden = !o.sow; $('stack-tools').hidden = !o.stack;
+    $('btn-all').hidden = !!(o.ring || o.court || o.weigh || o.leap || o.sow || o.stack);
     ui.hintName = o.name;
     $('bench-rune').classList.remove('plain');
+    if (o.stack) {                               // a row of cairns: a button for the spare pile and one for each cairn, number tiles for an answer, and a way to say the work is done
+      $('bench-rune').innerHTML = '';
+      $('bench').setAttribute('aria-label', 'Stack tools');
+      var places = o.pile ? '<button class="tool cut tile place pile" type="button" data-place="-1" aria-pressed="false">Spare pile <b></b></button>' : '', pi;
+      for (pi = 0; pi < o.places; pi++) places += '<button class="tool cut tile place" type="button" data-place="' + pi + '" aria-pressed="false"></button>';
+      $('stone-places').innerHTML = places;
+      $('stone-label').textContent = o.swap ? 'Swap' : 'Stones';
+      $('stone-tap').textContent = o.swap ? 'Tap two cairns' : 'Tap the cairns';
+      $('answer-tiles').innerHTML = o.tiles.map(function (t) {
+        return '<button class="tool cut tile" type="button" data-n="' + t.n + '" aria-label="Add ' + H.escapeHTML(t.say) + '">' + H.escapeHTML(t.label) + '</button>';
+      }).join('');
+      $('stoneset').hidden = !o.stones; $('answerset').hidden = !o.tiles.length;
+      $('btn-stack').textContent = o.go;
+      $('bench-rune').classList.add('plain');
+      return;
+    }
     if (o.sow) {                                 // a field: number tiles to add up for each side of a plot, and a way to sow it
       $('bench-rune').innerHTML = '';
       $('bench').setAttribute('aria-label', 'Sow tools');
@@ -350,6 +369,22 @@
   ui.benchRefresh = function (o) {
     $('bench-tip').textContent = o.tip;
     $('btn-hint').textContent = ['Ask ' + ui.hintName, 'Ask again', 'Ask once more', 'See the example again'][o.hint];
+    if (o.stack) {
+      /* Each button carries the name of the cairn that stands in its place now: two cairns that change places take their names with them. */
+      Array.prototype.forEach.call($('stone-places').children, function (b) {
+        var at = +b.getAttribute('data-place'), q = at < 0 ? o.pile : o.places[at];
+        b.disabled = !o.canPick;
+        b.setAttribute('aria-pressed', String(!!q.on));
+        if (at < 0) b.lastChild.textContent = q.n; else b.textContent = q.label;
+      });
+      Array.prototype.forEach.call($('answer-tiles').children, function (b, i) { b.disabled = !o.tiles[i]; });
+      $('btn-unstone').disabled = !o.undo; $('btn-unanswer').disabled = !o.untile;
+      $('answer-sum').textContent = o.sum; $('answer-how').textContent = o.sumHow;      // how the answer was added up, where it took more than one number
+      $('btn-stack').disabled = !o.go;
+      $('btn-reset').disabled = $('btn-hint').disabled = !o.idle;
+      $('bench-rune').innerHTML = o.rune;
+      return;
+    }
     if (o.sow) {
       /* A side that is laid out is not the child's to change. Its row is dimmed, but a press on it is still answered, with the reason. */
       Array.prototype.forEach.call($('across-tiles').children, function (b, i) { b.disabled = !o.tiles[i]; });
@@ -581,14 +616,40 @@
     if (f.note) out.push('<text class="note" x="210" y="' + (Y0 + 40).toFixed(1) + '">' + H.escapeHTML(f.note) + '</text>');
     return '<svg class="field-pic" viewBox="0 0 420 ' + (Y0 + (f.note ? 52 : 26)).toFixed(0) + '" role="img" aria-label="A field seen from above">' + out.join('') + '</svg>';
   }
+  /* A row of cairns for a worked example, seen from the front: each cairn as a stack of stones over its name, the tally
+     above the row where there is one (a question mark for a line that is worn away), what one stone stands for, stones
+     left lying beside the row, what was just done, and the answer once it is known. */
+  function cairnsSVG(c) {
+    var n = c.names.length, tally = c.tally, top = tally ? 50 : 28, SH = 13, GAPX = Math.min(88, 330 / n), SW = Math.min(52, GAPX - 14), tall = Math.max.apply(null, c.h.concat([4])), Y0 = top + tall * SH + 10;
+    var X0 = 210 - (n - 1) / 2 * GAPX - (c.spare ? 26 : 0), out = [], mark = c.mark || [], i, k, x;
+    function text(px, py, str, cls) { out.push('<text class="' + cls + '" x="' + px.toFixed(1) + '" y="' + py.toFixed(1) + '">' + H.escapeHTML(String(str)) + '</text>'); }
+    out.push('<line class="floor" x1="' + (X0 - GAPX / 2 - 4).toFixed(1) + '" y1="' + (Y0 + 2) + '" x2="' + (X0 + (n - 0.5) * GAPX + (c.spare ? 60 : 4)).toFixed(1) + '" y2="' + (Y0 + 2) + '"/>');
+    if (tally) text(X0 - GAPX / 2 - 6, 24, 'Tally', 'side');
+    for (i = 0; i < n; i++) {
+      x = X0 + i * GAPX;
+      if (mark.indexOf(i) >= 0) out.push('<rect class="pick" x="' + (x - SW / 2 - 5).toFixed(1) + '" y="' + (Y0 - Math.max(c.h[i], 1) * SH - 5).toFixed(1) + '" width="' + (SW + 10) + '" height="' + (Math.max(c.h[i], 1) * SH + 10).toFixed(1) + '" rx="7"/>');
+      for (k = 0; k < c.h[i]; k++) out.push('<rect class="st' + (k % 2 ? ' alt' : '') + '" x="' + (x - SW / 2 + (k % 2 ? 1.5 : 0)).toFixed(1) + '" y="' + (Y0 - (k + 1) * SH + 1).toFixed(1) + '" width="' + (SW - (k % 2 ? 3 : 0)) + '" height="' + (SH - 2) + '" rx="3.5"/>');
+      text(x, Y0 + 19, c.names[i], 'nm');
+      if (tally) text(x, 24, tally[i] == null ? '?' : tally[i], tally[i] == null ? 'tl ask' : 'tl');
+    }
+    if (c.spare) {                                // stones left lying beside the row
+      x = X0 + (n - 0.5) * GAPX + 30;
+      for (k = 0; k < c.spare; k++) out.push('<rect class="st loose" x="' + (x - 17).toFixed(1) + '" y="' + (Y0 - (k + 1) * SH + 1).toFixed(1) + '" width="34" height="' + (SH - 2) + '" rx="3.5"/>');
+      text(x, Y0 + 19, 'over', 'nm');
+    }
+    if (c.each > 1) text(210, Y0 + 40, '1 stone = ' + c.each, 'key');
+    if (c.op) text(c.done != null ? 130 : 210, Y0 + (c.each > 1 ? 62 : 44), c.op, 'note');
+    if (c.done != null) text(c.op ? 300 : 210, Y0 + (c.each > 1 ? 62 : 44), c.done === 'the graph' ? 'The graph is built' : '= ' + c.done, 'note ans');
+    return '<svg class="cairn-pic" viewBox="0 0 420 ' + (Y0 + (c.each > 1 ? 74 : 56)) + '" role="img" aria-label="A row of cairns seen from the front">' + out.join('') + '</svg>';
+  }
   /* A bar is [n, d]: n/d of a log, or n rows of d gems. A third item replaces its label ('over' marks gems left over). */
   function renderDream() {
     var f = dream.frames[dream.i], last = dream.i === dream.frames.length - 1, whole = dream.whole, scale = dream.frames.scale || 12;
     $('dream-text').textContent = f.text;
     $('dream-rows').classList.toggle('whole', whole);
-    $('dream-rows').classList.toggle('ring', !!f.ring || !!f.pier || !!f.field);
+    $('dream-rows').classList.toggle('ring', !!f.ring || !!f.pier || !!f.field || !!f.cairns);
     $('dream-rows').classList.toggle('court', !!f.tiles || !!f.pans);
-    $('dream-rows').innerHTML = f.ring ? ringSVG(f.ring) : f.pier ? pierSVG(f.pier) : f.field ? fieldSVG(f.field) : f.tiles ? tilesHTML(f.tiles) : f.pans ? pansHTML(f.pans) : f.rows.map(function (row) {
+    $('dream-rows').innerHTML = f.ring ? ringSVG(f.ring) : f.pier ? pierSVG(f.pier) : f.field ? fieldSVG(f.field) : f.cairns ? cairnsSVG(f.cairns) : f.tiles ? tilesHTML(f.tiles) : f.pans ? pansHTML(f.pans) : f.rows.map(function (row) {
       var kind = row[0], bars = row[1];
       return '<div class="drow' + (kind === 'fits' && bars.length > 1 ? ' joined' : '') + '"><em>' + (whole && kind === 'wood' ? 'Rows' : (dream.dec && kind === 'wood' ? 'Ice' : ROW_NAMES[kind])) + '</em>' + bars.map(function (b) {
         var size = (whole ? b[0] * b[1] / scale : b[0] / b[1]) * (dream.frames.zoom || 1), over = b[2] === 'over', label;      // an example about very small parts is drawn bigger than life
@@ -603,12 +664,12 @@
     }).join('');
     $('dream-step').textContent = (dream.i + 1) + ' of ' + dream.frames.length;
     $('dream-prev').disabled = dream.i === 0;
-    $('dream-next').textContent = last ? (dream.ring ? 'Back to the ring' : (dream.court ? 'Back to the court' : (dream.weigh ? 'Back to the balance' : (dream.pier ? 'Back to the pier' : (dream.field ? 'Back to the field' : 'Back to the bridge'))))) : 'Next';
+    $('dream-next').textContent = last ? (dream.ring ? 'Back to the ring' : (dream.court ? 'Back to the court' : (dream.weigh ? 'Back to the balance' : (dream.pier ? 'Back to the pier' : (dream.field ? 'Back to the field' : (dream.cairns ? 'Back to the cairns' : 'Back to the bridge')))))) : 'Next';
   }
-  /* kind: true for crystal rows, 'ring' for a lantern ring, 'court' for a tile court, 'weigh' for a balance, 'pier' for a pier, 'field' for a field, nothing for logs. */
+  /* kind: true for crystal rows, 'ring' for a lantern ring, 'court' for a tile court, 'weigh' for a balance, 'pier' for a pier, 'field' for a field, 'cairns' for a row of cairns, nothing for logs. */
   ui.openDream = function (frames, name, kind) {
-    dream = { frames: frames, i: 0, whole: kind === true, dec: kind === 'frost', ring: kind === 'ring', court: kind === 'court', weigh: kind === 'weigh', pier: kind === 'pier', field: kind === 'field' };      // dec: lengths are written as decimals, and the pieces are ice
-    $('dream-h').textContent = name + (kind === 'ring' ? ' remembers another ring' : (kind === 'court' ? ' remembers another court' : (kind === 'weigh' ? ' remembers another balance' : (kind === 'pier' ? ' remembers another pier' : (kind === 'field' ? ' remembers another field' : ' remembers another bridge')))));
+    dream = { frames: frames, i: 0, whole: kind === true, dec: kind === 'frost', ring: kind === 'ring', court: kind === 'court', weigh: kind === 'weigh', pier: kind === 'pier', field: kind === 'field', cairns: kind === 'cairns' };      // dec: lengths are written as decimals, and the pieces are ice
+    $('dream-h').textContent = name + (kind === 'ring' ? ' remembers another ring' : (kind === 'court' ? ' remembers another court' : (kind === 'weigh' ? ' remembers another balance' : (kind === 'pier' ? ' remembers another pier' : (kind === 'field' ? ' remembers another field' : (kind === 'cairns' ? ' remembers another row of cairns' : ' remembers another bridge'))))));
     renderDream();
     $('dream').hidden = false;
   };
@@ -814,9 +875,17 @@
       var b = e.target.closest('button');
       if (b && !b.disabled) { sfx.init(); H.denAct('tile', +b.getAttribute('data-n')); }
     });
+    $('stone-places').addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (b && !b.disabled) { sfx.init(); H.denAct('place', +b.getAttribute('data-place')); }
+    });
+    $('answer-tiles').addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (b && !b.disabled) { sfx.init(); H.denAct('tile', +b.getAttribute('data-n')); }
+    });
     [['btn-fuse', 'fuse'], ['btn-break', 'break'], ['btn-place', 'place'], ['btn-all', 'all'], ['btn-hint', 'hint'], ['btn-reset', 'reset'], ['btn-leave', 'leave'],
       ['btn-undo', 'undo'], ['btn-left', 'left'], ['btn-right', 'right'], ['btn-unscale', 'undo'], ['btn-lay', 'lay'],
-      ['btn-putback', 'undo'], ['btn-untile', 'untile'], ['btn-weigh', 'weigh'], ['btn-unjump', 'undo'], ['btn-leap', 'leap'], ['btn-unacross', 'unacross'], ['btn-unup', 'unup'], ['btn-sow', 'sow']]
+      ['btn-putback', 'undo'], ['btn-untile', 'untile'], ['btn-weigh', 'weigh'], ['btn-unjump', 'undo'], ['btn-leap', 'leap'], ['btn-unacross', 'unacross'], ['btn-unup', 'unup'], ['btn-sow', 'sow'], ['btn-unstone', 'unstone'], ['btn-unanswer', 'untile'], ['btn-stack', 'stack']]
       .forEach(function (pair) { $(pair[0]).addEventListener('click', function () { sfx.init(); H.denAct(pair[1]); }); });
 
     $('dream-close').addEventListener('click', ui.closeDream);

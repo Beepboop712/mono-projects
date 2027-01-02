@@ -295,6 +295,14 @@
       });
       plates.push(side);
     }
+    /* The scales of Cairn Moor are flat stones stacked in a little cairn on the spade of its tail, one for each scale earned. */
+    for (i = 0; i < 5; i++) {
+      side = { mat: flat(0xb5623f), parts: [], pile: true };
+      p = add(tail, new THREE.Mesh(new THREE.CylinderGeometry(0.05 - i * 0.005, 0.056 - i * 0.005, 0.024, 6), side.mat), 0, 0.064 + i * 0.027, -0.72);
+      p.rotation.y = i * 0.9; p.visible = false;
+      side.parts.push(p);
+      plates.push(side);
+    }
     /* The ember in its chest, which lights the ground around it at dusk. */
     var ember = H.halo(0xff8a3d, 2.4, 0.5, true);
     ember.position.set(0, 0, 0.12);
@@ -357,6 +365,8 @@
           p.mat.color.setHex(MEDAL_HEX[medals[i]] || 0xb5623f);
           if (p.parts) p.parts.forEach(function (m) { m.visible = !!medals[i]; });
         });
+        var stacked = 0;                                            // the stones of the cairn on its tail lie on each other, whichever were earned first
+        dm.plates.forEach(function (p) { if (p.pile && p.parts[0].visible) p.parts[0].position.y = 0.064 + 0.027 * stacked++; });
       }
     };
     d.setSize(0.9);

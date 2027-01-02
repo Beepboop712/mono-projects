@@ -86,6 +86,22 @@ ol { padding: 0; list-style: none; }
 .tag.fnum { background: none; border: 0; color: var(--white); font: 700 13px/1 var(--body); padding: 0; text-shadow: var(--stroke); }
 .tag.fnum.mine { color: #ffd98a; }
 .tag.fsign { background: #e2cfa2; color: #3a2a1c; border-color: #6a4630; font: 700 17px/1 var(--body); padding: 6px 11px 5px; border-radius: 6px; }
+/* Names and numbers on a row of cairns on Cairn Moor: the plaque at the foot of each cairn, the count on the spare pile,
+   and the slate board with the tally, what one stone stands for, and the number dragon sight gives. All are chalk on slate. */
+.tag.plate, .tag.spare { flex-direction: column; gap: 2px; padding: 3px 7px 2px; border: 2px solid rgba(242, 239, 228, 0.55); border-radius: 8px; background: rgba(40, 45, 58, 0.9); color: #f2efe4; font: 700 15px/1 var(--body); }
+.tag.plate b, .tag.spare b { color: #ffd98a; font-size: 17px; }
+.tag.plate.done { border-color: #a8c48a; color: #dcecc8; }
+.tag.plate.on, .tag.spare.on { background: var(--sun); color: var(--navy); border-color: var(--navy); }
+.tag.plate.bad { background: #ff8a7a; color: var(--navy); border-color: var(--navy); }
+.tag.plate.on b, .tag.spare.on b, .tag.plate.bad b { color: var(--navy); }
+.tag.cboard { flex-direction: column; align-items: center; gap: 3px; padding: 6px 12px 5px; border: 2px solid rgba(242, 239, 228, 0.5); border-radius: 6px; background: rgba(40, 45, 58, 0.92); color: #f2efe4; font: 700 16px/1.15 var(--body); white-space: normal; max-width: min(440px, 92vw); }
+.tag.cboard .trow { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 2px 12px; }
+.tag.cboard .trow em { font-style: normal; color: #b9c2d6; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; }
+.tag.cboard .trow span { white-space: nowrap; }
+.tag.cboard .trow b { color: #ffd98a; font-size: 18px; }
+.tag.cboard .trow b.ask { color: var(--sun); }
+.tag.cboard .tkey { color: #cfe6ff; font-size: 15px; white-space: nowrap; }
+.tag.cboard .tsight { color: #ffd98a; font-size: 15px; white-space: nowrap; }
 .tag.pan { background: var(--white); color: var(--navy); font: 700 16px/1 var(--body); padding: 5px 9px 4px; border-width: 2px; border-radius: 10px; white-space: nowrap; }
 .tag.pan.eq { background: var(--navy); color: var(--sun); border-color: var(--sun); font-size: 24px; padding: 2px 11px 3px; }
 .tag.pan.eq.off { color: #ff8a7a; border-color: #ff8a7a; }
@@ -216,6 +232,15 @@ body.touch.in-den .say { bottom: auto; }
 .sideset.laid > span:first-child { min-width: 0; }
 .side-tiles { display: flex; gap: 9px; }
 #upset .tool.go { margin-left: 6px; min-width: 96px; }
+/* A row of cairns: a button for the spare pile and one for each cairn, the answer with its number tiles, and the button that says the work is done. */
+#stoneset, #answerset { flex-wrap: wrap; }
+.stone-places { display: flex; gap: 6px; flex-wrap: wrap; }
+.stone-tap { display: none; font: 700 14px/1.2 var(--body); color: var(--dim); }
+.tool.tile.place { min-width: 0; padding: 0 9px; font: 700 16px/1 var(--body); color: var(--white); text-shadow: none; white-space: nowrap; }
+.tool.tile.place b { margin-left: 3px; color: var(--sun); }
+.tool.tile.place[aria-pressed="true"] { background: linear-gradient(180deg, #ffe58a, #ffb020); color: var(--navy); }
+.tool.tile.place[aria-pressed="true"] b { color: var(--navy); }
+#stack-tools .tool.go { min-width: 150px; }
 .tools.minor { justify-content: space-between; }
 .tools.minor .tool { min-height: 40px; padding: 0 13px; font-size: 16px; }
 
@@ -409,6 +434,20 @@ body.touch .keys.for-touch { display: grid; }
 .field-pic .num.outn { fill: #ffd24a; }
 .field-pic .num.ropen { fill: #ffb860; }
 .field-pic .note { font: 700 16px var(--body); fill: #ffd98a; text-anchor: middle; paint-order: stroke; stroke: #1a2050; stroke-width: 3px; }
+/* A row of cairns in a worked example, seen from the front. */
+.cairn-pic { width: min(460px, 84vw); height: auto; display: block; }
+.cairn-pic .floor { stroke: #8e9098; stroke-width: 4; stroke-linecap: round; }
+.cairn-pic .st { fill: #a9abb3; stroke: #3d4350; stroke-width: 1.2; }
+.cairn-pic .st.alt { fill: #90939c; }
+.cairn-pic .st.loose { fill: #c4c6cc; stroke-dasharray: 3 2; }
+.cairn-pic .pick { fill: rgba(255, 210, 74, 0.16); stroke: #ffd24a; stroke-width: 2.5; }
+.cairn-pic .nm { font: 700 13px var(--body); fill: #ffffff; text-anchor: middle; paint-order: stroke; stroke: #2a3558; stroke-width: 3px; }
+.cairn-pic .tl { font: 700 15px var(--body); fill: #ffd98a; text-anchor: middle; paint-order: stroke; stroke: #1a2050; stroke-width: 3px; }
+.cairn-pic .tl.ask { fill: #ffd93b; font-size: 18px; }
+.cairn-pic .side { font: 700 11px var(--body); fill: #b9c2d6; text-anchor: end; letter-spacing: 0.06em; text-transform: uppercase; }
+.cairn-pic .key { font: 700 14px var(--body); fill: #cfe6ff; text-anchor: middle; paint-order: stroke; stroke: #1a2050; stroke-width: 3px; }
+.cairn-pic .note { font: 700 16px var(--body); fill: #ffffff; text-anchor: middle; paint-order: stroke; stroke: #1a2050; stroke-width: 3px; }
+.cairn-pic .note.ans { fill: #ffd98a; }
 .pier-pic { width: min(520px, 86vw); height: auto; display: block; }
 .pier-pic .deck { stroke: #b08e64; stroke-width: 5; stroke-linecap: round; }
 .pier-pic .tick { stroke: #d9c49a; stroke-width: 1.2; }
@@ -544,6 +583,26 @@ body.touch .keys.for-touch { display: grid; }
   #sow-tools .tool.undo span { display: none; }
   #sow-tools .tool.undo::before { content: '\21B6'; font: 700 22px/1 var(--body); }
   #upset .tool.go { grid-column: 1 / -1; margin-left: 0; min-height: 42px; }
+  /* A row of cairns on a phone: the cairns themselves are tapped in the picture, so the row of buttons for them is put away, and
+     what is left is one line for the stones, one for the answer with its tiles, and the button that says the work is done. */
+  #stack-tools { gap: 6px; }
+  #stoneset, #answerset { flex: 1 1 100%; flex-wrap: nowrap; gap: 6px; padding: 5px 8px 6px 10px; font-size: 14px; }
+  #stoneset .stone-places { display: none; }
+  #stoneset .stone-tap { display: block; flex: 1 1 auto; }
+  #answerset .side-sum { min-width: 32px; padding: 3px 6px 2px; font-size: 18px; }
+  #answerset .side-how { display: none; }
+  #answerset .side-tiles { flex: 1 1 auto; }
+  #stack-tools .tool.undo { flex: 0 0 auto; min-height: 38px; width: 40px; padding: 0; }
+  #stack-tools .tool.undo span { display: none; }
+  #stack-tools .tool.undo::before { content: '\21B6'; font: 700 22px/1 var(--body); }
+  #stack-tools .tool.go { flex: 1 1 100%; min-height: 42px; }
+  .tag.plate, .tag.spare { font-size: 11px; padding: 2px 3px 1px; border-width: 1px; border-radius: 5px; }
+  .tag.plate b, .tag.spare b { font-size: 13px; }
+  .tag.cboard { font-size: 13px; padding: 4px 8px 4px; gap: 2px; }
+  .tag.cboard .trow { gap: 1px 9px; }
+  .tag.cboard .trow b { font-size: 15px; }
+  .tag.cboard .trow em { font-size: 11px; }
+  .tag.cboard .tkey, .tag.cboard .tsight { font-size: 12px; }
   .tag.post { font-size: 12px; }
   .tag.lampn, .tag.here, .tag.land { font-size: 14px; padding: 3px 5px 2px; }
   .tag.from { font-size: 12px; padding: 2px 4px 1px; }

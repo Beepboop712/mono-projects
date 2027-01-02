@@ -15,7 +15,7 @@
      which drifts one above or below the chosen one with how the last den went.
      awake: which Elders have been woken. road: the black roads have risen.
      forge: the hatchling has reached Cinder Isle. beam: it has reached Lantern Wood. scale: it has reached Saffron Sands.
-     balance: it has reached Jade Jungle. frost, leap, sow: Frostfell, Longstrand, Patchwork Downs (one for every isle: see H.BREATHS).
+     balance: it has reached Jade Jungle. frost, leap, sow, stack: Frostfell, Longstrand, Patchwork Downs, Cairn Moor (one for every isle: see H.BREATHS).
      away: where the child was standing when they flew home to the nest, so that they can fly back.
      told: which telling of the rules for earning sparks this game has been given (see shop.js).
      ended: how many Elders were awake when the Gathering (ending.js) was seen, or 0 if it has not been.
@@ -153,13 +153,13 @@
   H.sparksEarned = function () { return H.shop.earned(H.state); };
   H.sparkCount = function () { return Math.max(0, H.sparksEarned() - H.state.shop.spent); };
 
-  /* The den in progress, whichever power it uses: a bridge to mend, a lantern ring to light, a tile court to lay, a balance to weigh, a pier to leap along, or a field to sow. */
-  function inDen() { return H.puzzle.active || H.beam.active || H.court.active || H.weigh.active || H.leap.active || H.sow.active; }
-  function denNow() { return H.beam.active ? H.beam : (H.court.active ? H.court : (H.weigh.active ? H.weigh : (H.leap.active ? H.leap : (H.sow.active ? H.sow : H.puzzle)))); }
+  /* The den in progress, whichever power it uses: a bridge to mend, a lantern ring to light, a tile court to lay, a balance to weigh, a pier to leap along, a field to sow, or a row of cairns to stack. */
+  function inDen() { return H.puzzle.active || H.beam.active || H.court.active || H.weigh.active || H.leap.active || H.sow.active || H.stack.active; }
+  function denNow() { return H.beam.active ? H.beam : (H.court.active ? H.court : (H.weigh.active ? H.weigh : (H.leap.active ? H.leap : (H.sow.active ? H.sow : (H.stack.active ? H.stack : H.puzzle))))); }
   /* Begin a den. side: which end of a bridge the child has come to. */
   function enter(den, side) {
     if (den.power === 'beam') H.beam.start(den); else if (den.power === 'scale') H.court.start(den); else if (den.power === 'balance') H.weigh.start(den);
-    else if (den.power === 'leap') H.leap.start(den); else if (den.power === 'sow') H.sow.start(den); else H.puzzle.start(den, side);
+    else if (den.power === 'leap') H.leap.start(den); else if (den.power === 'sow') H.sow.start(den); else if (den.power === 'stack') H.stack.start(den); else H.puzzle.start(den, side);
   }
   function leaveDen() { if (inDen()) denNow().leave(false); }
   H.denAct = function (what, arg) { if (inDen()) denNow().act(what, arg); };
@@ -168,7 +168,7 @@
   function relayBridges() {
     var st = H.state;
     H.DENS.forEach(function (den) {
-      var site = den.ring || den.court || den.balance || den.pier || den.field || den.bridge;
+      var site = den.ring || den.court || den.balance || den.pier || den.field || den.cairns || den.bridge;
       if (st.dens[den.id].level == null && site.level !== st.level) site.setLevel(st.level);
     });
   }
@@ -204,6 +204,7 @@
     if (den.balance) { den.balance.level = level; den.balance.setDone(beats); return; }
     if (den.pier) { den.pier.level = level; den.pier.setDone(beats); return; }
     if (den.field) { den.field.level = level; den.field.setDone(beats); return; }
+    if (den.cairns) { den.cairns.level = level; den.cairns.setDone(beats); return; }
     den.bridge.setLevel(level);
     var all = H.wholeFills(den.bridge.gaps, beats, fills, den.power === 'forge');      // no hole of a finished part stays open
     all.forEach(function (f) { den.bridge.fill(den.bridge.gaps[f[0]], f[1], f[2], f[3]); });
@@ -725,6 +726,7 @@
     H.weigh.update(dt, clock);
     H.leap.update(dt, clock);
     H.sow.update(dt, clock);
+    H.stack.update(dt, clock);
     H.ui.frame(dt);
     H.music.frame();
     if (H.mode === 'play' && H.state.started) {
@@ -759,7 +761,7 @@
 
   function boot(hot) {
     canvas = $('view');
-    if (!THREE || !H.initWorld || !H.ui || !H.music || !H.wear || !H.nest || !H.ending || !H.replay || !H.cloud || !H.beam || !H.court || !H.weigh || !H.leap || !H.sow || !H.folk) { fail('The 3D engine did not load. Check your connection, then reload the page.'); return; }
+    if (!THREE || !H.initWorld || !H.ui || !H.music || !H.wear || !H.nest || !H.ending || !H.replay || !H.cloud || !H.beam || !H.court || !H.weigh || !H.leap || !H.sow || !H.stack || !H.folk) { fail('The 3D engine did not load. Check your connection, then reload the page.'); return; }
     try { H.initWorld(canvas); }
     catch (e) { fail('This browser could not start 3D graphics. Try a recent version of Chrome, Edge, Safari or Firefox.'); return; }
     H.reducedMotion = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
