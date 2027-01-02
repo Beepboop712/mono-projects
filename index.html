@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>mono-projects: six portfolio projects</title>
+<meta name="description" content="Six portfolio projects in one repository: a dragon math game for children, a streaming device certification kit, an end-of-support decision engine, a SaaS price change simulator, a text-to-diagram app and a local operations assistant.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f5e5a'/%3E%3Cpath d='M8 22V10l8 7 8-7v12' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+  /* One page, no scripts and nothing fetched from another host. Colours are named once and swapped for a dark screen. */
+  :root {
+    --bg: #f6f4ee; --ink: #1d1c19; --muted: #5d5a52; --card: #fffefb; --line: #dedacd;
+    --accent: #0f5e5a; --on-accent: #ffffff; --soft: #e8efec; --ghost: #c9d6d2;
+    --shadow: 0 1px 2px rgba(29, 28, 25, 0.06), 0 10px 28px rgba(29, 28, 25, 0.07);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121412; --ink: #eceae4; --muted: #a9a79f; --card: #1a1d1a; --line: #2e322d;
+      --accent: #74d3c6; --on-accent: #0b1f1d; --soft: #1e2826; --ghost: #33413e;
+      --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 1rem/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  a { color: var(--accent); text-underline-offset: 2px; }
+  a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: clamp(28px, 6vw, 64px) clamp(16px, 4vw, 32px) 48px; }
+
+  header { max-width: 44rem; margin-bottom: clamp(24px, 4vw, 40px); }
+  .eyebrow { margin: 0 0 10px; font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  h1 { margin: 0 0 12px; font-size: clamp(2rem, 5.2vw, 3.1rem); line-height: 1.08; letter-spacing: -0.02em; }
+  .lede { margin: 0; font-size: 1.0625rem; color: var(--muted); }
+
+  .grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+  .card { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); }
+
+  /* The picture at the top of a card: a screenshot from the project's own docs, or its name where there is none yet. */
+  .shot { aspect-ratio: 16 / 10; background: var(--soft); border-bottom: 1px solid var(--line); overflow: hidden; }
+  .shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+  .shot.none {
+    display: grid; place-items: center;
+    background: repeating-linear-gradient(135deg, var(--soft) 0 14px, transparent 14px 28px), var(--card);
+  }
+  .shot.none span { font-size: clamp(2rem, 9vw, 3rem); font-weight: 800; letter-spacing: -0.03em; color: var(--ghost); }
+  .pill { align-self: flex-start; padding: 2px 10px 3px; border-radius: 999px; background: var(--soft); color: var(--accent); font-size: 0.75rem; font-weight: 700; line-height: 1.5; }
+
+  .body { flex: 1; display: flex; flex-direction: column; gap: 10px; padding: 18px 18px 20px; }
+  .body p { margin: 0; }
+  h2 { margin: 0; font-size: 1.2rem; line-height: 1.25; letter-spacing: -0.01em; }
+  .note, .built { font-size: 0.9rem; color: var(--muted); }
+  .body .links { margin-top: auto; padding-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; }      /* the buttons sit at the foot of every card */
+  .btn {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 10px;
+    border: 1px solid var(--line); color: var(--ink); font-size: 0.95rem; font-weight: 600; text-decoration: none;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.go { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .btn.go:hover { filter: brightness(1.08); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  footer { margin-top: 36px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 0.9rem; color: var(--muted); }
+  footer p { margin: 0 0 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Beepboop712 / mono-projects</p>
+    <h1>Portfolio projects</h1>
+    <p class="lede">Six projects that live side by side in one repository. Three of them open right here in the browser, and every one links to its code and its README.</p>
+  </header>
+
+  <main>
+    <ul class="grid">
+
+      <li class="card">
+        <div class="shot">
+          <img src="Hatchling-dragon-math-game/docs/screenshot-isle.jpg" width="861" height="538" alt="A new game on Meadow Isle: the child and the hatchling beside the nest, with a path leading inland past a trader's stall.">
+        </div>
+        <div class="body">
+          <p class="pill">Opens in the browser</p>
+          <h2>Hatchling Dragon Math Game</h2>
+          <p>A 3D open-world math adventure for children aged 8 to 12. The player raises a baby dragon whose breath powers are the math tools, across five isles.</p>
+          <p class="note">Playable prototype. It works offline after the first visit and can be added to a tablet's home screen.</p>
+          <p class="built">Built with plain JavaScript, Three.js and the Web Audio API.</p>
+          <p class="links">
+            <a class="btn go" href="Hatchling-dragon-math-game/hatchling-app/">Play the game</a>
+            <a class="btn" href="https://github.com/Beepboop712/mono-projects/tree/main/Hatchling-dragon-math-game">Code and README<span class="sr"> for Hatchling Dragon Math Game</span></a>
+          </p>
+        </div>
+      </li>
+
+      <li class="card">
+        <div class="shot">
+          <img src="Greenlight-device-cert-check/docs/img/scorecard.png" width="2240" height="2360" loading="lazy" decoding="async" alt="A scorecard for a run that was not certified, listing the blocking requirements and what to do about each.">
+        </div>
+        <div class="body">
+          <p class="pill">Opens in the browser</p>
+          <h2>Greenlight Device Cert Check</h2>
+          <p>Find out in under a minute whether a streaming device meets the certification bar, and exactly what to fix if it does not.</p>
+          <p class="note">Not affiliated with any streaming service or device maker. Verified in four desktop browser engines, not yet on a physical TV.</p>
+          <p class="built">Built with Node, Playwright, and a spec-linked test catalog.</p>
+          <p class="links">
+            <a class="btn go" href="Greenlight-device-cert-check/docs/sample-results/scorecards/chrome-uhd-hdr-premium.html">See a sample scorecard</a>
+            <a class="btn" href="Greenlight-device-cert-check/suite/">Run the kit in this browser</a>
+            <a class="btn" href="https://github.com/Beepboop712/mono-projects/tree/main/Greenlight-device-cert-check">Code and README<span class="sr"> for Greenlight Device Cert Check</span></a>
+          </p>
+        </div>
+      </li>
+
+      <li class="card">
+        <div class="shot">
+          <img src="Lastcall-eos-engine/docs/dashboard.png" width="1280" height="1190" loading="lazy" decoding="async" alt="The dashboard: reach versus reliability, the impact of the list, and the cases where a guardrail overrode the score.">
+        </div>
+        <div class="body">
+          <p class="pill">Opens in the browser</p>
+          <h2>Lastcall EOS Engine</h2>
+          <p>Turns device fleet telemetry into a ranked, explainable recommendation for which device models to stop supporting, with the guardrails and caveats a decision maker needs before signing it.</p>
+          <p class="note">All data is synthetic, and all device, OEM, OS and chipset names are fictional.</p>
+          <p class="built">Built with Python, DuckDB, and SQL.</p>
+          <p class="links">
+            <a class="btn go" href="Lastcall-eos-engine/docs/">Open the dashboard</a>
+            <a class="btn" href="https://github.com/Beepboop712/mono-projects/tree/main/Lastcall-eos-engine">Code and README<span class="sr"> for Lastcall EOS Engine</span></a>
+          </p>
+        </div>
+      </li>
+
+      <li class="card">
+        <div class="shot">
+          <img src="Breakeven-price-change-sim/docs/screenshot.jpg" width="1258" height="873" loading="lazy" decoding="async" alt="The simulator with its default example: pricing inputs on the left, the verdict and the break-even analysis on the right.">
+        </div>
+        <div class="body">
+          <h2>Breakeven Price Change Simulator</h2>
+          <p>Test a SaaS price change before shipping it. The simulator shows what the change does to conversion, tier mix, MRR and gross profit, and how wrong the elasticity guess can be before the decision flips.</p>
+          <p class="note">Built on the open-source <a href="https://github.com/ugur10/pricing-strategy-sandbox">Pricing Strategy Sandbox</a> by ugur10. The default buyer-response values are placeholders, not benchmarks.</p>
+          <p class="built">Built with SvelteKit, Tailwind CSS, and Chart.js.</p>
+          <p class="links">
+            <a class="btn" href="https://github.com/Beepboop712/mono-projects/tree/main/Breakeven-price-change-sim">Code and README<span class="sr"> for Breakeven Price Change Simulator</span></a>
+          </p>
+        </div>
+      </li>
+
+      <li class="card">
+        <div class="shot none" aria-hidden="true"><span>Inkline</span></div>
+        <div class="body">
+          <h2>Inkline Auto-Diagram</h2>
+          <p>Turn text into editable diagrams, synced across devices.</p>
+          <p class="built">Built with Node, Express, SQLite, and a plain JavaScript SVG rendering engine.</p>
+          <p class="links">
+            <a class="btn" href="https://github.com/Beepboop712/mono-projects/tree/main/Inkline-auto-diagram">Code and README<span class="sr"> for Inkline Auto-Diagram</span></a>
+          </p>
+        </div>
+      </li>
+
+      <li class="card">
+        <div class="shot none" aria-hidden="true"><span>Relay</span></div>
+        <div class="body">
+          <h2>Relay Ops Assistant</h2>
+          <p>A personal, approval-first operations teammate that runs locally. You assign work in a chat-style Inbox, and Relay uses your claude.ai connectors to do it, then stops for your approval before anything irreversible.</p>
+          <p class="built">Built with Next.js, SQLite, and the Claude Agent SDK.</p>
+          <p class="links">
+            <a class="btn" href="https://github.com/Beepboop712/mono-projects/tree/main/Relay-ops-asst">Code and README<span class="sr"> for Relay Ops Assistant</span></a>
+          </p>
+        </div>
+      </li>
+
+    </ul>
+  </main>
+
+  <footer>
+    <p>The three projects without a live page run on your own machine. Each README has a Getting Started section with the steps.</p>
+    <p>Repository: <a href="https://github.com/Beepboop712/mono-projects">github.com/Beepboop712/mono-projects</a></p>
+  </footer>
+</div>
+</body>
+</html>
